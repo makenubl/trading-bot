@@ -564,27 +564,24 @@ DASHBOARD_HTML = """
                 <div class="stat-card">
                     <div class="stat-header">
                         <div class="stat-icon green"><i class="fas fa-wallet"></i></div>
-                        <div class="stat-trend up"><i class="fas fa-arrow-up"></i> +12.5%</div>
                     </div>
-                    <div class="stat-value" id="balance">$5.84</div>
+                    <div class="stat-value" id="balance">$0.00</div>
                     <div class="stat-label">Total Balance</div>
                 </div>
                 
                 <div class="stat-card">
                     <div class="stat-header">
                         <div class="stat-icon blue"><i class="fas fa-chart-line"></i></div>
-                        <div class="stat-trend up"><i class="fas fa-arrow-up"></i> +52.2%</div>
                     </div>
-                    <div class="stat-value" id="monthly-roi">52.2%</div>
+                    <div class="stat-value" id="monthly-roi">0%</div>
                     <div class="stat-label">Monthly ROI</div>
                 </div>
                 
                 <div class="stat-card">
                     <div class="stat-header">
                         <div class="stat-icon yellow"><i class="fas fa-trophy"></i></div>
-                        <div class="stat-trend up"><i class="fas fa-arrow-up"></i> +4%</div>
                     </div>
-                    <div class="stat-value">67%</div>
+                    <div class="stat-value" id="win-rate">0%</div>
                     <div class="stat-label">Win Rate</div>
                 </div>
                 
@@ -592,7 +589,7 @@ DASHBOARD_HTML = """
                     <div class="stat-header">
                         <div class="stat-icon red"><i class="fas fa-exchange-alt"></i></div>
                     </div>
-                    <div class="stat-value">24</div>
+                    <div class="stat-value" id="trades-today">0</div>
                     <div class="stat-label">Trades Today</div>
                 </div>
             </div>
@@ -834,7 +831,10 @@ DASHBOARD_HTML = """
                 .then(data => {
                     document.getElementById('balance').textContent = '$' + data.balance.toFixed(2);
                     document.getElementById('monthly-roi').textContent = data.total_roi.toFixed(1) + '%';
-                });
+                    document.getElementById('win-rate').textContent = (data.win_rate || 0).toFixed(0) + '%';
+                    document.getElementById('trades-today').textContent = data.trades_today || 0;
+                })
+                .catch(e => console.log('API error:', e));
         }
         
         function startTrading() {
@@ -857,35 +857,86 @@ def dashboard():
 def api_dashboard():
     try:
         from core.exchange import BinanceExchange
+        from datetime import datetime
         exchange = BinanceExchange()
         account = exchange.client.futures_account()
         balance = float(account.get('totalWalletBalance', 0))
         
+        # Get today's trades
+        trades = exchange.client.futures_account_trades(limit=100)
+        today = datetime.now().date()
+        today_trades = [t for t in trades if datetime.fromtimestamp(t['time']/1000).date() == today]
+        trades_today = len(today_trades)
+        
+        # Calculate win rate
+        wins = [t for t in today_trades if float(t.get('realizedPnl', 0)) > 0]
+        win_rate = (len(wins) / trades_today * 100) if trades_today > 0 else 0
+        
+        # Get open positions
+        positions = exchange.client.futures_position_information()
+        open_positions = len([p for p in positions if float(p.get('positionAmt', 0)) != 0])
+        
         scalp_capital = balance * 0.25
         swing_capital = balance * 0.75
-        
-        scalp_monthly = scalp_capital * 1.12
-        swing_monthly = swing_capital * 0.15
-        total_monthly = scalp_monthly + swing_monthly
-        total_roi = (total_monthly / balance * 100) if balance > 0 else 0
+        total_roi = ((scalp_capital * 1.12 + swing_capital * 0.15) / balance * 100) if balance > 0 else 0
         
         return jsonify({
             'balance': balance,
             'scalp_capital': scalp_capital,
             'swing_capital': swing_capital,
-            'monthly_profit': total_monthly,
             'total_roi': total_roi,
-            'tier': 'MICRO'
+            'trades_today': trades_today,
+            'win_rate': win_rate,
+            'open_positions': open_positions
         })
-    except:
+    except Exception as e:
+        print(f'Dashboard API error: {e}')
         return jsonify({
-            'balance': 5.84,
-            'scalp_capital': 1.46,
-            'swing_capital': 4.38,
-            'monthly_profit': 3.05,
-            'total_roi': 52.2,
-            'tier': 'MICRO'
+            'balance': 0, 'scalp_capital': 0, 'swing_capital': 0,
+            'total_roi': 0, 'trades_today': 0, 'win_rate': 0, 'open_positions': 0
         })
+
+@app.route('/api/positions')
+def api_positions():
+    try:
+        from core.exchange import BinanceExchange
+        exchange = BinanceExchange()
+        positions = exchange.client.futures_position_information()
+        result = []
+        for p in positions:
+            amt = float(p.get('positionAmt', 0))
+            if amt != 0:
+                result.append({
+                    'symbol': p['symbol'],
+                    'side': 'LONG' if amt > 0 else 'SHORT',
+                    'size': abs(amt),
+                    'entry_price': float(p.get('entryPrice', 0)),
+                    'pnl': float(p.get('unRealizedProfit', 0))
+                })
+        return jsonify({'positions': result})
+    except Exception as e:
+        return jsonify({'positions': [], 'error': str(e)})
+
+@app.route('/api/trades')
+def api_trades():
+    try:
+        from core.exchange import BinanceExchange
+        from datetime import datetime
+        exchange = BinanceExchange()
+        trades = exchange.client.futures_account_trades(limit=30)
+        result = []
+        for t in trades[-20:]:
+            result.append({
+                'symbol': t['symbol'],
+                'side': t['side'],
+                'qty': float(t['qty']),
+                'price': float(t['price']),
+                'pnl': float(t.get('realizedPnl', 0)),
+                'time': datetime.fromtimestamp(t['time']/1000).strftime('%m-%d %H:%M')
+            })
+        return jsonify({'trades': result[::-1]})
+    except Exception as e:
+        return jsonify({'trades': [], 'error': str(e)})
 
 @app.route('/api/signals')
 def api_signals():
