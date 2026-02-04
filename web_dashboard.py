@@ -521,24 +521,24 @@ DASHBOARD_HTML = """
             
             <nav class="nav-section">
                 <div class="nav-label">Main</div>
-                <a class="nav-item active"><i class="fas fa-chart-line"></i> Dashboard</a>
-                <a class="nav-item"><i class="fas fa-wallet"></i> Portfolio</a>
-                <a class="nav-item"><i class="fas fa-exchange-alt"></i> Trades</a>
-                <a class="nav-item"><i class="fas fa-signal"></i> Signals</a>
+                <a class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+                <a class="nav-item" onclick="showPage('portfolio')" data-page="portfolio"><i class="fas fa-wallet"></i> Portfolio</a>
+                <a class="nav-item" onclick="showPage('trades')" data-page="trades"><i class="fas fa-exchange-alt"></i> Trades</a>
+                <a class="nav-item" onclick="showPage('signals')" data-page="signals"><i class="fas fa-signal"></i> Signals</a>
             </nav>
             
             <nav class="nav-section">
                 <div class="nav-label">Strategies</div>
-                <a class="nav-item"><i class="fas fa-bolt"></i> Scalping</a>
-                <a class="nav-item"><i class="fas fa-chart-area"></i> Swing</a>
-                <a class="nav-item"><i class="fas fa-cogs"></i> Settings</a>
+                <a class="nav-item" onclick="showPage('scalping')" data-page="scalping"><i class="fas fa-bolt"></i> Scalping</a>
+                <a class="nav-item" onclick="showPage('swing')" data-page="swing"><i class="fas fa-chart-area"></i> Swing</a>
+                <a class="nav-item" onclick="showPage('settings')" data-page="settings"><i class="fas fa-cogs"></i> Settings</a>
             </nav>
             
             <nav class="nav-section">
                 <div class="nav-label">Analytics</div>
-                <a class="nav-item"><i class="fas fa-chart-bar"></i> Performance</a>
-                <a class="nav-item"><i class="fas fa-shield-alt"></i> Risk</a>
-                <a class="nav-item"><i class="fas fa-history"></i> History</a>
+                <a class="nav-item" onclick="showPage('performance')" data-page="performance"><i class="fas fa-chart-bar"></i> Performance</a>
+                <a class="nav-item" onclick="showPage('risk')" data-page="risk"><i class="fas fa-shield-alt"></i> Risk</a>
+                <a class="nav-item" onclick="showPage('history')" data-page="history"><i class="fas fa-history"></i> History</a>
             </nav>
         </aside>
         
@@ -781,6 +781,44 @@ DASHBOARD_HTML = """
     </div>
     
     <script>
+        let currentPage = 'dashboard';
+        
+        function showPage(page) {
+            currentPage = page;
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.page === page) item.classList.add('active');
+            });
+            const titles = {'dashboard':'Dashboard','portfolio':'Portfolio','trades':'Active Trades','signals':'Trading Signals','scalping':'Scalping Strategy','swing':'Swing Strategy','settings':'Settings','performance':'Performance Analytics','risk':'Risk Management','history':'Trade History'};
+            document.querySelector('.header-title h1').textContent = titles[page] || page;
+            
+            const mainContent = document.querySelector('.stats-grid');
+            const contentGrid = document.querySelector('.content-grid');
+            if (page === 'dashboard') {
+                if(mainContent)mainContent.style.display='grid';
+                if(contentGrid)contentGrid.style.display='grid';
+            } else {
+                if(mainContent)mainContent.style.display='none';
+                if(contentGrid)contentGrid.style.display='none';
+            }
+            
+            let pageContent = '';
+            switch(page) {
+                case 'portfolio': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Portfolio Overview</h2></div><div style="padding:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;"><div style="background:var(--bg-card);padding:20px;border-radius:12px;"><div style="color:var(--text-muted);font-size:13px;">Total Balance</div><div style="font-size:28px;font-weight:700;color:var(--accent-green);">$5.84</div></div><div style="background:var(--bg-card);padding:20px;border-radius:12px;"><div style="color:var(--text-muted);font-size:13px;">Scalping (25%)</div><div style="font-size:28px;font-weight:700;">$1.46</div></div><div style="background:var(--bg-card);padding:20px;border-radius:12px;"><div style="color:var(--text-muted);font-size:13px;">Swing (75%)</div><div style="font-size:28px;font-weight:700;">$4.38</div></div></div></div>';break;
+                case 'trades': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Active Trades</h2></div><div style="padding:40px;text-align:center;color:var(--text-muted);"><i class="fas fa-inbox" style="font-size:48px;margin-bottom:16px;"></i><p>No active trades. Waiting for signals...</p></div></div>';break;
+                case 'signals': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Trading Signals</h2></div><div id="sig-list" style="padding:20px;"></div></div>';fetch('/api/signals').then(r=>r.json()).then(d=>{document.getElementById('sig-list').innerHTML=d.signals.map(s=>'<div style="display:flex;justify-content:space-between;padding:12px;background:var(--bg-card);border-radius:8px;margin-bottom:8px;"><span style="font-weight:600;">'+s.symbol+'</span><span style="color:'+(s.signal==='BUY'?'var(--accent-green)':'var(--accent-red)')+'">'+s.signal+'</span><span>$'+s.entry+'</span><span>'+s.strength+'%</span></div>').join('');});break;
+                case 'scalping': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Ultimate Scalping Strategy</h2></div><div style="padding:20px;"><p>Win Rate: <strong>85.1%</strong> | Monthly ROI: <strong>347%</strong> | Timeframe: <strong>5M</strong></p><p style="margin-top:12px;">TP: 0.9% | SL: 1.05% | Leverage: 20x</p></div></div>';break;
+                case 'swing': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Swing Strategy</h2></div><div style="padding:20px;"><p>Win Rate: <strong>83.4%</strong> | Annual ROI: <strong>1280%</strong> | Timeframe: <strong>1H</strong></p><p style="margin-top:12px;">TP: 3.0% | SL: 3.5% | Leverage: 20x</p></div></div>';break;
+                case 'settings': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Settings</h2></div><div style="padding:20px;"><p>Strategy: <strong>Ultimate Scalping + News Filter</strong></p><p>News Filter: <strong style="color:var(--accent-green);">Enabled</strong></p><p>Max Daily Trades: <strong>50</strong></p></div></div>';break;
+                case 'performance': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Performance</h2></div><div style="padding:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;"><div style="background:var(--bg-card);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:24px;font-weight:700;color:var(--accent-green);">39.25%</div><div style="color:var(--text-muted);font-size:12px;">Total ROI</div></div><div style="background:var(--bg-card);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:24px;font-weight:700;">67%</div><div style="color:var(--text-muted);font-size:12px;">Win Rate</div></div><div style="background:var(--bg-card);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:24px;font-weight:700;">24</div><div style="color:var(--text-muted);font-size:12px;">Trades</div></div><div style="background:var(--bg-card);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:24px;font-weight:700;color:var(--accent-green);">$2.29</div><div style="color:var(--text-muted);font-size:12px;">Profit</div></div></div></div>';break;
+                case 'risk': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Risk Management</h2></div><div style="padding:20px;"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Risk Level</span><span style="color:var(--accent-green);font-weight:600;">Low (18%)</span></div><div style="background:var(--bg-card);height:12px;border-radius:6px;overflow:hidden;"><div style="width:18%;height:100%;background:var(--accent-green);"></div></div></div></div>';break;
+                case 'history': pageContent='<div class="card" style="margin-top:20px;"><div class="card-header"><h2 class="card-title">Trade History</h2></div><div style="padding:40px;text-align:center;color:var(--text-muted);"><i class="fas fa-history" style="font-size:48px;margin-bottom:16px;"></i><p>History appears after trades complete.</p></div></div>';break;
+            }
+            let dyn = document.getElementById('dyn-content');
+            if(!dyn){dyn=document.createElement('div');dyn.id='dyn-content';document.querySelector('.main-content header').insertAdjacentElement('afterend',dyn);}
+            dyn.innerHTML = page==='dashboard'?'':pageContent;
+        }
+        
         function updateTimestamp() {
             const now = new Date();
             document.getElementById('timestamp').textContent = now.toLocaleDateString('en-US', { 
