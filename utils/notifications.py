@@ -153,6 +153,25 @@ class TelegramNotifier:
 """
         self.send_message(message)
     
+    def send_regime_change(self, old_regime: str, new_regime: str, btc_price: float,
+                            allow_longs: bool, allow_shorts: bool, size_pct: float):
+        """Send notification when market regime changes"""
+        emoji_map = {
+            'BEAR': '🐻', 'BULL': '🐂', 'SIDEWAYS': '↔️', 'VOLATILE': '🌪️', 'UNKNOWN': '❓'
+        }
+        emoji = emoji_map.get(new_regime, '❓')
+        
+        message = f"""
+{emoji} <b>REGIME CHANGE</b>
+
+🔄 <b>{old_regime} → {new_regime}</b>
+💲 <b>BTC:</b> ${btc_price:,.0f}
+📈 <b>Longs:</b> {'✅ Allowed' if allow_longs else '❌ Blocked'}
+📉 <b>Shorts:</b> {'✅ Allowed' if allow_shorts else '❌ Blocked'}
+📏 <b>Position Size:</b> {size_pct:.0%}
+"""
+        self.send_message(message)
+    
     def send_bot_stopped(self, reason: str = "Manual"):
         """Send notification when bot stops"""
         message = f"""

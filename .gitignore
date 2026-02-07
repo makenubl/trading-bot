@@ -21,12 +21,32 @@ logs/
 *.swp
 *.swo
 
-# Data
-data/
-*.csv
-*.json
+# Data cache (large parquet files)
+data/cache/
+data/*.csv
+
+# JSON data files (trade history, optimization results, etc.)
+trade_history.json
+optimization_results.json
+replay_results.json
+
+# Config JSON should be tracked
 !config/*.json
+
+# Test output files
+*.txt
+!README.md
+!DEPLOYMENT_README.md
+!UI_UX_GUIDE.md
+!requirements.txt
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Misc generated files
+0.50
+1.0%
+1.2
+65
+75

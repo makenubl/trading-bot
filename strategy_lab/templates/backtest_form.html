@@ -1,0 +1,21 @@
+{% extends "index.html" %}
+{% block content %}
+<h4>Run Backtest</h4>
+<div class="row"><div class="col-md-8"><div class="card"><div class="card-header"><h5 class="mb-0">Configuration</h5></div><div class="card-body">
+<form method="POST" action="/backtest">
+    <div class="mb-4"><label class="form-label">Strategy</label><select name="strategy_id" class="form-select form-select-lg" required>
+        <option value="">-- Choose --</option>{% for s in strategies %}<option value="{{ s.strategy_id }}" {{ 'selected' if strategy and s.strategy_id == strategy.strategy_id else '' }}>{{ s.name }}</option>{% endfor %}
+    </select></div>
+    <div class="row mb-4"><div class="col-md-6"><label class="form-label">Start</label><input type="date" name="start_date" class="form-control" value="{{ start_date }}" required></div>
+    <div class="col-md-6"><label class="form-label">End</label><input type="date" name="end_date" class="form-control" value="{{ end_date }}" required></div></div>
+    <div class="mb-4"><label class="form-label">Quick Presets</label><div class="btn-group w-100">
+        <button type="button" class="btn btn-outline-secondary" onclick="setRange(30)">30D</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="setRange(90)">3M</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="setRange(180)">6M</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="setRange(365)">1Y</button>
+        <button type="button" class="btn btn-outline-primary" onclick="setRange(730)">2Y</button>
+    </div></div>
+    <button type="submit" class="btn btn-success btn-lg w-100"><i class="bi bi-play-fill me-2"></i>Start Backtest</button>
+</form></div></div></div></div>
+<script>function setRange(d){const e=new Date(),s=new Date();s.setDate(e.getDate()-d);document.querySelector('input[name="start_date"]').value=s.toISOString().split('T')[0];document.querySelector('input[name="end_date"]').value=e.toISOString().split('T')[0];}</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{
+  "strategy": "HYBRID_SCALP_SWING",
+  "start_date": "2026-02-04T22:46:35.079299",
+  "total_capital": 5.84,
+  "scalp_allocation": 1.46,
+  "swing_allocation": 4.38,
+  "simulation_days": 5,
+  "daily_results": [
+    {
+      "day": 1,
+      "scalp_trades": [
+        {
+          "trade_num": 1,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 2,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 3,
+          "symbol": "DOGEUSDT",
+          "outcome": "LOSS",
+          "profit": -0.0876,
+          "timeframe": "5m"
+        }
+      ],
+      "swing_trades": [
+        {
+          "symbol": "SOLUSDT",
+          "outcome": "WIN",
+          "profit": 0.32849999999999996,
+          "timeframe": "4h"
+        }
+      ],
+      "day_profit": 0.32849999999999996,
+      "scalp_balance": 1.46,
+      "swing_balance": 4.7085,
+      "total_balance": 6.1685
+    },
+    {
+      "day": 2,
+      "scalp_trades": [
+        {
+          "trade_num": 1,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 2,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 3,
+          "symbol": "DOGEUSDT",
+          "outcome": "LOSS",
+          "profit": -0.0876,
+          "timeframe": "5m"
+        }
+      ],
+      "swing_trades": [
+        {
+          "symbol": "SOLUSDT",
+          "outcome": "LOSS",
+          "profit": -0.5475,
+          "timeframe": "4h"
+        }
+      ],
+      "day_profit": -0.5475,
+      "scalp_balance": 1.46,
+      "swing_balance": 4.161,
+      "total_balance": 5.6209999999999996
+    },
+    {
+      "day": 3,
+      "scalp_trades": [
+        {
+          "trade_num": 1,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 2,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 3,
+          "symbol": "DOGEUSDT",
+          "outcome": "LOSS",
+          "profit": -0.0876,
+          "timeframe": "5m"
+        }
+      ],
+      "swing_trades": [
+        {
+          "symbol": "SOLUSDT",
+          "outcome": "WIN",
+          "profit": 0.32849999999999996,
+          "timeframe": "4h"
+        }
+      ],
+      "day_profit": 0.32849999999999996,
+      "scalp_balance": 1.46,
+      "swing_balance": 4.4895,
+      "total_balance": 5.9495
+    },
+    {
+      "day": 4,
+      "scalp_trades": [
+        {
+          "trade_num": 1,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 2,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 3,
+          "symbol": "DOGEUSDT",
+          "outcome": "LOSS",
+          "profit": -0.0876,
+          "timeframe": "5m"
+        }
+      ],
+      "swing_trades": [
+        {
+          "symbol": "SOLUSDT",
+          "outcome": "WIN",
+          "profit": 0.32849999999999996,
+          "timeframe": "4h"
+        }
+      ],
+      "day_profit": 0.32849999999999996,
+      "scalp_balance": 1.46,
+      "swing_balance": 4.818,
+      "total_balance": 6.278
+    },
+    {
+      "day": 5,
+      "scalp_trades": [
+        {
+          "trade_num": 1,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 2,
+          "symbol": "DOGEUSDT",
+          "outcome": "WIN",
+          "profit": 0.0438,
+          "timeframe": "5m"
+        },
+        {
+          "trade_num": 3,
+          "symbol": "DOGEUSDT",
+          "outcome": "LOSS",
+          "profit": -0.0876,
+          "timeframe": "5m"
+        }
+      ],
+      "swing_trades": [
+        {
+          "symbol": "SOLUSDT",
+          "outcome": "WIN",
+          "profit": 0.32849999999999996,
+          "timeframe": "4h"
+        }
+      ],
+      "day_profit": 0.32849999999999996,
+      "scalp_balance": 1.46,
+      "swing_balance": 5.1465,
+      "total_balance": 6.6065
+    }
+  ],
+  "summary": {
+    "starting_balance": 5.84,
+    "ending_balance": 6.6065,
+    "total_profit": 0.7664999999999997,
+    "roi_percent": 13.124999999999995,
+    "total_trades": 20,
+    "scalp_trades": 15,
+    "swing_trades": 5,
+    "scalp_win_rate": 66.66666666666666,
+    "swing_win_rate": 80.0,
+    "scalp_final_balance": 1.46,
+    "swing_final_balance": 5.1465
+  }
+}

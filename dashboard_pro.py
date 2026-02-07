@@ -1,0 +1,906 @@
+#!/usr/bin/env python3
+"""
+Trading Bot Dashboard Pro v4.0 — World-Class Production Dashboard
+Reads directly from risk_state.json + live Binance account + regime detector.
+Single file, zero extra dependencies (Flask only).
+
+Run:  python dashboard_pro.py
+Open:  http://localhost:8080
+"""
+import os
+import sys
+import json
+import math
+from datetime import datetime, timezone, timedelta
+from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from flask import Flask, jsonify, request, Response
+
+app = Flask(__name__)
+
+# ─── Data Helpers ────────────────────────────────────────────────────────────
+
+STATE_FILE = os.path.join(os.path.dirname(__file__), "data", "risk_state.json")
+
+def load_risk_state():
+    """Load the production risk_state.json"""
+    try:
+        with open(STATE_FILE, "r") as f:
+            return json.load(f)
+    except Exception:
+        return {"current_capital": 0, "trade_history": [], "last_updated": None}
+
+
+def get_exchange():
+    """Get a cached BinanceExchange instance"""
+    if not hasattr(get_exchange, "_inst"):
+        try:
+            from core.exchange import BinanceExchange
+            get_exchange._inst = BinanceExchange()
+        except Exception as e:
+            print(f"Exchange init failed: {e}")
+            get_exchange._inst = None
+    return get_exchange._inst
+
+
+def get_regime_state():
+    """Get current regime from detector (cached 4h)"""
+    try:
+        from core import RegimeDetector
+        from config import settings
+        if not getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+            return {"regime": "DISABLED", "btc_price": 0, "confidence": 0,
+                    "allow_longs": False, "allow_shorts": True, "size_mult": 1.0,
+                    "ema50": 0, "ema200": 0, "adx": 0, "trend_strength": 0}
+        if not hasattr(get_regime_state, "_det"):
+            ex = get_exchange()
+            get_regime_state._det = RegimeDetector(ex)
+        det = get_regime_state._det
+        state = det.get_regime()
+        return {
+            "regime": state.regime.value,
+            "btc_price": round(state.btc_price, 2),
+            "confidence": round(state.confidence * 100, 1),
+            "allow_longs": state.allow_longs,
+            "allow_shorts": state.allow_shorts,
+            "size_mult": state.position_size_multiplier,
+            "ema50": round(state.ema50, 2),
+            "ema200": round(state.ema200, 2),
+            "adx": round(state.adx, 1),
+            "trend_strength": round(state.trend_strength, 2),
+            "last_updated": state.last_updated.isoformat() if state.last_updated else None,
+        }
+    except Exception as e:
+        return {"regime": "ERROR", "error": str(e), "btc_price": 0, "confidence": 0,
+                "allow_longs": False, "allow_shorts": True, "size_mult": 1.0}
+
+
+def compute_analytics(trades):
+    """Compute comprehensive analytics from trade history"""
+    if not trades:
+        return {}
+
+    wins = [t for t in trades if t.get("pnl", 0) > 0]
+    losses = [t for t in trades if t.get("pnl", 0) <= 0]
+
+    total_pnl = sum(t.get("pnl", 0) for t in trades)
+    total_fees = sum(t.get("fees", 0) for t in trades)
+    gross_profit = sum(t["pnl"] for t in wins) if wins else 0
+    gross_loss = sum(t["pnl"] for t in losses) if losses else 0
+    win_rate = (len(wins) / len(trades) * 100) if trades else 0
+    avg_win = (gross_profit / len(wins)) if wins else 0
+    avg_loss = (gross_loss / len(losses)) if losses else 0
+    profit_factor = abs(gross_profit / gross_loss) if gross_loss else float("inf")
+    expectancy = total_pnl / len(trades) if trades else 0
+
+    # Max consecutive wins/losses
+    max_consec_w = max_consec_l = curr_w = curr_l = 0
+    for t in trades:
+        if t.get("pnl", 0) > 0:
+            curr_w += 1; curr_l = 0
+            max_consec_w = max(max_consec_w, curr_w)
+        else:
+            curr_l += 1; curr_w = 0
+            max_consec_l = max(max_consec_l, curr_l)
+
+    # Equity curve
+    equity = []
+    running = 0
+    for t in trades:
+        running += t.get("pnl", 0)
+        equity.append(round(running, 3))
+
+    # Max drawdown
+    peak = 0
+    max_dd = 0
+    for v in equity:
+        peak = max(peak, v)
+        dd = peak - v
+        max_dd = max(max_dd, dd)
+
+    # Per-symbol breakdown
+    by_symbol = defaultdict(lambda: {"trades": 0, "wins": 0, "pnl": 0.0})
+    for t in trades:
+        s = t.get("symbol", "?")
+        by_symbol[s]["trades"] += 1
+        by_symbol[s]["pnl"] += t.get("pnl", 0)
+        if t.get("pnl", 0) > 0:
+            by_symbol[s]["wins"] += 1
+
+    symbol_stats = []
+    for sym, d in sorted(by_symbol.items(), key=lambda x: x[1]["pnl"], reverse=True):
+        wr = (d["wins"] / d["trades"] * 100) if d["trades"] else 0
+        symbol_stats.append({"symbol": sym, "trades": d["trades"], "pnl": round(d["pnl"], 3),
+                             "win_rate": round(wr, 1)})
+
+    # Per-hour heatmap
+    hour_pnl = defaultdict(float)
+    hour_count = defaultdict(int)
+    for t in trades:
+        try:
+            dt = datetime.fromisoformat(t["opened_at"])
+            h = dt.hour
+            hour_pnl[h] += t.get("pnl", 0)
+            hour_count[h] += 1
+        except:
+            pass
+    hourly = [{"hour": h, "pnl": round(hour_pnl.get(h, 0), 3), "count": hour_count.get(h, 0)} for h in range(24)]
+
+    # Hold time distribution
+    hold_times = []
+    for t in trades:
+        try:
+            o = datetime.fromisoformat(t["opened_at"])
+            c = datetime.fromisoformat(t["closed_at"])
+            hold_times.append((c - o).total_seconds() / 60)
+        except:
+            pass
+    avg_hold = (sum(hold_times) / len(hold_times)) if hold_times else 0
+
+    # Breakeven analysis
+    tiny_wins = [t for t in wins if t.get("pnl_pct", 0) <= 2.0]
+    full_wins = [t for t in wins if t.get("pnl_pct", 0) > 2.0]
+
+    # Daily PnL
+    daily_pnl = defaultdict(float)
+    for t in trades:
+        try:
+            d = datetime.fromisoformat(t["closed_at"]).strftime("%Y-%m-%d")
+            daily_pnl[d] += t.get("pnl", 0)
+        except:
+            pass
+    daily_data = [{"date": d, "pnl": round(v, 3)} for d, v in sorted(daily_pnl.items())]
+
+    return {
+        "total_trades": len(trades),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate": round(win_rate, 1),
+        "total_pnl": round(total_pnl, 3),
+        "total_fees": round(total_fees, 3),
+        "gross_profit": round(gross_profit, 3),
+        "gross_loss": round(gross_loss, 3),
+        "avg_win": round(avg_win, 4),
+        "avg_loss": round(avg_loss, 4),
+        "profit_factor": round(profit_factor, 2) if profit_factor != float("inf") else 999,
+        "expectancy": round(expectancy, 4),
+        "max_consec_wins": max_consec_w,
+        "max_consec_losses": max_consec_l,
+        "max_drawdown": round(max_dd, 3),
+        "avg_hold_min": round(avg_hold, 1),
+        "equity_curve": equity,
+        "symbol_stats": symbol_stats,
+        "hourly": hourly,
+        "daily_pnl": daily_data,
+        "tiny_wins": len(tiny_wins),
+        "full_wins": len(full_wins),
+        "tiny_wins_pnl": round(sum(t.get("pnl", 0) for t in tiny_wins), 3),
+    }
+
+
+# ─── API Routes ──────────────────────────────────────────────────────────────
+
+@app.route("/api/overview")
+def api_overview():
+    """Main dashboard data"""
+    state = load_risk_state()
+    trades = state.get("trade_history", [])
+    capital = state.get("current_capital", 0)
+
+    # Live balance
+    ex = get_exchange()
+    balance = capital
+    available = capital
+    open_positions = []
+    if ex:
+        try:
+            balance = ex.get_total_balance()
+            available = ex.get_usdt_balance()
+        except:
+            pass
+        try:
+            positions = ex.get_positions()
+            open_positions = [
+                {
+                    "symbol": p["symbol"],
+                    "side": "LONG" if float(p.get("positionAmt", 0)) > 0 else "SHORT",
+                    "size": abs(float(p.get("positionAmt", 0))),
+                    "entry": float(p.get("entryPrice", 0)),
+                    "mark": float(p.get("markPrice", 0)),
+                    "pnl": float(p.get("unRealizedProfit", 0)),
+                    "leverage": int(p.get("leverage", 5)),
+                    "notional": abs(float(p.get("notional", 0))),
+                }
+                for p in positions
+                if float(p.get("positionAmt", 0)) != 0
+            ]
+        except:
+            pass
+
+    analytics = compute_analytics(trades)
+    regime = get_regime_state()
+
+    # Today's trades
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today_trades = [t for t in trades if t.get("closed_at", "").startswith(today_str)]
+    today_pnl = sum(t.get("pnl", 0) for t in today_trades)
+
+    # Settings info
+    try:
+        from config import settings
+        bot_settings = {
+            "strategy_version": "2.3.1",
+            "leverage": 5,
+            "sl_pct": settings.DEFAULT_STOP_LOSS_PCT,
+            "tp_pct": settings.DEFAULT_TAKE_PROFIT_PCT,
+            "risk_per_trade": settings.RISK_PER_TRADE,
+            "max_positions": settings.MAX_OPEN_POSITIONS,
+            "breakeven_pct": getattr(settings, "BREAKEVEN_ACTIVATION_PCT", 1.2),
+            "cooldown_min": getattr(settings, "TRADE_COOLDOWN_MINUTES", 120),
+            "min_signal": settings.MIN_SIGNAL_STRENGTH,
+            "min_signal_volatile": settings.MIN_SIGNAL_STRENGTH_VOLATILE,
+            "shorts_only": getattr(settings, "SHORTS_ONLY_MODE", False),
+            "regime_enabled": getattr(settings, "REGIME_DETECTION_ENABLED", False),
+            "regime_bull_action": getattr(settings, "REGIME_BULL_ACTION", "pause"),
+        }
+    except:
+        bot_settings = {}
+
+    return jsonify({
+        "balance": round(balance, 2),
+        "available": round(available, 2),
+        "capital": round(capital, 2),
+        "today_pnl": round(today_pnl, 3),
+        "today_trades": len(today_trades),
+        "open_positions": open_positions,
+        "regime": regime,
+        "analytics": analytics,
+        "settings": bot_settings,
+        "last_updated": state.get("last_updated"),
+    })
+
+
+@app.route("/api/trades")
+def api_trades():
+    """Full trade history (most recent first)"""
+    state = load_risk_state()
+    trades = state.get("trade_history", [])
+    return jsonify(list(reversed(trades)))
+
+
+@app.route("/api/regime")
+def api_regime():
+    return jsonify(get_regime_state())
+
+
+# ─── HTML Dashboard ──────────────────────────────────────────────────────────
+
+DASHBOARD_HTML = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Bot Pro v4.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e17;--bg2:#111827;--bg3:#1a2235;--bg4:#243049;
+  --border:#2d3748;--border2:#374151;
+  --text:#f0f4f8;--text2:#94a3b8;--text3:#64748b;
+  --green:#10b981;--green2:#059669;--green-bg:rgba(16,185,129,.12);
+  --red:#ef4444;--red2:#dc2626;--red-bg:rgba(239,68,68,.12);
+  --blue:#3b82f6;--blue2:#2563eb;--blue-bg:rgba(59,130,246,.12);
+  --yellow:#f59e0b;--yellow-bg:rgba(245,158,11,.12);
+  --purple:#8b5cf6;--purple-bg:rgba(139,92,246,.12);
+  --cyan:#06b6d4;--cyan-bg:rgba(6,182,212,.12);
+  --orange:#f97316;--orange-bg:rgba(249,115,22,.12);
+  --radius:12px;--radius-sm:8px;--radius-xs:6px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.container{max-width:1440px;margin:0 auto;padding:0 20px}
+
+/* Header */
+.header{background:linear-gradient(180deg,#111827 0%,#0a0e17 100%);border-bottom:1px solid var(--border);padding:16px 0;position:sticky;top:0;z-index:100;backdrop-filter:blur(20px)}
+.header-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.logo h1{font-size:18px;font-weight:700;letter-spacing:-0.5px}
+.logo span{font-size:11px;color:var(--text3);font-weight:500}
+.header-right{display:flex;align-items:center;gap:16px}
+.regime-badge{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid}
+.regime-BEAR{background:var(--red-bg);border-color:rgba(239,68,68,.3);color:var(--red)}
+.regime-BULL{background:var(--green-bg);border-color:rgba(16,185,129,.3);color:var(--green)}
+.regime-SIDEWAYS{background:var(--yellow-bg);border-color:rgba(245,158,11,.3);color:var(--yellow)}
+.regime-VOLATILE{background:var(--purple-bg);border-color:rgba(139,92,246,.3);color:var(--purple)}
+.regime-DISABLED,.regime-ERROR,.regime-UNKNOWN{background:var(--bg3);border-color:var(--border);color:var(--text3)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.5)}50%{opacity:.7;box-shadow:0 0 0 6px rgba(16,185,129,0)}}
+.clock{font-family:'JetBrains Mono';font-size:12px;color:var(--text3)}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;padding:16px 0 0;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto}
+.tab{padding:10px 18px;background:transparent;border:none;color:var(--text3);font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:.2s;white-space:nowrap;font-family:inherit}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.card-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-body{padding:18px}
+
+/* Stat Cards */
+.stat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+.stat-label{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+.stat-value{font-size:22px;font-weight:700;font-family:'JetBrains Mono';letter-spacing:-0.5px}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:4px;font-family:'JetBrains Mono'}
+.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.yellow{color:var(--yellow)}.purple{color:var(--purple)}
+
+/* Grids */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-23{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+
+/* Tables */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)}
+td{padding:10px 14px;font-size:13px;border-bottom:1px solid rgba(45,55,72,.5)}
+tr:hover{background:rgba(59,130,246,.04)}
+.mono{font-family:'JetBrains Mono';font-size:12px}
+
+/* Badge */
+.badge{display:inline-flex;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.badge-purple{background:var(--purple-bg);color:var(--purple)}
+.badge-gray{background:rgba(100,116,139,.15);color:var(--text3)}
+
+/* Position Cards */
+.pos-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px}
+.pos-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pos-symbol{font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.pos-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pos-item{font-size:11px;color:var(--text3)}
+.pos-item span{display:block;font-size:13px;font-family:'JetBrains Mono';color:var(--text);margin-top:2px}
+
+/* Chart */
+.chart-wrap{position:relative;height:280px}
+
+/* Settings Grid */
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(45,55,72,.4)}
+.setting-row:last-child{border:none}
+.setting-label{font-size:13px;color:var(--text2)}
+.setting-value{font-family:'JetBrains Mono';font-size:13px;font-weight:500}
+
+/* Regime Panel */
+.regime-panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px}
+.regime-title{font-size:28px;font-weight:800;text-align:center;margin-bottom:4px}
+.regime-sub{text-align:center;font-size:12px;color:var(--text3);margin-bottom:14px}
+.regime-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.regime-stat{background:var(--bg2);border-radius:var(--radius-xs);padding:10px;text-align:center}
+.regime-stat-label{font-size:10px;color:var(--text3);text-transform:uppercase}
+.regime-stat-value{font-family:'JetBrains Mono';font-size:14px;font-weight:600;margin-top:2px}
+
+/* Heatmap */
+.heat-row{display:flex;gap:3px;margin-bottom:6px;align-items:center}
+.heat-label{width:30px;font-size:10px;color:var(--text3);text-align:right;margin-right:4px;font-family:'JetBrains Mono'}
+.heat-cell{flex:1;height:28px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:'JetBrains Mono';font-weight:500;cursor:default;transition:.2s}
+.heat-cell:hover{transform:scale(1.1);z-index:2}
+
+/* Responsive */
+@media(max-width:1200px){.stat-grid{grid-template-columns:repeat(3,1fr)}.grid-2,.grid-23{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.stat-grid{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr}.header-right{display:none}}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Loading */
+.loading{text-align:center;padding:40px;color:var(--text3)}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Symbol bar */
+.sym-bar{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;margin-top:8px}
+.sym-bar-seg{transition:width .5s ease}
+
+/* Tooltip */
+[data-tip]{position:relative;cursor:help}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border);padding:6px 10px;border-radius:6px;font-size:11px;white-space:nowrap;z-index:99;color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+<div class="container">
+<div class="header-inner">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div><h1>Trading Bot Pro</h1><span>v4.0 • Binance Futures • Live</span></div>
+  </div>
+  <div class="header-right">
+    <div id="regimeBadge" class="regime-badge regime-UNKNOWN"><span>⏳</span> Loading...</div>
+    <div style="display:flex;align-items:center;gap:8px"><div class="live-dot"></div><span style="font-size:12px;color:var(--green)">Live</span></div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="container" style="padding-top:8px;padding-bottom:40px">
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" data-tab="overview">📊 Overview</button>
+  <button class="tab" data-tab="trades">📋 Trades</button>
+  <button class="tab" data-tab="analytics">📈 Analytics</button>
+  <button class="tab" data-tab="regime">🌐 Regime</button>
+  <button class="tab" data-tab="config">⚙️ Config</button>
+</div>
+
+<!-- TAB: Overview -->
+<div class="tab-content active" id="tab-overview">
+  <!-- Stat Cards -->
+  <div class="stat-grid" id="statGrid">
+    <div class="stat"><div class="stat-label">Balance</div><div class="stat-value" id="sBalance">--</div><div class="stat-sub" id="sAvailable">--</div></div>
+    <div class="stat"><div class="stat-label">Today P&L</div><div class="stat-value" id="sTodayPnl">--</div><div class="stat-sub" id="sTodayTrades">--</div></div>
+    <div class="stat"><div class="stat-label">Total P&L</div><div class="stat-value" id="sTotalPnl">--</div><div class="stat-sub" id="sTotalFees">--</div></div>
+    <div class="stat"><div class="stat-label">Win Rate</div><div class="stat-value" id="sWinRate">--</div><div class="stat-sub" id="sWL">--</div></div>
+    <div class="stat"><div class="stat-label">Profit Factor</div><div class="stat-value" id="sPF">--</div><div class="stat-sub" id="sExpectancy">--</div></div>
+    <div class="stat"><div class="stat-label">Positions</div><div class="stat-value" id="sPositions">0</div><div class="stat-sub" id="sMaxPos">Max: 3</div></div>
+  </div>
+
+  <div class="grid-23">
+    <!-- Equity Curve -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Equity Curve</div><div id="eqBadge" class="badge badge-gray">--</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="equityChart"></canvas></div></div>
+    </div>
+    <!-- Open Positions -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">🟢 Open Positions</div></div>
+      <div class="card-body" id="positionsBody"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- Recent Trades -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">🕐 Recent Trades</div><div class="badge badge-blue" id="tradeCountBadge">--</div></div>
+    <div class="card-body" style="padding:0;overflow-x:auto">
+      <table>
+        <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>PnL $</th><th>PnL %</th><th>Hold</th></tr></thead>
+        <tbody id="recentTrades"><tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Trades -->
+<div class="tab-content" id="tab-trades">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📋 Full Trade History</div><div id="fullTradeCount" class="badge badge-blue">--</div></div>
+    <div class="card-body" style="padding:0;overflow-x:auto">
+      <table>
+        <thead><tr><th>#</th><th>Opened</th><th>Closed</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>PnL $</th><th>PnL %</th><th>Fees</th><th>Hold</th></tr></thead>
+        <tbody id="fullTrades"><tr><td colspan="11" style="text-align:center;color:var(--text3);padding:30px">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Analytics -->
+<div class="tab-content" id="tab-analytics">
+  <div class="grid-2">
+    <!-- Daily P&L -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Daily P&L</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></div>
+    </div>
+    <!-- Win/Loss Distribution -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">🎯 Win/Loss Distribution</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="distChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <!-- Symbol Performance -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏆 Symbol Performance</div></div>
+      <div class="card-body" style="padding:0;overflow-x:auto">
+        <table>
+          <thead><tr><th>Symbol</th><th>Trades</th><th>Win Rate</th><th>PnL</th></tr></thead>
+          <tbody id="symbolTable"><tr><td colspan="4" style="text-align:center;color:var(--text3);padding:20px">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Hourly Heatmap -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">🕐 Hourly P&L Heatmap (UTC)</div></div>
+      <div class="card-body" id="heatmapBody"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+  <!-- Key Metrics -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">📐 Key Metrics</div></div>
+    <div class="card-body">
+      <div class="grid-3" id="metricsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Regime -->
+<div class="tab-content" id="tab-regime">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🌐 Market Regime (BTC Daily)</div></div>
+      <div class="card-body" id="regimeBody"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📖 Regime Rules</div></div>
+      <div class="card-body">
+        <table>
+          <thead><tr><th>Regime</th><th>Direction</th><th>Size</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge-red">BEAR</span></td><td>Shorts ✅</td><td>100%</td><td>EMA50 < EMA200, price below EMA200</td></tr>
+            <tr><td><span class="badge badge-green">BULL</span></td><td>Paused ⏸️</td><td>0%</td><td>EMA50 > EMA200, price above EMA200</td></tr>
+            <tr><td><span class="badge badge-yellow">SIDEWAYS</span></td><td>Shorts ✅</td><td>70%</td><td>EMAs close, low ADX, mixed signals</td></tr>
+            <tr><td><span class="badge badge-purple">VOLATILE</span></td><td>Shorts ✅</td><td>50%</td><td>High ATR ratio >1.8x, ADX >30</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Config -->
+<div class="tab-content" id="tab-config">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">⚙️ Bot Settings</div></div>
+      <div class="card-body" id="settingsBody"><div class="loading">Loading...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🛡️ Risk Parameters</div></div>
+      <div class="card-body" id="riskBody"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ── State ──
+let data = null;
+let equityChart = null, dailyChart = null, distChart = null;
+
+// ── Clock ──
+setInterval(() => {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', {hour12:false, timeZone:'UTC'}) + ' UTC';
+}, 1000);
+
+// ── Tabs ──
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+}));
+
+// ── Helpers ──
+const $ = id => document.getElementById(id);
+const fmt = (n, d=2) => n != null ? n.toFixed(d) : '--';
+const fmtPnl = (n, d=2) => n >= 0 ? '+$' + n.toFixed(d) : '-$' + Math.abs(n).toFixed(d);
+const clr = n => n >= 0 ? 'green' : 'red';
+const holdTime = (o, c) => {
+  try { const ms = new Date(c) - new Date(o); const m = Math.floor(ms/60000); return m < 60 ? m+'m' : Math.floor(m/60)+'h '+m%60+'m'; } catch(e) { return '--'; }
+};
+
+// ── Chart Defaults ──
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#2d3748';
+Chart.defaults.font.family = "'Inter', sans-serif";
+
+// ── Equity Chart ──
+function initEquityChart(eq) {
+  const ctx = $('equityChart').getContext('2d');
+  if (equityChart) equityChart.destroy();
+  const labels = eq.map((_,i) => '#'+(i+1));
+  const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+  const last = eq[eq.length-1] || 0;
+  if (last >= 0) { gradient.addColorStop(0, 'rgba(16,185,129,.2)'); gradient.addColorStop(1, 'rgba(16,185,129,0)'); }
+  else { gradient.addColorStop(0, 'rgba(239,68,68,.2)'); gradient.addColorStop(1, 'rgba(239,68,68,0)'); }
+  equityChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ data: eq, borderColor: last >= 0 ? '#10b981' : '#ef4444', backgroundColor: gradient, fill: true, tension: 0.3, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '$' + c.parsed.y.toFixed(3) } } }, scales: { x: { display: false }, y: { grid: { color: '#1a2235' } } } }
+  });
+}
+
+// ── Daily P&L Chart ──
+function initDailyChart(daily) {
+  const ctx = $('dailyChart').getContext('2d');
+  if (dailyChart) dailyChart.destroy();
+  dailyChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: daily.map(d => d.date.slice(5)), datasets: [{ data: daily.map(d => d.pnl), backgroundColor: daily.map(d => d.pnl >= 0 ? 'rgba(16,185,129,.7)' : 'rgba(239,68,68,.7)'), borderRadius: 4, barPercentage: 0.7 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '$' + c.parsed.y.toFixed(3) } } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#1a2235' } } } }
+  });
+}
+
+// ── Distribution Chart ──
+function initDistChart(trades) {
+  const ctx = $('distChart').getContext('2d');
+  if (distChart) distChart.destroy();
+  const bins = {};
+  for (let i = -15; i <= 25; i += 2.5) bins[i] = 0;
+  trades.forEach(t => {
+    const p = t.pnl_pct || 0;
+    for (let b = -15; b <= 25; b += 2.5) { if (p >= b && p < b + 2.5) { bins[b]++; break; } }
+  });
+  const labels = Object.keys(bins).map(b => parseFloat(b).toFixed(1) + '%');
+  const values = Object.values(bins);
+  const colors = Object.keys(bins).map(b => parseFloat(b) >= 0 ? 'rgba(16,185,129,.6)' : 'rgba(239,68,68,.6)');
+  distChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 3, barPercentage: 0.9 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: '#1a2235' } } } }
+  });
+}
+
+// ── Heatmap ──
+function renderHeatmap(hourly) {
+  const maxAbs = Math.max(0.001, ...hourly.map(h => Math.abs(h.pnl)));
+  const rows = [hourly.slice(0,12), hourly.slice(12,24)];
+  let html = '';
+  rows.forEach((row, ri) => {
+    html += '<div class="heat-row">';
+    html += '<div class="heat-label">' + (ri === 0 ? '00-11' : '12-23') + '</div>';
+    row.forEach(h => {
+      const intensity = Math.min(1, Math.abs(h.pnl) / maxAbs);
+      let bg, fg;
+      if (h.pnl > 0) { bg = `rgba(16,185,129,${0.1 + intensity * 0.6})`; fg = intensity > 0.4 ? '#fff' : 'var(--green)'; }
+      else if (h.pnl < 0) { bg = `rgba(239,68,68,${0.1 + intensity * 0.6})`; fg = intensity > 0.4 ? '#fff' : 'var(--red)'; }
+      else { bg = 'var(--bg)'; fg = 'var(--text3)'; }
+      html += `<div class="heat-cell" style="background:${bg};color:${fg}" title="${h.hour}:00 UTC | $${h.pnl.toFixed(3)} | ${h.count} trades">${h.hour}h</div>`;
+    });
+    html += '</div>';
+  });
+  $('heatmapBody').innerHTML = html;
+}
+
+// ── Main Update ──
+async function update() {
+  try {
+    const r = await fetch('/api/overview');
+    data = await r.json();
+    const a = data.analytics || {};
+    const s = data.settings || {};
+
+    // Stats
+    $('sBalance').textContent = '$' + fmt(data.balance);
+    $('sAvailable').textContent = 'Available: $' + fmt(data.available);
+    $('sTodayPnl').innerHTML = `<span class="${clr(data.today_pnl)}">${fmtPnl(data.today_pnl, 3)}</span>`;
+    $('sTodayTrades').textContent = data.today_trades + ' trades today';
+    $('sTotalPnl').innerHTML = `<span class="${clr(a.total_pnl||0)}">${fmtPnl(a.total_pnl||0, 3)}</span>`;
+    $('sTotalFees').textContent = 'Fees: $' + fmt(a.total_fees||0, 3);
+    $('sWinRate').innerHTML = `<span class="${(a.win_rate||0)>=50?'green':'yellow'}">${fmt(a.win_rate||0,1)}%</span>`;
+    $('sWL').textContent = (a.wins||0) + 'W / ' + (a.losses||0) + 'L';
+    $('sPF').textContent = fmt(a.profit_factor||0, 2);
+    $('sExpectancy').textContent = 'Exp: $' + fmt(a.expectancy||0, 4);
+    $('sPositions').textContent = (data.open_positions||[]).length;
+    $('sMaxPos').textContent = 'Max: ' + (s.max_positions || 3);
+
+    // Regime badge
+    const rg = data.regime || {};
+    const rb = $('regimeBadge');
+    const icons = {BEAR:'🐻',BULL:'🐂',SIDEWAYS:'↔️',VOLATILE:'⚡',DISABLED:'⏸️',ERROR:'⚠️',UNKNOWN:'⏳'};
+    rb.className = 'regime-badge regime-' + (rg.regime||'UNKNOWN');
+    rb.innerHTML = `<span>${icons[rg.regime]||'?'}</span> ${rg.regime||'?'} ${rg.btc_price ? '• BTC $'+rg.btc_price.toLocaleString() : ''}`;
+
+    // Equity chart
+    if (a.equity_curve && a.equity_curve.length > 0) {
+      initEquityChart(a.equity_curve);
+      const last = a.equity_curve[a.equity_curve.length-1];
+      $('eqBadge').className = 'badge ' + (last >= 0 ? 'badge-green' : 'badge-red');
+      $('eqBadge').textContent = fmtPnl(last, 3);
+    }
+
+    // Open positions
+    const positions = data.open_positions || [];
+    if (positions.length === 0) {
+      $('positionsBody').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3)"><div style="font-size:32px;margin-bottom:8px;opacity:.4">📭</div>No open positions</div>';
+    } else {
+      $('positionsBody').innerHTML = positions.map(p => {
+        const pnlPct = p.entry > 0 ? ((p.mark - p.entry) / p.entry * 100 * (p.side==='LONG'?1:-1)) : 0;
+        return `<div class="pos-card">
+          <div class="pos-header">
+            <div class="pos-symbol"><span class="badge ${p.side==='LONG'?'badge-green':'badge-red'}">${p.side}</span> ${p.symbol}</div>
+            <span class="mono ${clr(p.pnl)}" style="font-size:15px;font-weight:600">${fmtPnl(p.pnl,3)} (${pnlPct>=0?'+':''}${pnlPct.toFixed(2)}%)</span>
+          </div>
+          <div class="pos-grid">
+            <div class="pos-item">Entry<span>${p.entry.toFixed(4)}</span></div>
+            <div class="pos-item">Mark<span>${p.mark.toFixed(4)}</span></div>
+            <div class="pos-item">Size<span>${p.size}</span></div>
+            <div class="pos-item">Leverage<span>${p.leverage}x</span></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // Recent trades (last 10)
+    const tr = await fetch('/api/trades');
+    const trades = await tr.json();
+    $('tradeCountBadge').textContent = trades.length + ' total';
+    $('fullTradeCount').textContent = trades.length + ' trades';
+
+    const recent = trades.slice(0, 10);
+    $('recentTrades').innerHTML = recent.length === 0
+      ? '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">No trades yet</td></tr>'
+      : recent.map(t => `<tr>
+          <td class="mono" style="font-size:11px">${(t.closed_at||'').slice(5,16).replace('T',' ')}</td>
+          <td style="font-weight:600">${t.symbol}</td>
+          <td><span class="badge ${t.side==='SHORT'?'badge-red':'badge-green'}">${t.side}</span></td>
+          <td class="mono">${(t.entry_price||0).toFixed(4)}</td>
+          <td class="mono">${(t.exit_price||0).toFixed(4)}</td>
+          <td class="mono ${clr(t.pnl||0)}" style="font-weight:600">${fmtPnl(t.pnl||0,3)}</td>
+          <td class="mono ${clr(t.pnl_pct||0)}">${(t.pnl_pct||0)>=0?'+':''}${(t.pnl_pct||0).toFixed(1)}%</td>
+          <td class="mono">${holdTime(t.opened_at, t.closed_at)}</td>
+        </tr>`).join('');
+
+    // Full trades table
+    $('fullTrades').innerHTML = trades.length === 0
+      ? '<tr><td colspan="11" style="text-align:center;color:var(--text3);padding:30px">No trades yet</td></tr>'
+      : trades.map((t, i) => `<tr>
+          <td class="mono" style="color:var(--text3)">${trades.length - i}</td>
+          <td class="mono" style="font-size:11px">${(t.opened_at||'').slice(0,16).replace('T',' ')}</td>
+          <td class="mono" style="font-size:11px">${(t.closed_at||'').slice(0,16).replace('T',' ')}</td>
+          <td style="font-weight:600">${t.symbol}</td>
+          <td><span class="badge ${t.side==='SHORT'?'badge-red':'badge-green'}">${t.side}</span></td>
+          <td class="mono">${(t.entry_price||0).toFixed(4)}</td>
+          <td class="mono">${(t.exit_price||0).toFixed(4)}</td>
+          <td class="mono ${clr(t.pnl||0)}" style="font-weight:600">${fmtPnl(t.pnl||0,3)}</td>
+          <td class="mono ${clr(t.pnl_pct||0)}">${(t.pnl_pct||0)>=0?'+':''}${(t.pnl_pct||0).toFixed(1)}%</td>
+          <td class="mono" style="color:var(--text3)">${(t.fees||0).toFixed(4)}</td>
+          <td class="mono">${holdTime(t.opened_at, t.closed_at)}</td>
+        </tr>`).join('');
+
+    // Analytics tab
+    if (a.daily_pnl && a.daily_pnl.length > 0) initDailyChart(a.daily_pnl);
+    if (trades.length > 0) initDistChart(trades);
+    if (a.hourly) renderHeatmap(a.hourly);
+
+    // Symbol table
+    if (a.symbol_stats) {
+      $('symbolTable').innerHTML = a.symbol_stats.map(s => `<tr>
+        <td style="font-weight:600">${s.symbol}</td>
+        <td class="mono">${s.trades}</td>
+        <td class="mono ${s.win_rate>=50?'green':'red'}">${s.win_rate}%</td>
+        <td class="mono ${clr(s.pnl)}" style="font-weight:600">${fmtPnl(s.pnl,3)}</td>
+      </tr>`).join('');
+    }
+
+    // Key metrics
+    $('metricsGrid').innerHTML = [
+      ['Max Drawdown', '$'+fmt(a.max_drawdown||0,3), 'red'],
+      ['Avg Hold Time', fmt(a.avg_hold_min||0,1)+' min', 'blue'],
+      ['Max Consec Wins', a.max_consec_wins||0, 'green'],
+      ['Max Consec Losses', a.max_consec_losses||0, 'red'],
+      ['Breakeven Exits', (a.tiny_wins||0)+' ($'+fmt(a.tiny_wins_pnl||0,3)+')', 'yellow'],
+      ['Full TP Exits', a.full_wins||0, 'green'],
+      ['Gross Profit', '$'+fmt(a.gross_profit||0,3), 'green'],
+      ['Gross Loss', '$'+fmt(a.gross_loss||0,3), 'red'],
+      ['Avg Win', '$'+fmt(a.avg_win||0,4), 'green'],
+      ['Avg Loss', '$'+fmt(a.avg_loss||0,4), 'red'],
+      ['Total Fees', '$'+fmt(a.total_fees||0,3), 'yellow'],
+      ['Total Trades', a.total_trades||0, 'blue'],
+    ].map(([label, val, c]) => `<div class="stat" style="padding:12px">
+      <div class="stat-label">${label}</div>
+      <div class="stat-value ${c}" style="font-size:16px">${val}</div>
+    </div>`).join('');
+
+    // Regime tab
+    const rgd = data.regime || {};
+    $('regimeBody').innerHTML = `
+      <div class="regime-panel">
+        <div class="regime-title ${clr(rgd.trend_strength||0)}">${rgd.regime||'--'}</div>
+        <div class="regime-sub">Confidence: ${rgd.confidence||0}% • Updated: ${rgd.last_updated ? new Date(rgd.last_updated).toLocaleTimeString() : '--'}</div>
+        <div class="regime-stats">
+          <div class="regime-stat"><div class="regime-stat-label">BTC Price</div><div class="regime-stat-value">$${(rgd.btc_price||0).toLocaleString()}</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">Trend</div><div class="regime-stat-value ${clr(rgd.trend_strength||0)}">${fmt(rgd.trend_strength||0,2)}</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">EMA50</div><div class="regime-stat-value">$${(rgd.ema50||0).toLocaleString()}</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">EMA200</div><div class="regime-stat-value">$${(rgd.ema200||0).toLocaleString()}</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">ADX</div><div class="regime-stat-value">${fmt(rgd.adx||0,1)}</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">Size Mult</div><div class="regime-stat-value">${((rgd.size_mult||0)*100).toFixed(0)}%</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">Longs</div><div class="regime-stat-value ${rgd.allow_longs?'green':'red'}">${rgd.allow_longs?'✅ Allowed':'❌ Blocked'}</div></div>
+          <div class="regime-stat"><div class="regime-stat-label">Shorts</div><div class="regime-stat-value ${rgd.allow_shorts?'green':'red'}">${rgd.allow_shorts?'✅ Allowed':'❌ Blocked'}</div></div>
+        </div>
+      </div>`;
+
+    // Config tab
+    $('settingsBody').innerHTML = [
+      ['Strategy', 'Multi-Factor Momentum v' + (s.strategy_version||'?')],
+      ['Leverage', (s.leverage||'?') + 'x'],
+      ['Stop Loss', (s.sl_pct||'?') + '%'],
+      ['Take Profit', (s.tp_pct||'?') + '%'],
+      ['Breakeven At', (s.breakeven_pct||'?') + '%'],
+      ['Min Signal', s.min_signal||'?'],
+      ['Min Signal (Volatile)', s.min_signal_volatile||'?'],
+      ['Cooldown', (s.cooldown_min||'?') + ' min'],
+      ['Regime Enabled', s.regime_enabled ? '✅ Yes' : '❌ No'],
+      ['Bull Action', s.regime_bull_action||'?'],
+      ['Shorts Only', s.shorts_only ? '✅ Yes (legacy)' : '❌ No'],
+    ].map(([l,v]) => `<div class="setting-row"><span class="setting-label">${l}</span><span class="setting-value">${v}</span></div>`).join('');
+
+    $('riskBody').innerHTML = [
+      ['Risk Per Trade', (s.risk_per_trade||'?') + '%'],
+      ['Max Positions', s.max_positions||'?'],
+      ['Daily Loss Limit', '5.0%'],
+      ['Daily Profit Target', '5.0%'],
+      ['Trailing Stop', 'Disabled'],
+      ['Adaptive SL', 'Disabled'],
+    ].map(([l,v]) => `<div class="setting-row"><span class="setting-label">${l}</span><span class="setting-value">${v}</span></div>`).join('');
+
+  } catch(e) {
+    console.error('Update error:', e);
+  }
+}
+
+// ── Init ──
+update();
+setInterval(update, 10000);
+</script>
+</body>
+</html>'''
+
+
+@app.route("/")
+def index():
+    return Response(DASHBOARD_HTML, content_type="text/html")
+
+
+# ─── Run ─────────────────────────────────────────────────────────────────────
+
+def run_dashboard(host="0.0.0.0", port=8080, debug=False):
+    print("\n" + "=" * 55)
+    print("  ⚡ Trading Bot Dashboard Pro v4.0")
+    print("=" * 55)
+    print(f"  🌐  http://localhost:{port}")
+    print(f"  📊  Overview • Trades • Analytics • Regime • Config")
+    print(f"  🔄  Auto-refresh every 10s")
+    print("=" * 55 + "\n")
+    app.run(host=host, port=port, debug=debug, threaded=True)
+
+
+if __name__ == "__main__":
+    run_dashboard(debug=True)

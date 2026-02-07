@@ -40,6 +40,13 @@ class DailyStats:
         return (self.wins / self.trades_count) * 100
 
 
+# Correlated pairs - avoid holding multiple from same group
+CORRELATED_GROUPS = [
+    ['BTCUSDT', 'ETHUSDT'],
+    ['SOLUSDT', 'AVAXUSDT', 'NEARUSDT', 'APTUSDT'],
+    ['DOGEUSDT', '1000PEPEUSDT', 'WIFUSDT', '1000SHIBUSDT'],
+]
+
 class RiskManager:
     """Manages trading risk and position sizing"""
     
@@ -140,6 +147,28 @@ class RiskManager:
         if len(self.open_positions) >= settings.MAX_OPEN_POSITIONS:
             return False, f"Max open positions reached ({len(self.open_positions)})"
         
+        # Check max daily trades
+        max_daily = getattr(settings, 'MAX_DAILY_TRADES', 50)
+        if self.daily_stats.trades_count >= max_daily:
+            return False, f"Max daily trades reached ({self.daily_stats.trades_count}/{max_daily})"
+        
+        # Check bad trading hours (skip hours with <35% historical win rate)
+        if getattr(settings, 'TRADING_HOURS_ENABLED', False):
+            from datetime import timezone
+            current_hour = datetime.now(timezone.utc).hour  # Proper UTC
+            bad_hours = getattr(settings, 'BAD_TRADING_HOURS', [])
+            if current_hour in bad_hours:
+                return False, f"Bad trading hour ({current_hour:02d}:00 UTC has low win rate)"
+        
+        # Check bad trading days (Mon/Wed structurally unprofitable)
+        if getattr(settings, 'TRADING_DAYS_ENABLED', False):
+            from datetime import timezone
+            current_weekday = datetime.now(timezone.utc).weekday()  # 0=Mon, 6=Sun
+            bad_days = getattr(settings, 'BAD_TRADING_DAYS', [])
+            if current_weekday in bad_days:
+                day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+                return False, f"Bad trading day ({day_names[current_weekday]} has low win rate)"
+        
         return True, "OK"
     
     def can_open_position(self, symbol: str) -> tuple[bool, str]:
@@ -157,6 +186,13 @@ class RiskManager:
         # Check if already have position in this symbol
         if symbol in self.open_positions:
             return False, f"Already have open position in {symbol}"
+        
+        # Check correlation limits - max 1 coin per correlated group
+        for group in CORRELATED_GROUPS:
+            if symbol in group:
+                for existing_symbol in self.open_positions.keys():
+                    if existing_symbol in group:
+                        return False, f"Already holding correlated coin {existing_symbol} (same group as {symbol})"
         
         # Check cooldown
         if symbol in self.last_trade_time:
@@ -274,29 +310,42 @@ class RiskManager:
         self._save_state()
     
     def close_position(self, symbol: str, exit_price: float, pnl: float):
-        """Record position closure"""
+        """Record position closure with fee accounting"""
         if symbol not in self.open_positions:
             logger.warning(f"Tried to close unknown position: {symbol}")
             return
         
         position = self.open_positions.pop(symbol)
         
-        # Update stats
-        self.daily_stats.realized_pnl += pnl
-        if pnl > 0:
+        # Deduct estimated trading fees (taker fee both sides)
+        # Binance futures taker fee: 0.04% per side = 0.08% round trip
+        notional = position['quantity'] * position['entry_price']
+        exit_notional = position['quantity'] * exit_price
+        fee_entry = notional * 0.0004   # 0.04% taker fee on entry
+        fee_exit = exit_notional * 0.0004  # 0.04% taker fee on exit
+        total_fees = fee_entry + fee_exit
+        pnl_after_fees = pnl - total_fees
+        
+        logger.info(f"{symbol}: Raw PnL ${pnl:.4f}, Fees ${total_fees:.4f}, Net PnL ${pnl_after_fees:.4f}")
+        
+        # Use fee-adjusted PnL for tracking
+        self.daily_stats.realized_pnl += pnl_after_fees
+        if pnl_after_fees > 0:
             self.daily_stats.wins += 1
         else:
             self.daily_stats.losses += 1
         
-        # Record trade
+        # Record trade with fee breakdown
         trade_record = {
             'symbol': symbol,
             'side': position['side'],
             'entry_price': position['entry_price'],
             'exit_price': exit_price,
             'quantity': position['quantity'],
-            'pnl': pnl,
-            'pnl_pct': (pnl / position['margin_used']) * 100 if position['margin_used'] > 0 else 0,
+            'pnl': pnl_after_fees,
+            'pnl_raw': pnl,
+            'fees': total_fees,
+            'pnl_pct': (pnl_after_fees / position['margin_used']) * 100 if position['margin_used'] > 0 else 0,
             'opened_at': position['opened_at'],
             'closed_at': datetime.now().isoformat(),
         }

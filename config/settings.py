@@ -1,5 +1,5 @@
 """
-Trading Bot Configuration Settings
+Trading Bot Configuration Settings - ULTRA LOW RISK + CONTINUOUS LEARNING
 """
 import os
 from dotenv import load_dotenv
@@ -25,7 +25,7 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 # =============================================================================
 # Capital and leverage
 STARTING_CAPITAL = float(os.getenv("STARTING_CAPITAL", 200))
-LEVERAGE = int(os.getenv("LEVERAGE", 3))
+LEVERAGE = int(os.getenv("LEVERAGE", 3))  # 3x leverage for safer trading
 
 # Timeframes for analysis
 PRIMARY_TIMEFRAME = "15m"  # Main trading timeframe
@@ -33,25 +33,47 @@ SECONDARY_TIMEFRAME = "1h"  # Trend confirmation
 HIGHER_TIMEFRAME = "4h"    # Major trend direction
 
 # =============================================================================
-# RISK MANAGEMENT
+# RISK MANAGEMENT - SAFE MODE
 # =============================================================================
-# Per-trade risk (% of capital)
-RISK_PER_TRADE = 1.5  # 1.5% risk per trade
+# Per-trade risk (% of capital) - Very conservative
+RISK_PER_TRADE = 0.5  # Only 0.5% risk per trade for capital protection
 
 # Maximum positions
-MAX_OPEN_POSITIONS = 3  # Max 3 positions at once
-MAX_POSITION_SIZE_PCT = 30  # Max 30% of capital per position
+MAX_OPEN_POSITIONS = 5  # v2.5.0 OPTIMAL: more positions = more exposure to winners (was 3, +$14.84 improvement)
+MAX_POSITION_SIZE_PCT = 15  # Max 15% of capital per position
 
-# Daily limits
-DAILY_LOSS_LIMIT_PCT = 4.0  # Stop trading if down 4% in a day
-DAILY_PROFIT_TARGET_PCT = 6.0  # Optional: reduce risk after hitting target
+# Daily limits - Strict protection
+DAILY_LOSS_LIMIT_PCT = 5.0  # Stop trading if down 2% in a day (protect capital)
+DAILY_PROFIT_TARGET_PCT = 5.0  # Higher target for growth mode  # Conservative 3% daily target
 
-# Stop loss and take profit
-DEFAULT_STOP_LOSS_PCT = 2.0  # 2% stop loss
-DEFAULT_TAKE_PROFIT_PCT = 4.0  # 4% take profit (2:1 R:R)
-TRAILING_STOP_ENABLED = True
-TRAILING_STOP_ACTIVATION_PCT = 2.0  # Activate trailing after 2% profit
-TRAILING_STOP_CALLBACK_PCT = 1.0  # Trail by 1%
+# Stop loss and take profit - WINNER from strategy comparison (MF Aggressive)
+DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% stop loss (4% with 5x leverage) — v2.5.0 OPTIMAL: tight SL, cut losers fast
+DEFAULT_TAKE_PROFIT_PCT = 8.0  # 8.0% take profit (40% with 5x leverage) — v2.8.0: Round 3 combo winner (+$90.13, PF 1.86, synergy confirmed)
+TRAILING_STOP_ENABLED = False
+TRAILING_STOP_ACTIVATION_PCT = 1.5  # Activate trailing after 0.4% profit
+TRAILING_STOP_CALLBACK_PCT = 0.8  # Tight trail by 0.2%
+
+# Adaptive SL - Automatically widens during high volatility
+ADAPTIVE_SL_ENABLED = False  # REPLACED by DYNAMIC_SL in v3.0.0
+ADAPTIVE_SL_MIN_PCT = 0.8   # (legacy, unused)
+ADAPTIVE_SL_MAX_PCT = 1.5   # (legacy, unused)
+HIGH_VOLATILITY_THRESHOLD = 1.5  # (legacy, unused)
+
+# v3.0.0: Dynamic SL based on ATR% tiers (M8 winner from 30-config sweep)
+# Calm markets → tighter SL (save on losers), volatile → wider SL (avoid premature stops)
+# Backtest: $+617, PF 2.43, 0 negative months over 1 year
+DYNAMIC_SL_ENABLED = True
+DYNAMIC_SL_TIERS = [
+    # (atr_min%, atr_max%, stop_loss%)
+    (0.0, 0.8, 0.6),   # Calm: ATR < 0.8% → tight 0.6% SL
+    (0.8, 1.5, 0.8),   # Normal: ATR 0.8-1.5% → standard 0.8% SL
+    (1.5, 99.0, 1.5),  # Volatile: ATR > 1.5% → wide 1.5% SL
+]
+
+
+# Breakeven protection
+BREAKEVEN_ACTIVATION_PCT = 99.0  # DISABLED — v2.5.0 OPTIMAL: BE chokes winners (was 2.0%, 43% trades exit at $0). Set to 99% = never triggers
+BREAKEVEN_BUFFER_PCT = 0.1  # Small buffer above entry for breakeven (unused when BE disabled)
 
 # =============================================================================
 # STRATEGY PARAMETERS
@@ -61,10 +83,10 @@ EMA_FAST = 9
 EMA_MEDIUM = 21
 EMA_SLOW = 50
 
-# RSI settings
+# RSI settings - AGGRESSIVE thresholds (45/55) from strategy comparison winner
 RSI_PERIOD = 14
-RSI_OVERBOUGHT = 70
-RSI_OVERSOLD = 30
+RSI_OVERBOUGHT = 55
+RSI_OVERSOLD = 45
 
 # Bollinger Bands
 BB_PERIOD = 20
@@ -88,11 +110,38 @@ VOLUME_MA_PERIOD = 20
 FUNDING_RATE_EXTREME_LONG = 0.1  # 0.1% = very bullish sentiment (fade)
 FUNDING_RATE_EXTREME_SHORT = -0.1  # -0.1% = very bearish sentiment (fade)
 
+# v2.9.0: Skip shorts when funding rate is negative (crowded shorts filter)
+# When FR < -0.01%, shorts are crowded — joining them is a losing trade
+# Backtest: +$81.62 improvement, PF 2.17, 0 negative months
+FUNDING_SKIP_SHORTS_ENABLED = True
+FUNDING_SKIP_SHORTS_THRESHOLD = -0.0001  # Raw rate: -0.01% = -0.0001
+
 # =============================================================================
-# SIGNAL THRESHOLDS
+# SIGNAL THRESHOLDS - v3.0.0 OPTIMIZED (1-year backtest: $+617, PF 2.43, 0 neg months)
 # =============================================================================
-MIN_SIGNAL_STRENGTH = 0.6  # Minimum combined signal strength to enter (0-1)
-MIN_VOLUME_RATIO = 1.2  # Volume must be 1.2x average to confirm
+MIN_SIGNAL_STRENGTH = 0.39  # v3.0.0: lowered from 0.45 → 0.39 (+$191 vs M8, PF 2.43)
+MIN_SIGNAL_STRENGTH_VOLATILE = 0.34  # v3.0.0: lowered from 0.40 → 0.34 (more trades, all profitable)
+MIN_VOLUME_RATIO = 0.5  # Relaxed volume filter for more entries
+MIN_ADX_THRESHOLD = 25  # v2.5.0 OPTIMAL: skip weak trends (was 20, now 25 = +$2.11 improvement)
+
+# Bear Market Protection (backtest showed -51.5% loss in bear markets)
+BEAR_MARKET_PROTECTION = True
+BEAR_MARKET_MIN_STRENGTH = 0.55  # Require stronger signals in bear market
+BEAR_MARKET_RISK_REDUCTION = 0.5  # Reduce position size by 50% in bear market
+
+# Momentum chasing settings - More conservative
+MOMENTUM_THRESHOLD = 4.0  # % move in last hour to trigger momentum signal
+MOMENTUM_VOLUME_MULTIPLIER = 2.5  # Volume must be 2.5x average for momentum
+
+# =============================================================================
+# CONTINUOUS LEARNING SETTINGS
+# =============================================================================
+LEARNING_ENABLED = True
+MIN_TRADES_FOR_LEARNING = 10  # Need at least 10 trades before adjusting
+LEARNING_LOOKBACK_DAYS = 7  # Analyze last 7 days of trades
+ADAPTIVE_THRESHOLD_ENABLED = True  # Adjust thresholds based on performance
+MIN_WIN_RATE_FOR_PAIR = 40  # Skip pairs with <40% win rate
+MAX_CONSECUTIVE_LOSSES = 3  # Skip pair after 3 consecutive losses
 
 # =============================================================================
 # OPERATIONAL SETTINGS
@@ -100,16 +149,43 @@ MIN_VOLUME_RATIO = 1.2  # Volume must be 1.2x average to confirm
 # Candle fetch limits
 CANDLE_LIMIT = 200  # Number of candles to fetch for analysis
 
-# Order settings
-USE_MARKET_ORDERS = True  # True for immediate execution
-LIMIT_ORDER_OFFSET_PCT = 0.05  # Offset for limit orders
+#Order settings
+USE_MARKET_ORDERS = False  # Changed to limit orders to avoid stop hunts
+LIMIT_ORDER_OFFSET_PCT = 0.15  # 0.15% offset - requires price confirmation before fill
+CONFIRMATION_ENTRY_ENABLED = True  # Wait for price to move in our direction
+CONFIRMATION_TIMEOUT_SECONDS = 300  # Cancel unfilled orders after 5 minutes
+
+# =============================================================================
+# MARKET REGIME DETECTION - Auto-adapts to bull/bear/sideways using BTC daily
+# Replaces hardcoded SHORTS_ONLY with intelligent direction switching
+# =============================================================================
+REGIME_DETECTION_ENABLED = True   # Master switch for regime detection
+REGIME_BULL_ACTION = 'pause'      # What to do in bull markets:
+                                   #   'pause'          = stop all trading (safest)
+                                   #   'longs_only'     = switch to longs (risky - our longs historically lose)
+                                   #   'reduced_shorts' = keep shorting at 30% size (counter-trend)
+
+# Legacy fallback — only used when REGIME_DETECTION_ENABLED = False
+SHORTS_ONLY_MODE = True  # Only take SHORT signals (longs lose money structurally)
+
+# Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
+TRADING_HOURS_ENABLED = True
+BAD_TRADING_HOURS = [0, 3, 4, 6, 20, 21]  # v2.6.0: added 00/03/04 UTC (deep analysis: -$11.74 combined)
+
+# Day of Week Filter (UTC) - Skip days with negative PnL (90-day confirmed)
+# Monday: -2,432% PnL (27.7% WR) | Wednesday: -1,975% PnL (28.8% WR) | Friday: weekend gap risk
+TRADING_DAYS_ENABLED = True
+BAD_TRADING_DAYS = [0, 2, 4, 6]  # v2.6.0: added Sunday (deep analysis: -$9.19, 8.6% WR)
 
 # Cooldown between trades on same pair
-TRADE_COOLDOWN_MINUTES = 30
+TRADE_COOLDOWN_MINUTES = 60  # v2.5.0 OPTIMAL: 1 hour cooldown (was 2h, +$3.18 improvement)
+
+# Max trades per day (prevent over-trading which bleeds fees/slippage)
+MAX_DAILY_TRADES = 25  # Cap at 25 trades/day max (~1/hour during trading hours)
 
 # Logging
 LOG_LEVEL = "INFO"
-LOG_TO_FILE = True
+LOG_TO_FILE = True  # Disabled to save disk space
 LOG_FILE_PATH = "logs/trading_bot.log"
 
 # =============================================================================

@@ -1,0 +1,54 @@
+{
+  "timestamp": "2026-02-04T22:44:59.047212",
+  "strategy": "SCALPING",
+  "capital": 0.5,
+  "leverage": 15,
+  "best_signal": "DOGEUSDT",
+  "entry_price": 0.10218,
+  "stop_loss_price": 0.1011582,
+  "target_1_price": 0.1026909,
+  "target_2_price": 0.10371269999999999,
+  "max_loss": 0.03,
+  "max_profit_tp1": 0.015,
+  "max_profit_tp2": 0.045,
+  "simulated_5_trades": [
+    {
+      "trade_num": 1,
+      "outcome": "TP1",
+      "profit_loss": 0.0075,
+      "cumulative": 0.0075,
+      "account_balance": 0.5075
+    },
+    {
+      "trade_num": 2,
+      "outcome": "TP2",
+      "profit_loss": 0.045,
+      "cumulative": 0.0525,
+      "account_balance": 0.5525
+    },
+    {
+      "trade_num": 3,
+      "outcome": "SL",
+      "profit_loss": -0.03,
+      "cumulative": 0.0225,
+      "account_balance": 0.5225
+    },
+    {
+      "trade_num": 4,
+      "outcome": "TP2",
+      "profit_loss": 0.045,
+      "cumulative": 0.0675,
+      "account_balance": 0.5675
+    },
+    {
+      "trade_num": 5,
+      "outcome": "TP1",
+      "profit_loss": 0.01125,
+      "cumulative": 0.07875,
+      "account_balance": 0.57875
+    }
+  ],
+  "total_simulated_profit": 0.07875,
+  "final_account_value": 0.57875,
+  "simulated_win_rate": 80.0
+}

@@ -1,6 +1,7 @@
 """
 Order Manager - Handles order execution and management
 """
+import math
 from typing import Optional, Dict
 from datetime import datetime
 
@@ -20,6 +21,11 @@ class OrderManager:
         self.exchange = exchange
         self.risk_manager = risk_manager
         self.pending_orders: Dict[str, dict] = {}
+        self.regime_detector = None  # Set via set_regime_detector()
+    
+    def set_regime_detector(self, regime_detector):
+        """Set regime detector for direction gating"""
+        self.regime_detector = regime_detector
     
     def execute_signal(self, signal: TradingSignal) -> Optional[dict]:
         """
@@ -39,6 +45,14 @@ class OrderManager:
             logger.warning(f"Cannot open position for {symbol}: {reason}")
             return None
         
+        # Regime direction gate — block trades that conflict with current regime
+        if self.regime_detector and getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+            direction = "LONG" if signal.signal_type == SignalType.LONG else "SHORT"
+            allowed, regime_reason = self.regime_detector.should_allow_trade(direction)
+            if not allowed:
+                logger.info(f"Regime blocked {direction} on {symbol}: {regime_reason}")
+                return None
+        
         # Get pair config
         pair_config = pairs.get_pair_config(symbol)
         leverage = pair_config.get('leverage', settings.LEVERAGE)
@@ -51,13 +65,60 @@ class OrderManager:
         position_info = self.risk_manager.calculate_position_size(signal, leverage)
         quantity = position_info['quantity']
         
-        # Round to valid precision
-        quantity = self.exchange.round_quantity(symbol, quantity)
+        # Apply regime-based position size adjustment
+        if self.regime_detector and getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+            regime_multiplier = self.regime_detector.get_position_size_multiplier()
+            if regime_multiplier < 1.0:
+                quantity *= regime_multiplier
+                logger.info(f"{symbol}: Regime size adj {regime_multiplier:.0%} → qty={quantity}")
         
-        # Validate minimum notional
+        # Get actual precision from exchange (not hardcoded config)
+        symbol_precision = self.exchange.get_symbol_precision(symbol)
+        qty_precision = symbol_precision['qty_precision']
+        
+        # Round to valid precision
+        quantity = round(quantity, qty_precision)
+        
+        # Get minimum quantity step from precision
+        min_qty_step = 10 ** (-qty_precision)  # e.g., 0.001 for precision 3
+        if qty_precision == 0:
+            min_qty_step = 1  # For coins like DOGE that trade in whole numbers
+        
+        logger.info(f"{symbol}: qty_precision={qty_precision}, min_qty_step={min_qty_step}")
+        
+        # Calculate minimum tradeable notional based on precision
+        min_tradeable_notional = min_qty_step * signal.entry_price
+        min_margin_needed = min_tradeable_notional / leverage
+        
+        # Check if we can afford the minimum trade
+        available_balance = self.risk_manager.current_capital
+        if min_margin_needed > available_balance * 0.95:
+            logger.warning(f"Cannot afford {symbol}: min margin ${min_margin_needed:.2f} > balance ${available_balance:.2f}")
+            return None
+        
+        # Validate minimum notional - Binance requires $5 minimum notional
         notional = quantity * signal.entry_price
-        if notional < pair_config.get('min_notional', 10):
-            logger.warning(f"Order notional ${notional:.2f} below minimum for {symbol}")
+        min_notional = pair_config.get('min_notional', 5)
+        
+        if notional < min_notional:
+            # Calculate minimum quantity needed for $5 notional
+            min_qty_for_notional = min_notional / signal.entry_price
+            # Round up to the precision step
+            if qty_precision == 0:
+                quantity = math.ceil(min_qty_for_notional)
+            else:
+                quantity = math.ceil(min_qty_for_notional * (10 ** qty_precision)) / (10 ** qty_precision)
+            notional = quantity * signal.entry_price
+            logger.info(f"Using min notional qty: {quantity} (${notional:.2f}) for {symbol}")
+        
+        # Refresh balance and check if we can afford this position
+        try:
+            available_balance = self.exchange.get_usdt_balance()
+        except:
+            pass  # Use previous balance if refresh fails
+        margin_required = notional / leverage
+        if margin_required > available_balance * 0.95:
+            logger.warning(f"Cannot afford {symbol}: need ${margin_required:.2f} margin, have ${available_balance:.2f}")
             return None
         
         # Determine order side
@@ -70,22 +131,30 @@ class OrderManager:
         
         try:
             # Place entry order
-            logger.info(f"Executing {signal.signal_type.name} for {symbol}: {quantity} @ market")
+            import time
             
             if settings.USE_MARKET_ORDERS:
+                logger.info(f"Executing {signal.signal_type.name} for {symbol}: {quantity} @ market")
                 entry_order = self.exchange.place_market_order(
                     symbol=symbol,
                     side=side,
                     quantity=quantity
                 )
             else:
-                # Use limit order slightly above/below market
+                # CONFIRMATION ENTRY: Use limit order in signal direction
+                # This requires price to move in our favor before filling (avoids stop hunts)
                 price = signal.entry_price
+                offset_pct = getattr(settings, 'LIMIT_ORDER_OFFSET_PCT', 0.15) / 100
+                
                 if signal.signal_type == SignalType.LONG:
-                    price = price * (1 + settings.LIMIT_ORDER_OFFSET_PCT / 100)
+                    # For LONG: place limit ABOVE current price (buy only if price rises)
+                    price = price * (1 + offset_pct)
                 else:
-                    price = price * (1 - settings.LIMIT_ORDER_OFFSET_PCT / 100)
+                    # For SHORT: place limit BELOW current price (sell only if price drops)
+                    price = price * (1 - offset_pct)
                 price = self.exchange.round_price(symbol, price)
+                
+                logger.info(f"CONFIRMATION ENTRY {signal.signal_type.name} for {symbol}: {quantity} @ {price} (waiting for fill)")
                 
                 entry_order = self.exchange.place_limit_order(
                     symbol=symbol,
@@ -93,19 +162,90 @@ class OrderManager:
                     quantity=quantity,
                     price=price
                 )
+                
+                # Wait for confirmation fill with timeout
+                if entry_order:
+                    order_id = entry_order.get('orderId')
+                    timeout_seconds = getattr(settings, 'CONFIRMATION_TIMEOUT_SECONDS', 300)
+                    start_time = time.time()
+                    filled = False
+                    
+                    while time.time() - start_time < timeout_seconds:
+                        try:
+                            order_status = self.exchange.client.futures_get_order(symbol=symbol, orderId=order_id)
+                            status = order_status.get('status', '')
+                            
+                            if status == 'FILLED':
+                                filled = True
+                                entry_order = order_status
+                                logger.info(f"CONFIRMATION FILLED: {symbol} @ {order_status.get('avgPrice')}")
+                                break
+                            elif status in ['CANCELED', 'EXPIRED', 'REJECTED']:
+                                logger.warning(f"Order {status} for {symbol}")
+                                return None
+                        except Exception as e:
+                            logger.warning(f"Error checking order status: {e}")
+                        
+                        time.sleep(10)  # Check every 10 seconds
+                    
+                    if not filled:
+                        # Cancel unfilled order - no confirmation = no entry
+                        logger.info(f"CONFIRMATION TIMEOUT: Canceling unfilled order for {symbol}")
+                        try:
+                            self.exchange.client.futures_cancel_order(symbol=symbol, orderId=order_id)
+                        except:
+                            pass
+                        return None
             
             if not entry_order:
                 logger.error(f"Failed to place entry order for {symbol}")
                 return None
             
-            # Get actual fill price
-            fill_price = float(entry_order.get('avgPrice', signal.entry_price))
+            # Get actual fill price - market orders may not have avgPrice immediately
+            fill_price = float(entry_order.get('avgPrice', 0))
             if fill_price == 0:
+                # Wait a moment for order to fill and fetch actual fill price
+                time.sleep(0.5)
+                try:
+                    # Get the order status to get actual fill price
+                    order_id = entry_order.get('orderId')
+                    order_status = self.exchange.client.futures_get_order(symbol=symbol, orderId=order_id)
+                    fill_price = float(order_status.get('avgPrice', 0))
+                except:
+                    pass
+                
+                # If still 0, use current market price
+                if fill_price == 0:
+                    fill_price = self.exchange.get_current_price(symbol)
+                    logger.warning(f"Using current price for {symbol}: {fill_price}")
+            # Validate fill_price is reasonable
+            if fill_price <= 0:
+                logger.error(f"Invalid fill price for {symbol}: {fill_price}, using signal entry price")
                 fill_price = signal.entry_price
             
             # Calculate stop loss and take profit based on fill price
             stop_loss = self.exchange.round_price(symbol, signal.stop_loss)
             take_profit = self.exchange.round_price(symbol, signal.take_profit)
+            
+            # SAFETY: Validate SL/TP are reasonable, recalculate from fill_price if not
+            if stop_loss <= 0 or take_profit <= 0:
+                logger.warning(f"Invalid SL ({stop_loss}) or TP ({take_profit}) for {symbol}, recalculating from fill price")
+                sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
+                tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
+                if signal.signal_type == SignalType.LONG:
+                    stop_loss = self.exchange.round_price(symbol, fill_price * (1 - sl_pct))
+                    take_profit = self.exchange.round_price(symbol, fill_price * (1 + tp_pct))
+                else:  # SHORT
+                    stop_loss = self.exchange.round_price(symbol, fill_price * (1 + sl_pct))
+                    take_profit = self.exchange.round_price(symbol, fill_price * (1 - tp_pct))
+                logger.info(f"Recalculated SL: {stop_loss}, TP: {take_profit}")
+            
+            # Final validation - SL/TP must be valid prices
+            if stop_loss <= 0 or take_profit <= 0:
+                logger.error(f"CRITICAL: Cannot calculate valid SL/TP for {symbol}! Aborting trade.")
+                close_side = "SELL" if signal.signal_type == SignalType.LONG else "BUY"
+                self.exchange.place_market_order(symbol, close_side, quantity, reduce_only=True)
+                return None
             
             # Place stop loss order
             try:
@@ -132,6 +272,21 @@ class OrderManager:
             except Exception as e:
                 logger.error(f"Failed to place take profit for {symbol}: {e}")
                 tp_order = None
+            
+            # SAFETY CHECK: If both SL and TP failed, close the position immediately
+            if sl_order is None and tp_order is None:
+                logger.error(f"CRITICAL: Both SL and TP failed for {symbol}! Closing position immediately.")
+                try:
+                    close_side = "SELL" if signal.signal_type == SignalType.LONG else "BUY"
+                    self.exchange.place_market_order(symbol, close_side, quantity, reduce_only=True)
+                    logger.warning(f"Position closed due to SL/TP failure for {symbol}")
+                    return None
+                except Exception as close_error:
+                    logger.error(f"Failed to close unprotected position {symbol}: {close_error}")
+            elif sl_order is None:
+                logger.warning(f"WARNING: Position {symbol} has NO STOP LOSS - only TP at {take_profit}")
+            elif tp_order is None:
+                logger.warning(f"WARNING: Position {symbol} has NO TAKE PROFIT - only SL at {stop_loss}")
             
             # Register position with risk manager
             margin_used = (quantity * fill_price) / leverage
@@ -306,6 +461,71 @@ class OrderManager:
             except Exception as e:
                 logger.error(f"Error checking trailing stop for {symbol}: {e}")
     
+    def check_breakeven_stops(self):
+        """Move stop to breakeven once position is 1% profitable"""
+        for symbol, position in list(self.risk_manager.open_positions.items()):
+            try:
+                current_price = self.exchange.get_current_price(symbol)
+                entry_price = position['entry_price']
+                current_stop = position['stop_loss']
+                side = position['side']
+                
+                # Check if we should move to breakeven
+                if side == 'LONG':
+                    profit_pct = ((current_price - entry_price) / entry_price) * 100
+                    # Move to breakeven once sufficiently profitable
+                    be_pct = getattr(settings, 'BREAKEVEN_ACTIVATION_PCT', 1.2)
+                    if profit_pct >= be_pct and current_stop < entry_price:
+                        breakeven_stop = entry_price * (1 + getattr(settings, 'BREAKEVEN_BUFFER_PCT', 0.1) / 100)  # Buffer above entry
+                        breakeven_stop = self.exchange.round_price(symbol, breakeven_stop)
+                        self.update_stop_loss(symbol, breakeven_stop)
+                        logger.info(f"{symbol} LONG: Moved stop to breakeven @ {breakeven_stop}")
+                else:  # SHORT
+                    profit_pct = ((entry_price - current_price) / entry_price) * 100
+                    # Move to breakeven once sufficiently profitable
+                    be_pct = getattr(settings, 'BREAKEVEN_ACTIVATION_PCT', 1.2)
+                    if profit_pct >= be_pct and current_stop > entry_price:
+                        breakeven_stop = entry_price * (1 - getattr(settings, 'BREAKEVEN_BUFFER_PCT', 0.1) / 100)  # Buffer below entry
+                        breakeven_stop = self.exchange.round_price(symbol, breakeven_stop)
+                        self.update_stop_loss(symbol, breakeven_stop)
+                        logger.info(f"{symbol} SHORT: Moved stop to breakeven @ {breakeven_stop}")
+                        
+            except Exception as e:
+                logger.error(f"Error checking breakeven for {symbol}: {e}")
+    
+    def check_signal_reversal(self, symbol: str, new_signal) -> bool:
+        """
+        Check if there's a strong opposite signal and close position if so.
+        Returns True if position was closed.
+        """
+        from strategies import SignalType
+        
+        position = self.risk_manager.get_position(symbol)
+        if not position:
+            return False
+        
+        # Only act on strong reversal signals (strength > 0.6)
+        if new_signal.strength < 0.6:
+            return False
+        
+        should_close = False
+        reason = ""
+        
+        # Check for reversal
+        if position['side'] == 'LONG' and new_signal.signal_type == SignalType.SHORT:
+            should_close = True
+            reason = f"Strong SHORT reversal signal ({new_signal.strength:.2f})"
+        elif position['side'] == 'SHORT' and new_signal.signal_type == SignalType.LONG:
+            should_close = True
+            reason = f"Strong LONG reversal signal ({new_signal.strength:.2f})"
+        
+        if should_close:
+            logger.warning(f"{symbol}: {reason} - Closing position early!")
+            result = self.close_position(symbol, reason=f"Signal reversal: {reason}")
+            return result is not None
+        
+        return False
+    
     def sync_positions(self):
         """Sync positions with exchange"""
         try:
@@ -321,15 +541,66 @@ class OrderManager:
                 logger.info(f"Position {symbol} was closed externally (SL/TP hit)")
                 position = self.risk_manager.open_positions.get(symbol)
                 if position:
-                    # Get approximate exit price
                     try:
-                        exit_price = self.exchange.get_current_price(symbol)
+                        # Try to get actual fill price from recent trades (most accurate)
+                        exit_price = None
+                        try:
+                            recent_trades = self.exchange.client.futures_account_trades(
+                                symbol=symbol, limit=5
+                            )
+                            if recent_trades:
+                                # Find the most recent trade that matches our position
+                                for trade in reversed(recent_trades):
+                                    trade_qty = float(trade.get('qty', 0))
+                                    trade_side = trade.get('side', '')
+                                    is_close = (
+                                        (position['side'] == 'LONG' and trade_side == 'SELL') or
+                                        (position['side'] == 'SHORT' and trade_side == 'BUY')
+                                    )
+                                    if is_close and trade_qty > 0:
+                                        exit_price = float(trade['price'])
+                                        commission = float(trade.get('commission', 0))
+                                        logger.info(f"{symbol}: Got actual fill price ${exit_price} from trade history (fee: {commission})")
+                                        break
+                        except Exception as te:
+                            logger.debug(f"Could not fetch trades for {symbol}: {te}")
+                        
+                        # Fallback: estimate from SL/TP proximity
+                        if exit_price is None:
+                            current_price = self.exchange.get_current_price(symbol)
+                            sl_price = position.get('stop_loss', 0)
+                            tp_price = position.get('take_profit', 0)
+                            
+                            if position['side'] == 'LONG':
+                                if sl_price > 0 and current_price <= sl_price * 1.003:
+                                    exit_price = sl_price
+                                    logger.info(f"{symbol}: Estimated SL hit @ {sl_price}")
+                                elif tp_price > 0 and current_price >= tp_price * 0.997:
+                                    exit_price = tp_price
+                                    logger.info(f"{symbol}: Estimated TP hit @ {tp_price}")
+                                else:
+                                    exit_price = current_price
+                                    logger.warning(f"{symbol}: Using current price ${current_price} (couldn't determine SL/TP)")
+                            else:
+                                if sl_price > 0 and current_price >= sl_price * 0.997:
+                                    exit_price = sl_price
+                                    logger.info(f"{symbol}: Estimated SL hit @ {sl_price}")
+                                elif tp_price > 0 and current_price <= tp_price * 1.003:
+                                    exit_price = tp_price
+                                    logger.info(f"{symbol}: Estimated TP hit @ {tp_price}")
+                                else:
+                                    exit_price = current_price
+                                    logger.warning(f"{symbol}: Using current price ${current_price} (couldn't determine SL/TP)")
+                        
+                        # Calculate PnL
                         if position['side'] == 'LONG':
                             pnl = (exit_price - position['entry_price']) * position['quantity']
                         else:
                             pnl = (position['entry_price'] - exit_price) * position['quantity']
+                        
                         self.risk_manager.close_position(symbol, exit_price, pnl)
-                    except:
+                    except Exception as e:
+                        logger.error(f"Error closing tracked position {symbol}: {e}")
                         self.risk_manager.open_positions.pop(symbol, None)
             
             return True
@@ -337,3 +608,98 @@ class OrderManager:
         except Exception as e:
             logger.error(f"Error syncing positions: {e}")
             return False
+    def verify_and_fix_tpsl(self):
+        """
+        SAFETY: Verify all positions have TP/SL orders.
+        - Add missing TP/SL orders
+        - Close immediately if price already breached TP/SL
+        """
+        try:
+            positions = self.exchange.get_positions()
+            
+            for pos in positions:
+                symbol = pos['symbol']
+                side = pos['side']
+                size = pos['size']
+                entry_price = pos['entry_price']
+                current_price = self.exchange.get_current_price(symbol)
+                
+                # Get tracked position for TP/SL levels
+                tracked = self.risk_manager.get_position(symbol)
+                if tracked:
+                    stop_loss = tracked.get('stop_loss', 0)
+                    take_profit = tracked.get('take_profit', 0)
+                else:
+                    # Default TP/SL - USE SETTINGS, not hardcoded!
+                    sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
+                    tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
+                    if side == 'SHORT':
+                        stop_loss = round(entry_price * (1 + sl_pct), 4)
+                        take_profit = round(entry_price * (1 - tp_pct), 4)
+                    else:
+                        stop_loss = round(entry_price * (1 - sl_pct), 4)
+                        take_profit = round(entry_price * (1 + tp_pct), 4)
+                
+                if stop_loss <= 0 or take_profit <= 0:
+                    sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
+                    tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
+                    if side == 'SHORT':
+                        stop_loss = round(entry_price * (1 + sl_pct), 4)
+                        take_profit = round(entry_price * (1 - tp_pct), 4)
+                    else:
+                        stop_loss = round(entry_price * (1 - sl_pct), 4)
+                        take_profit = round(entry_price * (1 + tp_pct), 4)
+                
+                close_side = 'SELL' if side == 'LONG' else 'BUY'
+                
+                # Check if price breached TP/SL - emergency close!
+                if side == 'LONG':
+                    if current_price <= stop_loss:
+                        logger.error(f"EMERGENCY {symbol}: Price {current_price} <= SL {stop_loss}! Closing!")
+                        self.exchange.cancel_all_orders(symbol)
+                        self.exchange.place_market_order(symbol, close_side, size, reduce_only=True)
+                        self.risk_manager.open_positions.pop(symbol, None)
+                        continue
+                    if current_price >= take_profit:
+                        logger.info(f"TP HIT {symbol}: Price {current_price} >= TP {take_profit}! Closing!")
+                        self.exchange.cancel_all_orders(symbol)
+                        self.exchange.place_market_order(symbol, close_side, size, reduce_only=True)
+                        self.risk_manager.open_positions.pop(symbol, None)
+                        continue
+                else:
+                    if current_price >= stop_loss:
+                        logger.error(f"EMERGENCY {symbol}: Price {current_price} >= SL {stop_loss}! Closing!")
+                        self.exchange.cancel_all_orders(symbol)
+                        self.exchange.place_market_order(symbol, close_side, size, reduce_only=True)
+                        self.risk_manager.open_positions.pop(symbol, None)
+                        continue
+                    if current_price <= take_profit:
+                        logger.info(f"TP HIT {symbol}: Price {current_price} <= TP {take_profit}! Closing!")
+                        self.exchange.cancel_all_orders(symbol)
+                        self.exchange.place_market_order(symbol, close_side, size, reduce_only=True)
+                        self.risk_manager.open_positions.pop(symbol, None)
+                        continue
+                
+                # Verify TP/SL orders exist
+                open_orders = self.exchange.get_open_orders(symbol)
+                has_sl = any(o['type'] in ['STOP_MARKET', 'STOP'] for o in open_orders)
+                has_tp = any(o['type'] in ['TAKE_PROFIT_MARKET', 'TAKE_PROFIT'] for o in open_orders)
+                
+                if not has_sl or not has_tp:
+                    logger.warning(f"{symbol}: Missing TP/SL! Adding now...")
+                    if open_orders:
+                        self.exchange.cancel_all_orders(symbol)
+                    order_side = 'SELL' if side == 'LONG' else 'BUY'
+                    try:
+                        self.exchange.place_stop_loss(symbol, order_side, size, stop_loss)
+                        logger.info(f"{symbol}: SL added @ {stop_loss}")
+                    except Exception as e:
+                        logger.error(f"{symbol}: SL failed: {e}")
+                    try:
+                        self.exchange.place_take_profit(symbol, order_side, size, take_profit)
+                        logger.info(f"{symbol}: TP added @ {take_profit}")
+                    except Exception as e:
+                        logger.error(f"{symbol}: TP failed: {e}")
+                        
+        except Exception as e:
+            logger.error(f"Error in verify_and_fix_tpsl: {e}")

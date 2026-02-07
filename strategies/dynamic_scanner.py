@@ -174,7 +174,7 @@ class DynamicMarketScanner:
                 volume = float(t.get('quoteVolume', 0))
                 
                 # Alert if volume > $100M (major activity)
-                if volume > 100_000_000:
+                if volume > 50_000_000:
                     alerts.append({
                         'symbol': t['symbol'],
                         'price': float(t['lastPrice']),
@@ -392,18 +392,12 @@ class DynamicMarketScanner:
                 'funding_rate': opp['funding_rate'],
             })
         
-        # Priority 3: Big losers (potential bounce)
-        for loser in scan['top_losers'][:3]:
-            if loser['change_pct'] < -10:  # Down more than 10%
-                opportunities.append({
-                    'symbol': loser['symbol'],
-                    'type': 'OVERSOLD_BOUNCE',
-                    'priority': 3,
-                    'potential': 'MEDIUM',
-                    'action': 'LONG',
-                    'reason': f"Down {loser['change_pct']:.1f}% - potential bounce",
-                    'price': loser['price'],
-                })
+        # Priority 3: DISABLED - Falling knife logic removed
+        # Backtesting showed longing coins down 10%+ is a losing strategy
+        # These are falling knives, not bounces - most continue falling
+        # for loser in scan['top_losers'][:3]:
+        #     if loser['change_pct'] < -10:
+        #         opportunities.append({...})
         
         # Priority 4: Big gainers (momentum continuation)
         for gainer in scan['top_gainers'][:3]:
@@ -427,29 +421,49 @@ class DynamicMarketScanner:
 def get_recommended_pairs(exchange) -> List[str]:
     """
     Dynamically get recommended trading pairs based on current market
+    Optimized for ROI with safety - quality over quantity
     """
     scanner = DynamicMarketScanner(exchange)
     
     # Get top movers
-    movers = scanner.get_top_movers(20)
+    movers = scanner.get_top_movers(30)
     
     # Combine gainers and losers (both have momentum)
     recommended = []
     
-    # Add top gainers
-    for g in movers['gainers'][:5]:
-        if g['volume'] > 10_000_000:  # Min $10M volume
-            recommended.append(g['symbol'])
+    # Add top gainers - only high liquidity ($50M+) for safety
+    for g in movers['gainers'][:7]:
+        symbol = g['symbol']
+        if g["volume"] > 50_000_000 and symbol.isascii():
+            recommended.append(symbol)
     
     # Add top losers (for short opportunities)
-    for l in movers['losers'][:5]:
-        if l['volume'] > 10_000_000:
-            recommended.append(l['symbol'])
+    for l in movers['losers'][:7]:
+        symbol = l['symbol']
+        if l["volume"] > 50_000_000 and symbol.isascii():
+            recommended.append(symbol)
     
-    # Always include majors
-    majors = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT']
-    for m in majors:
-        if m not in recommended:
+    # HIGH-ROI COINS - prioritized by profit potential
+    # Tier 1: Mid-cap movers (best risk/reward for small accounts)
+    # NOTE: All coins must NOT be in BLACKLISTED_PAIRS (checked at end)
+    from config.pairs import BLACKLISTED_PAIRS
+    established = [
+        'SUIUSDT', 'APTUSDT',                           # Hot L1s - 5-10% daily moves
+        'ARBUSDT', 'OPUSDT',                          # L2s with momentum
+        'WIFUSDT', '1000PEPEUSDT', '1000BONKUSDT',    # Meme coins - explosive
+        'FETUSDT',                                     # AI narrative
+        'SOLUSDT', 'NEARUSDT',                         # Established but volatile
+        'HYPEUSDT',                                    # High volume
+        'ZECUSDT', 'ENAUSDT', 'LTCUSDT',              # More liquid pairs
+        'XRPUSDT', 'BNBUSDT',                          # Majors
+    ]
+    # REMOVED BLACKLISTED COINS:
+    # - TIAUSDT, STXUSDT, INJUSDT, RENDERUSDT, AVAXUSDT, ADAUSDT, LINKUSDT, SENTUSDT, SEIUSDT
+    for m in established:
+        if m not in recommended and m not in BLACKLISTED_PAIRS:
             recommended.append(m)
     
-    return recommended[:10]
+    # FINAL SAFETY: Filter through blacklist one more time
+    recommended = [p for p in recommended if p not in BLACKLISTED_PAIRS]
+    
+    return recommended[:100]  # 100 pairs: expanded scanning

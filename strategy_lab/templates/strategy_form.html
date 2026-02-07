@@ -1,0 +1,48 @@
+{% extends "index.html" %}
+{% block content %}
+<h4>{{ 'Edit Strategy' if strategy else 'New Strategy' }}</h4>
+<form method="POST" action="{{ '/strategy/' + strategy.strategy_id + '/edit' if strategy else '/strategy/new' }}">
+<div class="row"><div class="col-md-6">
+    <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Basic Info</h5></div><div class="card-body">
+        <div class="mb-3"><label class="form-label">Name</label><input type="text" name="name" class="form-control" value="{{ strategy.name if strategy else 'My Strategy' }}" required></div>
+        <div class="mb-3"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2">{{ strategy.description if strategy else '' }}</textarea></div>
+    </div></div>
+    <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Signal Thresholds</h5></div><div class="card-body"><div class="row">
+        <div class="col-6 mb-3"><label class="form-label">Normal</label><input type="number" name="min_signal_strength" class="form-control" step="0.05" value="{{ strategy.min_signal_strength if strategy else 0.60 }}"></div>
+        <div class="col-6 mb-3"><label class="form-label">Volatile</label><input type="number" name="min_signal_strength_volatile" class="form-control" step="0.05" value="{{ strategy.min_signal_strength_volatile if strategy else 0.50 }}"></div>
+    </div></div></div>
+    <div class="card mb-4"><div class="card-header"><h5 class="mb-0">RSI Settings</h5></div><div class="card-body"><div class="row">
+        <div class="col-6 mb-3"><label class="form-label">Oversold</label><input type="number" name="rsi_oversold" class="form-control" value="{{ strategy.rsi_oversold if strategy else 30 }}"></div>
+        <div class="col-6 mb-3"><label class="form-label">Overbought</label><input type="number" name="rsi_overbought" class="form-control" value="{{ strategy.rsi_overbought if strategy else 70 }}"></div>
+        <div class="col-6 mb-3"><label class="form-label">Safety Low</label><input type="number" name="rsi_safety_low" class="form-control" value="{{ strategy.rsi_safety_low if strategy else 35 }}"></div>
+        <div class="col-6 mb-3"><label class="form-label">Safety High</label><input type="number" name="rsi_safety_high" class="form-control" value="{{ strategy.rsi_safety_high if strategy else 65 }}"></div>
+    </div></div></div>
+    <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Risk Management</h5></div><div class="card-body"><div class="row">
+        <div class="col-6 mb-3"><label class="form-label">Stop Loss %</label><input type="number" name="stop_loss_pct" class="form-control" step="0.1" value="{{ strategy.stop_loss_pct if strategy else 0.8 }}"></div>
+        <div class="col-6 mb-3"><label class="form-label">Take Profit %</label><input type="number" name="take_profit_pct" class="form-control" step="0.1" value="{{ strategy.take_profit_pct if strategy else 1.6 }}"></div>
+        <div class="col-4 mb-3"><label class="form-label">Max Positions</label><input type="number" name="max_open_positions" class="form-control" value="{{ strategy.max_open_positions if strategy else 3 }}"></div>
+        <div class="col-4 mb-3"><label class="form-label">Max Size %</label><input type="number" name="max_position_size_pct" class="form-control" value="{{ strategy.max_position_size_pct if strategy else 15 }}"></div>
+        <div class="col-4 mb-3"><label class="form-label">Daily Loss %</label><input type="number" name="daily_loss_limit_pct" class="form-control" step="0.5" value="{{ strategy.daily_loss_limit_pct if strategy else 2.0 }}"></div>
+    </div></div></div>
+</div><div class="col-md-6">
+    <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Indicator Weights</h5></div><div class="card-body">
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>Momentum</span><span id="wm">{{ strategy.weight_momentum_strong if strategy else 0.30 }}</span></label><input type="range" name="weight_momentum_strong" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_momentum_strong if strategy else 0.30 }}" oninput="document.getElementById('wm').textContent=this.value"></div>
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>Trend</span><span id="wt">{{ strategy.weight_trend if strategy else 0.20 }}</span></label><input type="range" name="weight_trend" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_trend if strategy else 0.20 }}" oninput="document.getElementById('wt').textContent=this.value"></div>
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>RSI</span><span id="wr">{{ strategy.weight_rsi_extreme if strategy else 0.15 }}</span></label><input type="range" name="weight_rsi_extreme" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_rsi_extreme if strategy else 0.15 }}" oninput="document.getElementById('wr').textContent=this.value"></div>
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>Bollinger</span><span id="wb">{{ strategy.weight_bb if strategy else 0.10 }}</span></label><input type="range" name="weight_bb" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_bb if strategy else 0.10 }}" oninput="document.getElementById('wb').textContent=this.value"></div>
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>MACD</span><span id="wma">{{ strategy.weight_macd if strategy else 0.10 }}</span></label><input type="range" name="weight_macd" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_macd if strategy else 0.10 }}" oninput="document.getElementById('wma').textContent=this.value"></div>
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>Stochastic</span><span id="ws">{{ strategy.weight_stoch if strategy else 0.10 }}</span></label><input type="range" name="weight_stoch" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_stoch if strategy else 0.10 }}" oninput="document.getElementById('ws').textContent=this.value"></div>
+        <div class="mb-2"><label class="form-label d-flex justify-content-between"><span>Volume</span><span id="wv">{{ strategy.weight_volume if strategy else 0.05 }}</span></label><input type="range" name="weight_volume" class="form-range" min="0" max="0.5" step="0.05" value="{{ strategy.weight_volume if strategy else 0.05 }}" oninput="document.getElementById('wv').textContent=this.value"></div>
+    </div></div>
+    <div class="card mb-4"><div class="card-header"><h5 class="mb-0">Trading Pairs</h5></div><div class="card-body">
+        {% set pairs = ['BTCUSDT','ETHUSDT','SOLUSDT','DOGEUSDT','PEPEUSDT','SHIBUSDT','WIFUSDT','FLOKIUSDT','XRPUSDT','BNBUSDT'] %}
+        {% set sel = strategy.trading_pairs if strategy else ['SOLUSDT','DOGEUSDT','PEPEUSDT','SHIBUSDT','WIFUSDT','FLOKIUSDT'] %}
+        <div class="row">{% for p in pairs %}<div class="col-4 mb-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="trading_pairs" value="{{ p }}" {{ 'checked' if p in sel else '' }}><label class="form-check-label">{{ p }}</label></div></div>{% endfor %}</div>
+        <hr><label class="form-label">Volatile Coins</label>
+        {% set vol = strategy.volatile_coins if strategy else ['PEPEUSDT','SHIBUSDT','WIFUSDT','FLOKIUSDT','DOGEUSDT'] %}
+        <div class="row">{% for p in pairs %}<div class="col-4 mb-1"><div class="form-check"><input class="form-check-input" type="checkbox" name="volatile_coins" value="{{ p }}" {{ 'checked' if p in vol else '' }}><label class="form-check-label">{{ p }}</label></div></div>{% endfor %}</div>
+    </div></div>
+</div></div>
+<div class="d-flex justify-content-between"><a href="/" class="btn btn-outline-secondary">Cancel</a><button type="submit" class="btn btn-success">{{ 'Save' if strategy else 'Create' }}</button></div>
+</form>
+{% endblock %}

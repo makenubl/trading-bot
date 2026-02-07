@@ -54,10 +54,17 @@ class BinanceExchange:
             raise
     
     def get_usdt_balance(self) -> float:
-        """Get available USDT balance"""
+        """Get available USDT balance (free cash for new trades)"""
         balances = self.get_account_balance()
         usdt = balances.get('USDT', {})
         return usdt.get('available_balance', 0.0)
+    
+    def get_total_balance(self) -> float:
+        """Get total wallet balance (includes margin in positions + unrealized PnL)"""
+        balances = self.get_account_balance()
+        usdt = balances.get('USDT', {})
+        # margin_balance = wallet_balance + unrealized_pnl
+        return usdt.get('margin_balance', usdt.get('wallet_balance', 0.0))
     
     def get_positions(self) -> List[Dict]:
         """Get all open positions"""
@@ -76,7 +83,7 @@ class BinanceExchange:
                         'mark_price': float(pos['markPrice']) if 'markPrice' in pos else 0,
                         'unrealized_pnl': float(pos['unrealizedProfit']),
                         'leverage': int(pos['leverage']),
-                        'margin_type': pos['marginType'],
+                        'margin_type': pos.get('marginType', 'CROSSED'),
                     })
             
             return positions
@@ -219,7 +226,7 @@ class BinanceExchange:
             }
             
             if reduce_only:
-                params['reduceOnly'] = 'true'
+                params['reduceOnly'] = True
             
             order = self.client.futures_create_order(**params)
             logger.info(f"Market order placed: {side} {quantity} {symbol}")
@@ -249,7 +256,7 @@ class BinanceExchange:
             }
             
             if reduce_only:
-                params['reduceOnly'] = 'true'
+                params['reduceOnly'] = True
             
             order = self.client.futures_create_order(**params)
             logger.info(f"Limit order placed: {side} {quantity} {symbol} @ {price}")
@@ -265,20 +272,33 @@ class BinanceExchange:
         quantity: float,
         stop_price: float
     ) -> Optional[Dict]:
-        """Place a stop-loss order"""
+        """Place a stop-loss order using closePosition to avoid qty mismatch"""
         try:
             order = self.client.futures_create_order(
                 symbol=symbol,
                 side=side,
                 type='STOP_MARKET',
-                quantity=quantity,
                 stopPrice=stop_price,
-                reduceOnly='true',
-                workingType='MARK_PRICE'
+                closePosition=True,
+                workingType='MARK_PRICE',
+                priceProtect=True
             )
-            logger.info(f"Stop-loss placed: {side} {quantity} {symbol} @ {stop_price}")
+            logger.info(f"Stop-loss placed: {side} {symbol} @ {stop_price} (closePosition)")
             return order
         except BinanceAPIException as e:
+            # Fallback to quantity-based if closePosition not supported
+            if 'closePosition' in str(e) or 'parameter' in str(e).lower():
+                logger.warning(f"closePosition failed for {symbol}, using quantity-based SL")
+                order = self.client.futures_create_order(
+                    symbol=symbol,
+                    side=side,
+                    type='STOP_MARKET',
+                    quantity=quantity,
+                    stopPrice=stop_price,
+                    reduceOnly=True,
+                    workingType='MARK_PRICE'
+                )
+                return order
             logger.error(f"Error placing stop-loss: {e}")
             raise
     
@@ -289,20 +309,33 @@ class BinanceExchange:
         quantity: float,
         take_profit_price: float
     ) -> Optional[Dict]:
-        """Place a take-profit order"""
+        """Place a take-profit order using closePosition to avoid qty mismatch"""
         try:
             order = self.client.futures_create_order(
                 symbol=symbol,
                 side=side,
                 type='TAKE_PROFIT_MARKET',
-                quantity=quantity,
                 stopPrice=take_profit_price,
-                reduceOnly='true',
-                workingType='MARK_PRICE'
+                closePosition=True,
+                workingType='MARK_PRICE',
+                priceProtect=True
             )
-            logger.info(f"Take-profit placed: {side} {quantity} {symbol} @ {take_profit_price}")
+            logger.info(f"Take-profit placed: {side} {symbol} @ {take_profit_price} (closePosition)")
             return order
         except BinanceAPIException as e:
+            # Fallback to quantity-based if closePosition not supported
+            if 'closePosition' in str(e) or 'parameter' in str(e).lower():
+                logger.warning(f"closePosition failed for {symbol}, using quantity-based TP")
+                order = self.client.futures_create_order(
+                    symbol=symbol,
+                    side=side,
+                    type='TAKE_PROFIT_MARKET',
+                    quantity=quantity,
+                    stopPrice=take_profit_price,
+                    reduceOnly=True,
+                    workingType='MARK_PRICE'
+                )
+                return order
             logger.error(f"Error placing take-profit: {e}")
             raise
     
@@ -326,17 +359,89 @@ class BinanceExchange:
             logger.error(f"Error cancelling all orders: {e}")
             return False
     
-    def get_open_orders(self, symbol: Optional[str] = None) -> List[Dict]:
-        """Get all open orders"""
+    def get_open_orders(self, symbol: Optional[str] = None, include_algo: bool = True) -> List[Dict]:
+        """Get all open orders including conditional/algo orders (SL/TP)"""
+        all_orders = []
+        
         try:
             if symbol:
                 orders = self.client.futures_get_open_orders(symbol=symbol)
             else:
                 orders = self.client.futures_get_open_orders()
-            return orders
+            all_orders.extend(orders)
         except BinanceAPIException as e:
-            logger.error(f"Error getting open orders: {e}")
+            logger.error(f"Error getting regular orders: {e}")
+        
+        if include_algo:
+            try:
+                algo_orders = self.get_algo_orders(symbol=symbol)
+                all_orders.extend(algo_orders)
+            except Exception as e:
+                logger.error(f"Error getting algo orders: {e}")
+        
+        return all_orders
+    
+    def get_algo_orders(self, symbol: Optional[str] = None) -> List[Dict]:
+        """Get conditional/algo orders from Binance algo orders system"""
+        import hmac
+        import hashlib
+        import requests
+        
+        try:
+            base_url = "https://fapi.binance.com"
+            timestamp = int(time.time() * 1000)
+            
+            if symbol:
+                query_string = f"symbol={symbol}&timestamp={timestamp}"
+            else:
+                query_string = f"timestamp={timestamp}"
+            
+            signature = hmac.new(self.api_secret.encode(), query_string.encode(), hashlib.sha256).hexdigest()
+            headers = {'X-MBX-APIKEY': self.api_key}
+            url = f"{base_url}/fapi/v1/openAlgoOrders?{query_string}&signature={signature}"
+            
+            response = requests.get(url, headers=headers, timeout=10)
+            algo_orders = response.json()
+            
+            if isinstance(algo_orders, list):
+                normalized = []
+                for o in algo_orders:
+                    normalized.append({
+                        'orderId': o.get('algoId'),
+                        'algoId': o.get('algoId'),
+                        'symbol': o.get('symbol'),
+                        'type': o.get('orderType'),
+                        'side': o.get('side'),
+                        'stopPrice': o.get('triggerPrice'),
+                        'origQty': o.get('quantity'),
+                        'status': o.get('algoStatus'),
+                        'isAlgoOrder': True,
+                    })
+                return normalized
             return []
+        except Exception as e:
+            logger.error(f"Error fetching algo orders: {e}")
+            return []
+    
+    def cancel_algo_order(self, symbol: str, algo_id: int) -> bool:
+        """Cancel a specific algo/conditional order"""
+        import hmac
+        import hashlib
+        import requests
+        
+        try:
+            base_url = "https://fapi.binance.com"
+            timestamp = int(time.time() * 1000)
+            query_string = f"symbol={symbol}&algoId={algo_id}&timestamp={timestamp}"
+            signature = hmac.new(self.api_secret.encode(), query_string.encode(), hashlib.sha256).hexdigest()
+            headers = {'X-MBX-APIKEY': self.api_key}
+            url = f"{base_url}/fapi/v1/algoOrder?{query_string}&signature={signature}"
+            
+            response = requests.delete(url, headers=headers, timeout=10)
+            return response.status_code == 200
+        except Exception as e:
+            logger.error(f"Error canceling algo order: {e}")
+            return False
     
     # =========================================================================
     # UTILITY METHODS
@@ -367,11 +472,17 @@ class BinanceExchange:
         
         for f in info.get('filters', []):
             if f['filterType'] == 'PRICE_FILTER':
-                tick_size = f['tickSize']
-                price_precision = len(tick_size.rstrip('0').split('.')[-1])
+                tick_size = f['tickSize'].rstrip('0')
+                if '.' in tick_size:
+                    price_precision = len(tick_size.split('.')[-1])
+                else:
+                    price_precision = 0
             elif f['filterType'] == 'LOT_SIZE':
-                step_size = f['stepSize']
-                qty_precision = len(step_size.rstrip('0').split('.')[-1])
+                step_size = f['stepSize'].rstrip('0')
+                if '.' in step_size:
+                    qty_precision = len(step_size.split('.')[-1])
+                else:
+                    qty_precision = 0  # Whole numbers only (DOGE, SHIB)
         
         return {
             'price_precision': price_precision,

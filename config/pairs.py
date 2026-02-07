@@ -12,103 +12,166 @@ TRADING_PAIRS = [
     "BTCUSDT",
     "ETHUSDT", 
     "SOLUSDT",
+    "DOGEUSDT",
+    "PEPEUSDT",
+    "SHIBUSDT",
+    "WIFUSDT",
+    "FLOKIUSDT",
 ]
 
 # Enable dynamic pair discovery
 DYNAMIC_PAIRS_ENABLED = True
 
-# =============================================================================
-# DYNAMIC PAIR DISCOVERY
-# =============================================================================
-def get_dynamic_pairs(exchange=None) -> List[str]:
-    """
-    Dynamically get best trading pairs based on current market conditions.
-    Falls back to static TRADING_PAIRS if exchange not available.
-    """
-    if not DYNAMIC_PAIRS_ENABLED or exchange is None:
-        return TRADING_PAIRS
-    
-    try:
-        from strategies.dynamic_scanner import get_recommended_pairs
-        dynamic = get_recommended_pairs(exchange)
-        if dynamic:
-            return dynamic
-    except Exception:
-        pass
-    
-    return TRADING_PAIRS
+# Pairs to never trade (problematic or delisted)
+BLACKLISTED_PAIRS = [
+    "1000SHIBUSDT",  # -84.2% (31% WR)
+    "STXUSDT",       # -128.0% (26% WR)
+    "LINKUSDT",      # -48.3% (31% WR)
+    "ADAUSDT",       # -16.0% (32% WR)
+    "INJUSDT",       # -8.0% (33% WR)
+    "TIAUSDT",       # -4.0% (33% WR)
+    "SENTUSDT",      # -4.0% (33% WR)
+    "BTCUSDT",
+    "ETHUSDT",
+    "LUNAUSDT",
+    "USTCUSDT",
+    # Added from performance analysis (Feb 2026)
+    "AVAXUSDT",      # 25% WR, -$1.43 PnL
+    "RENDERUSDT",    # 0% WR, -$1.32 PnL
+    "APTUSDT",       # 30.6% WR, -$112.94 PnL (6-month backtest)
+    # Added from 90-day backtest analysis (Feb 2026) - structurally unprofitable
+    "BNBUSDT",       # 27.0% WR, -1045% PnL (worst coin across both periods)
+    "LTCUSDT",       # 30.7% WR, -495% PnL (consistent loser)
+    "ARBUSDT",       # 30.9% WR, -491% PnL (consistent loser)
+    # Added from live trading analysis (Feb 6 2026)
+    "SEIUSDT",       # 14% WR, -$1.70 PnL across 7 trades (worst live performer)
+    # Added from 90-day v2.3.1 backtest analysis (Feb 7 2026) - structural bleeders
+    "ENAUSDT",       # 56.1% WR but -$3.32 PnL over 66 trades (worst coin in 90d backtest)
+    "SUIUSDT",       # 58.6% WR but -$2.30 PnL over 87 trades (high trade count, low edge)
+    "FETUSDT",       # 61.0% WR but -$1.96 PnL over 59 trades (wins too small vs losses)
+    # v2.6.0 — deep analysis losers (150-day backtest)
+    "OPUSDT",        # 8.6% WR, -$3.84 over 70 trades (worst coin)
+    "AAVEUSDT",      # 10.0% WR, -$2.44 over 40 trades
+    "TRXUSDT",       # 8.0% WR, -$1.47 over 25 trades
+    "1000BONKUSDT",  # 13.0% WR, -$1.65 over 69 trades
+    # v2.7.0 — 1-year optimization (365d backtest, 17 configs tested)
+    "DOTUSDT",       # 10.5% WR, -$7.54 over 365d — structural loser, removing = +$54 PnL, -5.7% DD
+    "NEARUSDT",      # 11.0% WR, -$2.24 over 365d — marginal loser, removing = +$50 PnL
+]
 
 # =============================================================================
 # PAIR-SPECIFIC SETTINGS
 # =============================================================================
-# Override default settings for specific pairs
 PAIR_CONFIG = {
     "BTCUSDT": {
         "enabled": True,
-        "leverage": 3,
+        "leverage": 5,
         "risk_per_trade": 1.5,
-        "min_notional": 10,  # Minimum order value in USDT
-        "price_precision": 1,  # Decimal places for price
-        "qty_precision": 3,    # Decimal places for quantity
+        "min_notional": 5,
+        "price_precision": 2,
+        "qty_precision": 3,
     },
     "ETHUSDT": {
         "enabled": True,
-        "leverage": 3,
+        "leverage": 5,
         "risk_per_trade": 1.5,
-        "min_notional": 10,
+        "min_notional": 5,
         "price_precision": 2,
         "qty_precision": 3,
     },
     "SOLUSDT": {
         "enabled": True,
-        "leverage": 3,
+        "leverage": 5,
         "risk_per_trade": 1.5,
         "min_notional": 5,
         "price_precision": 3,
         "qty_precision": 0,
     },
+    "DOGEUSDT": {
+        "enabled": True,
+        "leverage": 5,
+        "risk_per_trade": 1.0,
+        "min_notional": 5,
+        "price_precision": 5,
+        "qty_precision": 0,
+    },
+    "PEPEUSDT": {
+        "enabled": True,
+        "leverage": 5,
+        "risk_per_trade": 1.0,
+        "min_notional": 5,
+        "price_precision": 8,
+        "qty_precision": 0,
+    },
+    "SHIBUSDT": {
+        "enabled": True,
+        "leverage": 5,
+        "risk_per_trade": 1.0,
+        "min_notional": 5,
+        "price_precision": 8,
+        "qty_precision": 0,
+    },
+    "WIFUSDT": {
+        "enabled": True,
+        "leverage": 5,
+        "risk_per_trade": 1.0,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "FLOKIUSDT": {
+        "enabled": True,
+        "leverage": 5,
+        "risk_per_trade": 1.0,
+        "min_notional": 5,
+        "price_precision": 8,
+        "qty_precision": 0,
+    },
 }
-
-# =============================================================================
-# PAIR FILTERS
-# =============================================================================
-# Minimum 24h volume in USDT to consider a pair
-MIN_24H_VOLUME = 50_000_000  # $50M minimum
-
-# Pairs to never trade (blacklist)
-BLACKLISTED_PAIRS = [
-    # Add any pairs you want to exclude
-]
-
-# =============================================================================
-# CORRELATION SETTINGS
-# =============================================================================
-# Don't open positions on highly correlated pairs simultaneously
-CORRELATION_GROUPS = {
-    "btc_correlated": ["BTCUSDT"],
-    "eth_ecosystem": ["ETHUSDT"],
-    "alt_l1": ["SOLUSDT"],
-}
-
-# Maximum positions per correlation group
-MAX_PER_CORRELATION_GROUP = 1
 
 
 def get_pair_config(symbol: str) -> dict:
     """Get configuration for a specific pair"""
     default_config = {
         "enabled": True,
-        "leverage": 3,
+        "leverage": 5,
         "risk_per_trade": 1.5,
-        "min_notional": 10,
+        "min_notional": 5,
         "price_precision": 2,
         "qty_precision": 3,
     }
     return PAIR_CONFIG.get(symbol, default_config)
 
 
+# Store exchange reference for dynamic scanning
+_exchange_ref = None
+
+
+def set_exchange(exchange):
+    """Set exchange reference for dynamic pair discovery"""
+    global _exchange_ref
+    _exchange_ref = exchange
+
+
 def get_active_pairs() -> list:
-    """Get list of enabled trading pairs"""
+    """
+    Get list of trading pairs - uses dynamic discovery if enabled.
+    Scans top movers (gainers/losers with volume) instead of fixed list.
+    """
+    global _exchange_ref
+    
+    # Try dynamic pairs first (top movers)
+    if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
+        try:
+            from strategies.dynamic_scanner import get_recommended_pairs
+            dynamic = get_recommended_pairs(_exchange_ref)
+            if dynamic and len(dynamic) > 0:
+                # Filter out blacklisted pairs
+                return [p for p in dynamic if p not in BLACKLISTED_PAIRS]
+        except Exception as e:
+            pass
+    
+    # Fallback to static pairs
     active = []
     for pair in TRADING_PAIRS:
         config = get_pair_config(pair)

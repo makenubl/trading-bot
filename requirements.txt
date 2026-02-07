@@ -7,3 +7,6 @@ websocket-client>=1.6.0
 flask>=3.0.0
 pyarrow>=14.0.0
 psutil>=5.9.0
+schedule>=1.2.0
+colorlog>=6.7.0
+python-telegram-bot>=20.0

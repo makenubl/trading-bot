@@ -1,0 +1,22 @@
+[
+  {
+    "timestamp": "2026-02-04T22:41:48.985583",
+    "date": "2026-02-04 22:41:48",
+    "type": "LIVE_$0.50_TEST",
+    "status": "SIGNAL_READY",
+    "symbol": "DOGEUSDT",
+    "capital": 0.5,
+    "entry_price": 0.10218,
+    "stop_loss_price": 0.097071,
+    "take_profit_price": 0.11239800000000001,
+    "position_usd": 1.5,
+    "max_loss_usd": 0.07500000000000001,
+    "max_profit_usd": 0.15000000000000002,
+    "rsi_at_entry": 10.155316606929546,
+    "tier": "micro",
+    "leverage": 10,
+    "signal_strength": 39.68936678614091,
+    "expected_outcome_win": "$0.6500",
+    "expected_outcome_loss": "$0.4250"
+  }
+]

@@ -5,17 +5,24 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional, Dict, List
+import math
 import pandas as pd
 
 from config import settings
 from indicators import TechnicalIndicators, FundingRateAnalyzer
 from utils.logger import get_logger
 
+# Async signal storage (Kafka-like queue)
+try:
+    from data.signal_store import log_signal_datapoint, log_htf_rejection
+    SIGNAL_STORE_AVAILABLE = True
+except ImportError:
+    SIGNAL_STORE_AVAILABLE = False
+
 logger = get_logger(__name__)
 
 
 class SignalType(Enum):
-    """Trading signal types"""
     LONG = 1
     SHORT = -1
     NEUTRAL = 0
@@ -23,10 +30,9 @@ class SignalType(Enum):
 
 @dataclass
 class TradingSignal:
-    """Represents a trading signal"""
     symbol: str
     signal_type: SignalType
-    strength: float  # 0 to 1
+    strength: float
     entry_price: float
     stop_loss: float
     take_profit: float
@@ -36,266 +42,298 @@ class TradingSignal:
     
     @property
     def is_valid(self) -> bool:
-        """Check if signal meets minimum strength threshold"""
-        return self.strength >= settings.MIN_SIGNAL_STRENGTH and self.signal_type != SignalType.NEUTRAL
+        # Use the dynamic threshold - volatile coins use 0.30, others use 0.50
+        # The signal already passed the threshold check in analyze(), so just check it's not neutral
+        return self.signal_type != SignalType.NEUTRAL
 
 
 class BaseStrategy(ABC):
-    """Base class for trading strategies"""
-    
     @abstractmethod
     def analyze(self, df: pd.DataFrame, symbol: str) -> Optional[TradingSignal]:
-        """Analyze market data and generate signal"""
         pass
     
     @abstractmethod
     def get_name(self) -> str:
-        """Get strategy name"""
         pass
 
 
 class MultiFactorStrategy(BaseStrategy):
-    """
-    Multi-Factor Momentum Strategy
+    """Multi-Factor Momentum Strategy - ACTIVE IN PRODUCTION"""
     
-    Combines:
-    1. Trend following (EMA alignment)
-    2. Momentum (RSI, MACD)
-    3. Mean reversion (Bollinger Bands)
-    4. Volume confirmation
-    5. Funding rate (perp-specific)
-    """
+    STRATEGY_VERSION = "3.0.0"
     
     def __init__(self, exchange=None):
         self.exchange = exchange
         self.funding_analyzer = FundingRateAnalyzer()
         self.indicators = TechnicalIndicators()
+        logger.info(f"Initialized {self.get_name()} v{self.STRATEGY_VERSION}")
     
     def get_name(self) -> str:
         return "Multi-Factor Momentum"
     
-    def analyze(
-        self,
-        df: pd.DataFrame,
-        symbol: str,
-        funding_rate: Optional[float] = None,
-        predicted_funding: Optional[float] = None
-    ) -> Optional[TradingSignal]:
-        """
-        Analyze market data and generate trading signal
-        
-        Args:
-            df: OHLCV DataFrame with indicators
-            symbol: Trading pair symbol
-            funding_rate: Current funding rate (optional)
-            predicted_funding: Predicted next funding rate (optional)
-        
-        Returns:
-            TradingSignal or None if no valid signal
-        """
+    def analyze(self, df: pd.DataFrame, symbol: str, funding_rate: Optional[float] = None, predicted_funding: Optional[float] = None) -> Optional[TradingSignal]:
         if len(df) < 50:
-            logger.warning(f"Insufficient data for {symbol}")
             return None
         
-        # Ensure indicators are calculated
         if 'ema_fast' not in df.columns:
             df = TechnicalIndicators.add_all_indicators(df)
         
-        # Get latest values
         latest = df.iloc[-1]
         prev = df.iloc[-2]
         
-        # Initialize scores
         long_score = 0.0
         short_score = 0.0
         reasons_long = []
         reasons_short = []
         
-        # =================================================================
-        # 1. TREND ANALYSIS (Weight: 25%)
-        # =================================================================
+        volume_ratio = latest['volume_ratio'] if 'volume_ratio' in df.columns else 1.0
+        price_change_1h = 0.0
+        
+        # MOMENTUM DETECTION - catches fast moves (4 x 15m = 1 hour)
+        if len(df) >= 4:
+            price_1h_ago = df.iloc[-4]['close']
+            price_change_1h = ((latest['close'] - price_1h_ago) / price_1h_ago) * 100
+            
+            if abs(price_change_1h) > 3.0:
+                if price_change_1h > 0:
+                    long_score += 0.35
+                    reasons_long.append(f"STRONG +{price_change_1h:.1f}%/1h")
+                else:
+                    short_score += 0.35
+                    reasons_short.append(f"STRONG {price_change_1h:.1f}%/1h")
+            elif abs(price_change_1h) > 1.5:
+                if price_change_1h > 0:
+                    long_score += 0.20
+                    reasons_long.append(f"Mom +{price_change_1h:.1f}%/1h")
+                else:
+                    short_score += 0.20
+                    reasons_short.append(f"Mom {price_change_1h:.1f}%/1h")
+            elif abs(price_change_1h) > 0.5:
+                if price_change_1h > 0:
+                    long_score += 0.10
+                else:
+                    short_score += 0.10
+        
+        # Raw indicator values (debug level to reduce log noise)
+        logger.debug(f"{symbol}: 1h_chg={price_change_1h:.2f}% trend={latest['trend']} rsi={latest['rsi']:.1f} vol={volume_ratio:.2f}")
+        
+        # TREND ANALYSIS (handles trend=0 for neutral/ranging market)
         trend = latest['trend']
-        
-        if trend == 1:  # Uptrend
+        if trend == 1:  # Full uptrend: EMA9 > EMA21 > EMA50
             long_score += 0.25
-            reasons_long.append("EMA alignment bullish")
-        elif trend == -1:  # Downtrend
+            reasons_long.append("EMA bullish")
+        elif trend == -1:  # Full downtrend: EMA9 < EMA21 < EMA50
             short_score += 0.25
-            reasons_short.append("EMA alignment bearish")
+            reasons_short.append("EMA bearish")
+        # trend == 0 means neutral/ranging - no score added
         
-        # Price above/below EMAs
+        # Additional EMA alignment bonus (catches partial alignments)
         if latest['close'] > latest['ema_fast'] > latest['ema_medium']:
             long_score += 0.05
-            reasons_long.append("Price above EMAs")
         elif latest['close'] < latest['ema_fast'] < latest['ema_medium']:
             short_score += 0.05
-            reasons_short.append("Price below EMAs")
         
-        # =================================================================
-        # 2. MOMENTUM - RSI (Weight: 15%)
-        # =================================================================
+        # RSI
         rsi = latest['rsi']
-        
         if rsi < settings.RSI_OVERSOLD:
-            # Oversold - potential long
             long_score += 0.15
-            reasons_long.append(f"RSI oversold ({rsi:.1f})")
+            reasons_long.append(f"RSI {rsi:.0f}")
         elif rsi > settings.RSI_OVERBOUGHT:
-            # Overbought - potential short
             short_score += 0.15
-            reasons_short.append(f"RSI overbought ({rsi:.1f})")
+            reasons_short.append(f"RSI {rsi:.0f}")
         elif 40 <= rsi <= 60:
-            # Neutral zone - slight continuation bias
             if trend == 1:
                 long_score += 0.05
             elif trend == -1:
                 short_score += 0.05
         
-        # RSI divergence
         if latest['close'] > prev['close'] and latest['rsi'] < prev['rsi']:
             short_score += 0.05
-            reasons_short.append("Bearish RSI divergence")
         elif latest['close'] < prev['close'] and latest['rsi'] > prev['rsi']:
             long_score += 0.05
-            reasons_long.append("Bullish RSI divergence")
         
-        # =================================================================
-        # 3. MOMENTUM - MACD (Weight: 15%)
-        # =================================================================
+        # MACD
         macd_hist = latest['macd_hist']
         prev_macd_hist = prev['macd_hist']
-        
-        # MACD histogram direction
         if macd_hist > 0 and macd_hist > prev_macd_hist:
             long_score += 0.10
-            reasons_long.append("MACD histogram rising")
+            reasons_long.append("MACD up")
         elif macd_hist < 0 and macd_hist < prev_macd_hist:
             short_score += 0.10
-            reasons_short.append("MACD histogram falling")
+            reasons_short.append("MACD down")
         
-        # MACD crossover
         if prev['macd'] < prev['macd_signal'] and latest['macd'] > latest['macd_signal']:
             long_score += 0.10
-            reasons_long.append("MACD bullish crossover")
+            reasons_long.append("MACD cross")
         elif prev['macd'] > prev['macd_signal'] and latest['macd'] < latest['macd_signal']:
             short_score += 0.10
-            reasons_short.append("MACD bearish crossover")
+            reasons_short.append("MACD cross")
         
-        # =================================================================
-        # 4. MEAN REVERSION - Bollinger Bands (Weight: 15%)
-        # =================================================================
+        # BOLLINGER BANDS
         bb_position = latest['bb_position']
-        
-        if bb_position < 0.1:  # Near lower band
+        if bb_position < 0.1:
             long_score += 0.15
-            reasons_long.append("Price at lower Bollinger Band")
-        elif bb_position > 0.9:  # Near upper band
+            reasons_long.append("Lower BB")
+        elif bb_position > 0.9:
             short_score += 0.15
-            reasons_short.append("Price at upper Bollinger Band")
+            reasons_short.append("Upper BB")
         
-        # BB squeeze (low volatility, potential breakout)
         bb_width = latest['bb_width']
         avg_bb_width = df['bb_width'].rolling(20).mean().iloc[-1]
         if bb_width < avg_bb_width * 0.7:
-            # Squeeze - prepare for breakout
             if trend == 1:
                 long_score += 0.05
-                reasons_long.append("BB squeeze with bullish bias")
             elif trend == -1:
                 short_score += 0.05
-                reasons_short.append("BB squeeze with bearish bias")
         
-        # =================================================================
-        # 5. VOLUME CONFIRMATION (Weight: 10%)
-        # =================================================================
-        volume_ratio = latest['volume_ratio']
-        
+        # VOLUME
         if volume_ratio >= settings.MIN_VOLUME_RATIO:
-            # High volume confirms the move
             if long_score > short_score:
                 long_score += 0.10
-                reasons_long.append(f"Volume confirmation ({volume_ratio:.1f}x)")
             elif short_score > long_score:
                 short_score += 0.10
-                reasons_short.append(f"Volume confirmation ({volume_ratio:.1f}x)")
         
-        # OBV trend
         if latest['obv'] > latest['obv_ema']:
             long_score += 0.03
         else:
             short_score += 0.03
         
-        # =================================================================
-        # 6. STOCHASTIC (Weight: 10%)
-        # =================================================================
+        # STOCHASTIC
         stoch_k = latest['stoch_k']
         stoch_d = latest['stoch_d']
-        
         if stoch_k < 20 and stoch_k > stoch_d:
             long_score += 0.10
-            reasons_long.append("Stochastic bullish from oversold")
+            reasons_long.append("Stoch oversold")
         elif stoch_k > 80 and stoch_k < stoch_d:
             short_score += 0.10
-            reasons_short.append("Stochastic bearish from overbought")
+            reasons_short.append("Stoch overbought")
         
-        # =================================================================
-        # 7. FUNDING RATE (Weight: 10%) - Perp specific
-        # =================================================================
+        # DIVERGENCE DETECTION (powerful reversal signals)
+        divergence = self._detect_divergence(df)
+        if divergence['bullish']:
+            long_score += 0.25 * divergence['strength']
+            reasons_long.append("Bullish divergence")
+        if divergence['bearish']:
+            short_score += 0.25 * divergence['strength']
+            reasons_short.append("Bearish divergence")
+        
+        # FUNDING (increased weight from 0.10 to 0.20)
         if funding_rate is not None:
-            funding_signal = self.funding_analyzer.analyze_funding(
-                symbol, funding_rate, predicted_funding or 0
-            )
-            
-            if funding_signal['signal'] == 1:  # Bullish
-                long_score += 0.10 * funding_signal['strength']
-                reasons_long.append(funding_signal['reasoning'])
-            elif funding_signal['signal'] == -1:  # Bearish
-                short_score += 0.10 * funding_signal['strength']
-                reasons_short.append(funding_signal['reasoning'])
+            fs = self.funding_analyzer.analyze_funding(symbol, funding_rate, predicted_funding or 0)
+            if fs['signal'] == 1:
+                long_score += 0.20 * fs['strength']
+                reasons_long.append(fs['reasoning'])
+            elif fs['signal'] == -1:
+                short_score += 0.20 * fs['strength']
+                reasons_short.append(fs['reasoning'])
         
-        # =================================================================
-        # 8. ADX TREND STRENGTH (Filter)
-        # =================================================================
+        # MARKET REGIME (skip choppy markets)
         adx = latest['adx']
-        if adx < 20:
-            # Weak trend - reduce confidence
-            long_score *= 0.8
-            short_score *= 0.8
+        bb_width = latest['bb_width']
+        avg_bb_width = df['bb_width'].rolling(20).mean().iloc[-1] if len(df) > 20 else bb_width
+        
+        # Detect bear market using multiple EMAs
+        is_bear_market = False
+        if latest['ema_fast'] < latest['ema_medium'] < latest['ema_slow']:
+            # Check if price is below all EMAs (strong bear)
+            if latest['close'] < latest['ema_slow']:
+                is_bear_market = True
+        
+        if adx < 20 and bb_width < avg_bb_width * 0.8:
+            # Choppy/ranging - heavy penalty
+            long_score *= 0.5
+            short_score *= 0.5
+        elif adx < 20:
+            long_score *= 0.7
+            short_score *= 0.7
         elif adx > 40:
-            # Strong trend - increase confidence
-            long_score *= 1.1
-            short_score *= 1.1
+            long_score *= 1.15
+            short_score *= 1.15
         
-        # =================================================================
-        # DETERMINE FINAL SIGNAL
-        # =================================================================
+        # BEAR MARKET PROTECTION: Penalize longs heavily in bear market
+        if is_bear_market and getattr(settings, 'BEAR_MARKET_PROTECTION', True):
+            long_score *= 0.3  # Heavy penalty for longs in bear market
+            short_score *= 1.1  # Slight boost for shorts
+            logger.debug(f"{symbol}: Bear market detected - long penalized")
         
-        # Normalize scores
+        # FINAL SIGNAL
         long_score = min(1.0, long_score)
         short_score = min(1.0, short_score)
         
-        # Calculate ATR for stop loss
         atr = latest['atr']
         current_price = latest['close']
         
-        if long_score > short_score and long_score >= settings.MIN_SIGNAL_STRENGTH:
+        # Validate ATR is valid (not NaN, not 0, not negative)
+        if math.isnan(atr) or atr <= 0:
+            logger.warning(f"{symbol}: Invalid ATR ({atr}), using default 1% of price")
+            atr = current_price * 0.01  # Default to 1% of price
+        
+        # Dynamic threshold - lower for volatile coins
+        volatile_coins = ['DOGE', 'PEPE', 'SHIB', 'WIF', 'FLOKI', 'BONK', 'ALPACA', 'BNX', 'ALPHA', 'PORT3', 'BSW', 'NEIRO', 'VIDT', 'TANSSI', 'EPT']
+        is_volatile = any(v in symbol for v in volatile_coins)
+        min_strength = settings.MIN_SIGNAL_STRENGTH_VOLATILE if is_volatile else settings.MIN_SIGNAL_STRENGTH
+        
+        # ========================================================================
+        # RSI SAFETY FILTER - DISABLED (backtesting showed it hurt performance)
+        # Original logic blocked valid reversal trades and reduced PnL by ~140%
+        # ========================================================================
+        
+        # Final scores (debug level to reduce log noise)
+        logger.debug(f"{symbol}: long={long_score:.2f} short={short_score:.2f} volatile={is_volatile} min={min_strength}")
+        
+        # ========================================================================
+        # v3.0.0 DYNAMIC SL — ATR-tier based (M8 winner: $+617, PF 2.43)
+        # Calm → tight SL, Volatile → wide SL (avoids premature stops)
+        # ========================================================================
+        atr_pct = (atr / current_price) * 100 if current_price > 0 else 1.0
+        sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100  # Fallback: 0.8%
+        
+        if getattr(settings, 'DYNAMIC_SL_ENABLED', False):
+            tiers = getattr(settings, 'DYNAMIC_SL_TIERS', [])
+            for atr_min, atr_max, tier_sl in tiers:
+                if atr_min <= atr_pct < atr_max:
+                    sl_pct = tier_sl / 100
+                    break
+            logger.info(f"DYNAMIC SL {symbol}: ATR {atr_pct:.2f}% → SL {sl_pct*100:.1f}%")
+        
+        # Use configured TP from settings (NOT hardcoded 2x SL)
+        tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
+        
+        # Log SL/TP being used
+        logger.debug(f"{symbol}: Using SL={sl_pct*100:.2f}% TP={tp_pct*100:.2f}%")
+        
+        # ========================================================================
+        # DIRECTION FILTER — regime-aware or legacy shorts-only
+        # Regime detector dynamically allows/blocks directions based on BTC macro
+        # Falls back to SHORTS_ONLY_MODE if regime detection is disabled
+        # ========================================================================
+        if not getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+            # Legacy mode: hardcoded shorts only
+            shorts_only = getattr(settings, 'SHORTS_ONLY_MODE', False)
+            if shorts_only:
+                long_score = 0.0  # Completely suppress long signals
+        
+        # ========================================================================
+        # ADX MINIMUM FILTER - Skip trades when no trend (ADX < 20 = -342% PnL)
+        # ========================================================================
+        min_adx = getattr(settings, 'MIN_ADX_THRESHOLD', 0)
+        if min_adx > 0 and adx < min_adx:
+            logger.debug(f"{symbol}: ADX {adx:.1f} < {min_adx} - no trend, skipping")
+            long_score = 0.0
+            short_score = 0.0
+        
+        if long_score > short_score and long_score >= min_strength:
             signal_type = SignalType.LONG
             strength = long_score
             reasons = reasons_long
-            
-            # Stop loss below recent low or ATR-based
-            stop_loss = current_price - (atr * 2)
-            take_profit = current_price + (atr * 4)  # 2:1 R:R
-            
-        elif short_score > long_score and short_score >= settings.MIN_SIGNAL_STRENGTH:
+            stop_loss = current_price * (1 - sl_pct)
+            take_profit = current_price * (1 + tp_pct)
+        elif short_score > long_score and short_score >= min_strength:
             signal_type = SignalType.SHORT
             strength = short_score
             reasons = reasons_short
-            
-            # Stop loss above recent high or ATR-based
-            stop_loss = current_price + (atr * 2)
-            take_profit = current_price - (atr * 4)  # 2:1 R:R
-            
+            stop_loss = current_price * (1 + sl_pct)
+            take_profit = current_price * (1 - tp_pct)
         else:
             signal_type = SignalType.NEUTRAL
             strength = max(long_score, short_score)
@@ -303,7 +341,6 @@ class MultiFactorStrategy(BaseStrategy):
             stop_loss = 0
             take_profit = 0
         
-        # Create signal
         signal = TradingSignal(
             symbol=symbol,
             signal_type=signal_type,
@@ -316,40 +353,105 @@ class MultiFactorStrategy(BaseStrategy):
             timestamp=df.index[-1]
         )
         
-        if signal.is_valid:
-            logger.info(
-                f"Signal generated for {symbol}: {signal_type.name} "
-                f"(strength: {strength:.2f}) - {', '.join(reasons[:3])}"
+        # COMPREHENSIVE DATAPOINT LOGGING for retrospective analysis
+        # Uses async queue - non-blocking, writes to SQLite in background
+        if SIGNAL_STORE_AVAILABLE:
+            log_signal_datapoint(
+                symbol=symbol,
+                price=current_price,
+                rsi=latest['rsi'],
+                macd_hist=latest['macd_hist'],
+                trend=trend,
+                adx=adx,
+                bb_position=bb_position,
+                volume_ratio=volume_ratio,
+                price_change_1h=price_change_1h,
+                long_score=long_score,
+                short_score=short_score,
+                is_bear_market=is_bear_market,
+                is_volatile=is_volatile,
+                signal_type=signal_type.name,
+                signal_strength=strength
             )
+        
+        if signal.is_valid:
+            logger.info(f"Signal: {symbol} {signal_type.name} ({strength:.2f}) - {', '.join(reasons[:3])}")
         
         return signal
     
+
+    def _detect_divergence(self, df, lookback=10):
+        """Detect RSI divergence - powerful reversal signal"""
+        if len(df) < lookback + 2:
+            return {'bullish': False, 'bearish': False, 'strength': 0}
+        
+        recent = df.tail(lookback)
+        current = df.iloc[-1]
+        
+        # Find lowest/highest price in lookback
+        min_idx = recent['close'].idxmin()
+        max_idx = recent['close'].idxmax()
+        
+        rsi_at_min = recent.loc[min_idx, 'rsi']
+        rsi_at_max = recent.loc[max_idx, 'rsi']
+        
+        bullish = False
+        bearish = False
+        strength = 0.0
+        
+        # Bullish: price near low but RSI higher than at the low
+        if current['close'] <= recent['close'].min() * 1.01:
+            if current['rsi'] > rsi_at_min + 5:
+                bullish = True
+                strength = min(1.0, (current['rsi'] - rsi_at_min) / 20)
+        
+        # Bearish: price near high but RSI lower than at the high  
+        if current['close'] >= recent['close'].max() * 0.99:
+            if current['rsi'] < rsi_at_max - 5:
+                bearish = True
+                strength = min(1.0, (rsi_at_max - current['rsi']) / 20)
+        
+        return {'bullish': bullish, 'bearish': bearish, 'strength': strength}
+
     def validate_signal(self, signal: TradingSignal, df_higher_tf: pd.DataFrame) -> bool:
-        """
-        Validate signal against higher timeframe
-        
-        Args:
-            signal: The generated signal
-            df_higher_tf: Higher timeframe DataFrame with indicators
-        
-        Returns:
-            True if signal is confirmed by higher timeframe
-        """
+        """Validate signal against higher timeframe - logs rejection to async store"""
         if df_higher_tf is None or len(df_higher_tf) < 50:
-            return True  # Skip validation if no higher TF data
+            return True
         
         if 'ema_fast' not in df_higher_tf.columns:
             df_higher_tf = TechnicalIndicators.add_all_indicators(df_higher_tf)
         
-        higher_trend = df_higher_tf.iloc[-1]['trend']
+        htf_latest = df_higher_tf.iloc[-1]
+        htf_prev = df_higher_tf.iloc[-2]
+        higher_trend = htf_latest['trend']
+        htf_rsi = htf_latest['rsi']
+        htf_rsi_prev = htf_prev['rsi']
         
-        # Confirm signal aligns with higher timeframe trend
+        rejection_reason = None
+        
         if signal.signal_type == SignalType.LONG and higher_trend == -1:
-            logger.info(f"Signal rejected: Long signal against higher TF downtrend")
-            return False
+            rejection_reason = "Long against HTF downtrend"
+        elif signal.signal_type == SignalType.SHORT and higher_trend == 1:
+            rejection_reason = "Short against HTF uptrend"
+        elif signal.signal_type == SignalType.LONG and htf_rsi < htf_rsi_prev and htf_rsi < 45:
+            rejection_reason = f"Long with declining HTF RSI ({htf_rsi:.1f})"
+        elif signal.signal_type == SignalType.SHORT and htf_rsi > htf_rsi_prev and htf_rsi > 55:
+            rejection_reason = f"Short with rising HTF RSI ({htf_rsi:.1f})"
         
-        if signal.signal_type == SignalType.SHORT and higher_trend == 1:
-            logger.info(f"Signal rejected: Short signal against higher TF uptrend")
+        if rejection_reason:
+            logger.info(f"Rejected: {rejection_reason}")
+            # Log to async store for analysis
+            if SIGNAL_STORE_AVAILABLE:
+                log_htf_rejection(
+                    symbol=signal.symbol,
+                    signal_type=signal.signal_type.name,
+                    signal_strength=signal.strength,
+                    htf_trend=higher_trend,
+                    htf_rsi=htf_rsi,
+                    htf_rsi_prev=htf_rsi_prev,
+                    rejection_reason=rejection_reason,
+                    price=signal.entry_price
+                )
             return False
         
         return True

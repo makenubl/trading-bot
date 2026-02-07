@@ -1,24 +1,33 @@
 #!/usr/bin/env python3
 """
 Crypto Futures Trading Bot
-Main Entry Point
+Main Entry Point - With Dynamic Pair Discovery
 """
 import sys
 import time
 import signal
 import threading
+import math
 from datetime import datetime, date
-from typing import Dict, Optional
+from typing import Dict, Optional, List
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import schedule
 
 from config import settings, pairs
 from config.settings import validate_config
-from core import BinanceExchange
+from core import BinanceExchange, RegimeDetector
 from core.order_manager import OrderManager
 from risk import RiskManager
 from strategies import MultiFactorStrategy, SignalType
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
+
+# Async signal storage for retrospective analysis
+try:
+    from data.signal_store import start_signal_store, stop_signal_store, cleanup_old_data
+    SIGNAL_STORE_AVAILABLE = True
+except ImportError:
+    SIGNAL_STORE_AVAILABLE = False
 
 logger = get_logger(__name__)
 
@@ -32,12 +41,15 @@ class TradingBot:
         self.risk_manager: Optional[RiskManager] = None
         self.order_manager: Optional[OrderManager] = None
         self.strategy: Optional[MultiFactorStrategy] = None
+        self.regime_detector: Optional[RegimeDetector] = None
         self.notifier: Optional[TelegramNotifier] = None
         self.trade_logger: Optional[TradeLogger] = None
         
         # Trading state
         self.last_analysis_time: Dict[str, datetime] = {}
         self.current_date = date.today()
+        self.position_monitor_running = False
+        self.analysis_lock = threading.Lock()  # Prevent race conditions
         
         # Setup signal handlers
         signal.signal(signal.SIGINT, self._signal_handler)
@@ -70,12 +82,13 @@ class TradingBot:
                 logger.error("Failed to connect to Binance")
                 return False
             
-            # Get initial balance
-            balance = self.exchange.get_usdt_balance()
-            logger.info(f"Account Balance: ${balance:.2f} USDT")
+            # Get initial balance (total including margin in positions)
+            balance = self.exchange.get_total_balance()
+            available = self.exchange.get_usdt_balance()
+            logger.info(f"Account Balance: ${balance:.2f} USDT (${available:.2f} available)")
             
-            if balance < 5:
-                logger.error("Insufficient balance (minimum $5 required)")
+            if balance < 1:
+                logger.error("Insufficient balance (minimum $1 required)")
                 return False
             
             # Initialize components
@@ -85,11 +98,45 @@ class TradingBot:
             self.risk_manager = RiskManager(capital)
             self.order_manager = OrderManager(self.exchange, self.risk_manager)
             self.strategy = MultiFactorStrategy(self.exchange)
+            
+            # Initialize regime detector (BTC-based macro market classification)
+            self.regime_detector = RegimeDetector(self.exchange)
+            self.order_manager.set_regime_detector(self.regime_detector)
+            
+            if getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+                regime_state = self.regime_detector.get_regime(force_refresh=True)
+                logger.info(f"Market Regime: {regime_state}")
+            else:
+                logger.info("Regime detection DISABLED — using legacy SHORTS_ONLY mode")
+            
             self.notifier = TelegramNotifier()
             self.trade_logger = TradeLogger()
             
+            # Log active strategy clearly
+            logger.info("=" * 50)
+            logger.info(f"ACTIVE STRATEGY: {self.strategy.get_name()} v{self.strategy.STRATEGY_VERSION}")
+            logger.info(f"Settings: Leverage={settings.LEVERAGE}x, SL={settings.DEFAULT_STOP_LOSS_PCT}%, TP={settings.DEFAULT_TAKE_PROFIT_PCT}%")
+            logger.info(f"Min Signal Strength: {settings.MIN_SIGNAL_STRENGTH} (volatile: {settings.MIN_SIGNAL_STRENGTH_VOLATILE})")
+            logger.info(f"Regime Detection: {'ENABLED' if getattr(settings, 'REGIME_DETECTION_ENABLED', False) else 'DISABLED'}")
+            logger.info("=" * 50)
+            
+            # Start async signal store for datapoint logging
+            if SIGNAL_STORE_AVAILABLE:
+                start_signal_store()
+                # Cleanup data older than 7 days on startup
+                cleanup_result = cleanup_old_data(days=7)
+                logger.info(f"Signal store: cleaned {cleanup_result['deleted_signals']} old signals")
+            
+            # Enable dynamic pair discovery - MUST be before get_active_pairs()
+            pairs.set_exchange(self.exchange)
+            logger.info("Dynamic pair discovery enabled!")
+            
+            # Get dynamic pairs (top movers)
+            active_pairs = pairs.get_active_pairs()
+            logger.info(f"Scanning {len(active_pairs)} pairs: {', '.join(active_pairs[:6])}...")
+            
             # Setup leverage for all pairs
-            for symbol in pairs.get_active_pairs():
+            for symbol in active_pairs:
                 pair_config = pairs.get_pair_config(symbol)
                 leverage = pair_config.get('leverage', settings.LEVERAGE)
                 self.exchange.set_leverage(symbol, leverage)
@@ -99,7 +146,7 @@ class TradingBot:
             self.order_manager.sync_positions()
             
             # Send startup notification
-            self.notifier.send_bot_started(capital, pairs.get_active_pairs())
+            self.notifier.send_bot_started(capital, active_pairs)
             
             logger.info("Initialization complete!")
             return True
@@ -122,6 +169,17 @@ class TradingBot:
             # Add indicators
             df_primary = TechnicalIndicators.add_all_indicators(df_primary)
             df_higher = TechnicalIndicators.add_all_indicators(df_higher)
+
+                        # Validate data quality - skip coins with invalid indicators
+            latest = df_primary.iloc[-1]
+            rsi = latest.get('rsi', 50)
+            volume_ratio = latest.get('volume_ratio', 1.0)
+            
+            # Check for bad data: RSI exactly 100 or 0 means no price movement data
+            # NaN volume_ratio means no volume history
+            if rsi == 100.0 or rsi == 0.0 or (isinstance(volume_ratio, float) and math.isnan(volume_ratio)):
+                logger.warning(f"Skipping {symbol}: insufficient data (rsi={rsi}, vol_ratio={volume_ratio})")
+                return None
             
             # Get funding rate
             funding = self.exchange.get_funding_rate(symbol)
@@ -133,6 +191,14 @@ class TradingBot:
                 funding_rate=funding['current_rate'],
                 predicted_funding=funding['predicted_rate']
             )
+            
+            # v3.0.0: Skip shorts when funding rate is negative (crowded shorts filter)
+            if (signal and signal.signal_type.name == 'SHORT' 
+                and settings.FUNDING_SKIP_SHORTS_ENABLED
+                and funding['current_rate'] is not None
+                and funding['current_rate'] < settings.FUNDING_SKIP_SHORTS_THRESHOLD):
+                logger.info(f"v3.0.0 SKIP {symbol}: SHORT blocked — funding rate {funding['current_rate']*100:.4f}% < {settings.FUNDING_SKIP_SHORTS_THRESHOLD*100:.2f}% (crowded shorts)")
+                return None
             
             if not signal:
                 return None
@@ -153,13 +219,29 @@ class TradingBot:
             if not self.strategy.validate_signal(signal, df_higher):
                 return None
             
-            # Check if we already have a position
-            if self.risk_manager.get_position(symbol):
-                logger.debug(f"Already have position in {symbol}, skipping")
-                return None
-            
-            # Execute the trade
-            result = self.order_manager.execute_signal(signal)
+            # THREAD-SAFE: Use lock to prevent duplicate trades in parallel
+            with self.analysis_lock:
+                # Check if we already have a position
+                existing_position = self.risk_manager.get_position(symbol)
+                if existing_position:
+                    # Check for signal reversal - close if strong opposite signal
+                    if self.order_manager.check_signal_reversal(symbol, signal):
+                        logger.info(f"Closed {symbol} due to signal reversal")
+                        return None
+                    logger.debug(f"Already have position in {symbol}, skipping")
+                    return None
+                
+                # Also check exchange positions (catch untracked)
+                try:
+                    for pos in self.exchange.get_positions():
+                        if pos['symbol'] == symbol:
+                            logger.warning(f"Found untracked {symbol} position, skipping")
+                            return None
+                except:
+                    pass
+                
+                # Execute the trade (inside lock)
+                result = self.order_manager.execute_signal(signal)
             
             if result:
                 # Send notification
@@ -188,9 +270,52 @@ class TradingBot:
             logger.error(f"Error analyzing {symbol}: {e}")
             return None
     
+    def position_monitor(self):
+        """Dedicated thread for monitoring positions - runs every 5 seconds"""
+        logger.info("Position monitor started")
+        while self.running and self.position_monitor_running:
+            try:
+                # Sync positions (check if SL/TP hit)
+                self.order_manager.sync_positions()
+                
+                # Update trailing stops
+                self.order_manager.check_and_update_trailing_stops()
+                
+                # Check breakeven stops
+                self.order_manager.check_breakeven_stops()
+                
+                time.sleep(5)  # Check every 5 seconds
+            except Exception as e:
+                logger.error(f"Position monitor error: {e}")
+                time.sleep(5)
+    
+    def analyze_pair_safe(self, symbol: str) -> Optional[dict]:
+        """Thread-safe wrapper for analyze_pair"""
+        try:
+            # Skip if recently analyzed
+            last_time = self.last_analysis_time.get(symbol)
+            if last_time:
+                elapsed = (datetime.now() - last_time).total_seconds()
+                if elapsed < 25:  # Slightly less than loop interval
+                    return None
+            
+            self.last_analysis_time[symbol] = datetime.now()
+            return self.analyze_pair(symbol)
+        except Exception as e:
+            logger.error(f"Error in parallel analysis of {symbol}: {e}")
+            return None
+    
     def trading_loop(self):
-        """Main trading loop"""
-        logger.info("Starting trading loop...")
+        """Main trading loop with PARALLEL coin scanning"""
+        logger.info("Starting trading loop (PARALLEL MODE)...")
+        
+        # Start position monitor in separate thread
+        self.position_monitor_running = True
+        monitor_thread = threading.Thread(target=self.position_monitor, daemon=True)
+        monitor_thread.start()
+        logger.info("Position monitor thread started")
+        
+        scan_count = 0
         
         while self.running:
             try:
@@ -204,44 +329,109 @@ class TradingBot:
                 can_trade, reason = self.risk_manager.can_trade()
                 if not can_trade:
                     logger.warning(f"Trading paused: {reason}")
-                    time.sleep(60)
+                    time.sleep(10)
                     continue
+                
+                # Regime check — refresh every 4h, pause if regime says no trading
+                if self.regime_detector and getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+                    old_regime = self.regime_detector.state.regime.value
+                    regime_state = self.regime_detector.get_regime()
+                    new_regime = regime_state.regime.value
+                    
+                    # Send Telegram alert on regime change
+                    if old_regime != new_regime and old_regime != 'UNKNOWN':
+                        self.notifier.send_regime_change(
+                            old_regime, new_regime, regime_state.btc_price,
+                            regime_state.allow_longs, regime_state.allow_shorts,
+                            regime_state.position_size_multiplier
+                        )
+                    
+                    if not regime_state.allow_shorts and not regime_state.allow_longs:
+                        if scan_count % 60 == 1:  # Log once every ~15 min
+                            logger.warning(
+                                f"Trading PAUSED by regime: {regime_state.regime.value} "
+                                f"(BTC=${regime_state.btc_price:.0f}) — "
+                                f"no direction allowed"
+                            )
+                        time.sleep(15)
+                        scan_count += 1
+                        continue
+                
+                # Day-of-week filter (90-day backtest: Mon -2432%, Wed -1975%)
+                if getattr(settings, 'TRADING_DAYS_ENABLED', False):
+                    from datetime import timezone
+                    utc_now = datetime.now(timezone.utc)
+                    current_weekday = utc_now.weekday()  # 0=Mon, 6=Sun
+                    bad_days = getattr(settings, 'BAD_TRADING_DAYS', [])
+                    if current_weekday in bad_days:
+                        day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+                        if scan_count % 60 == 1:  # Log once every ~15 min
+                            logger.info(f"Skipping {day_names[current_weekday]} (bad day filter)")
+                        time.sleep(15)
+                        scan_count += 1
+                        continue
+                
+                # Trading hours filter (90-day backtest: 06:00, 20:00, 21:00 UTC negative PnL)
+                if getattr(settings, 'TRADING_HOURS_ENABLED', False):
+                    from datetime import timezone
+                    utc_hour = datetime.now(timezone.utc).hour
+                    bad_hours = getattr(settings, 'BAD_TRADING_HOURS', [])
+                    if utc_hour in bad_hours:
+                        if scan_count % 60 == 1:
+                            logger.info(f"Skipping hour {utc_hour}:00 UTC (bad hour filter)")
+                        time.sleep(15)
+                        scan_count += 1
+                        continue
                 
                 # Update balance
                 try:
-                    balance = self.exchange.get_usdt_balance()
+                    balance = self.exchange.get_total_balance()
                     self.risk_manager.update_capital(balance)
                 except Exception as e:
                     logger.error(f"Error updating balance: {e}")
                 
-                # Sync positions (check if SL/TP hit)
-                self.order_manager.sync_positions()
+                # Get active pairs
+                active_pairs = pairs.get_active_pairs()
                 
-                # Update trailing stops
-                self.order_manager.check_and_update_trailing_stops()
+                # Log which pairs we're scanning
+                scan_count += 1
+                if scan_count % 3 == 1:
+                    logger.info(f"Parallel scanning {len(active_pairs)} pairs...")
                 
-                # Analyze each pair
-                for symbol in pairs.get_active_pairs():
-                    # Skip if recently analyzed
-                    last_time = self.last_analysis_time.get(symbol)
-                    if last_time:
-                        elapsed = (datetime.now() - last_time).total_seconds()
-                        if elapsed < 60:  # Analyze at most once per minute
-                            continue
+                # PARALLEL ANALYSIS - analyze all coins simultaneously
+                start_time = time.time()
+                results = []
+                
+                # Use ThreadPoolExecutor for parallel execution
+                with ThreadPoolExecutor(max_workers=10) as executor:
+                    # Submit all analysis tasks
+                    future_to_symbol = {
+                        executor.submit(self.analyze_pair_safe, symbol): symbol 
+                        for symbol in active_pairs
+                    }
                     
-                    self.last_analysis_time[symbol] = datetime.now()
-                    
-                    # Analyze and potentially trade
-                    result = self.analyze_pair(symbol)
-                    if result:
+                    # Collect results as they complete
+                    for future in as_completed(future_to_symbol):
+                        symbol = future_to_symbol[future]
+                        try:
+                            result = future.result()
+                            if result:
+                                results.append((symbol, result))
+                        except Exception as e:
+                            logger.error(f"Analysis failed for {symbol}: {e}")
+                
+                elapsed = time.time() - start_time
+                
+                # Log results
+                if results:
+                    for symbol, result in results:
                         logger.info(f"Trade executed for {symbol}")
-                    
-                    # Small delay between pairs
-                    time.sleep(1)
                 
-                # Wait before next iteration (based on timeframe)
-                # For 15m timeframe, check every 1 minute
-                time.sleep(60)
+                if scan_count % 3 == 1:
+                    logger.info(f"Scanned {len(active_pairs)} pairs in {elapsed:.1f}s")
+                
+                # Wait before next scan (shorter since parallel is fast)
+                time.sleep(15)  # Scan every 15 seconds instead of 30
                 
             except Exception as e:
                 logger.error(f"Error in trading loop: {e}")
@@ -255,7 +445,7 @@ class TradingBot:
         
         while self.running:
             schedule.run_pending()
-            time.sleep(60)
+            time.sleep(30)  # Check every 30 seconds for fast scalping
     
     def _send_daily_report(self):
         """Send daily performance report"""
@@ -289,6 +479,11 @@ class TradingBot:
         """Stop the trading bot"""
         logger.info("Stopping trading bot...")
         self.running = False
+        self.position_monitor_running = False
+        
+        # Stop async signal store
+        if SIGNAL_STORE_AVAILABLE:
+            stop_signal_store()
         
         if self.notifier:
             self.notifier.send_bot_stopped("Manual stop")
@@ -308,6 +503,7 @@ def main():
     ╔═══════════════════════════════════════════════════════════╗
     ║          CRYPTO FUTURES TRADING BOT                       ║
     ║          Binance Perpetual Futures                        ║
+    ║          Dynamic Pair Discovery Enabled                   ║
     ╚═══════════════════════════════════════════════════════════╝
     """)
     

@@ -1,0 +1,33 @@
+{% extends "index.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4>{{ strategy.name }}</h4>
+    <div><a href="/strategy/{{ strategy.strategy_id }}/clone" class="btn btn-outline-primary me-2"><i class="bi bi-copy"></i> Clone</a><a href="/strategy/{{ strategy.strategy_id }}/edit" class="btn btn-primary me-2"><i class="bi bi-pencil"></i> Edit</a><a href="/backtest?strategy_id={{ strategy.strategy_id }}" class="btn btn-success"><i class="bi bi-play-fill"></i> Backtest</a></div>
+</div>
+<p class="text-muted">{{ strategy.description }}</p><small class="text-muted">ID: {{ strategy.strategy_id }}</small>
+<div class="row my-4">
+    <div class="col-md-3"><div class="stat-card text-center"><div class="stat-value">{{ strategy.stop_loss_pct }}%</div><div class="stat-label">Stop Loss</div></div></div>
+    <div class="col-md-3"><div class="stat-card text-center"><div class="stat-value">{{ strategy.take_profit_pct }}%</div><div class="stat-label">Take Profit</div></div></div>
+    <div class="col-md-3"><div class="stat-card text-center"><div class="stat-value">{{ "%.0f"|format(strategy.take_profit_pct / strategy.stop_loss_pct) }}:1</div><div class="stat-label">R:R Ratio</div></div></div>
+    <div class="col-md-3"><div class="stat-card text-center"><div class="stat-value">{{ strategy.min_signal_strength }}</div><div class="stat-label">Min Signal</div></div></div>
+</div>
+<div class="row"><div class="col-md-6"><div class="card"><div class="card-header"><h5 class="mb-0">Settings</h5></div><div class="card-body"><table class="table table-sm">
+    <tr><td>Signal (Normal/Volatile)</td><td>{{ strategy.min_signal_strength }} / {{ strategy.min_signal_strength_volatile }}</td></tr>
+    <tr><td>RSI Oversold/Overbought</td><td>{{ strategy.rsi_oversold }} / {{ strategy.rsi_overbought }}</td></tr>
+    <tr><td>RSI Safety (Low/High)</td><td class="text-danger">{{ strategy.rsi_safety_low }} / {{ strategy.rsi_safety_high }}</td></tr>
+    <tr><td>Max Positions</td><td>{{ strategy.max_open_positions }}</td></tr>
+    <tr><td>Max Size %</td><td>{{ strategy.max_position_size_pct }}%</td></tr>
+    <tr><td>Daily Loss Limit</td><td>{{ strategy.daily_loss_limit_pct }}%</td></tr>
+</table></div></div></div>
+<div class="col-md-6"><div class="card"><div class="card-header"><h5 class="mb-0">Pairs</h5></div><div class="card-body">
+    {% for p in strategy.trading_pairs %}<span class="badge bg-primary me-1 mb-1">{{ p }}</span>{% endfor %}
+    <hr><small class="text-muted">Volatile:</small>{% for p in strategy.volatile_coins %}<span class="badge bg-warning text-dark me-1 mb-1">{{ p }}</span>{% endfor %}
+</div></div></div></div>
+<div class="card mt-4"><div class="card-header d-flex justify-content-between"><h5 class="mb-0">Backtest Results</h5><a href="/backtest?strategy_id={{ strategy.strategy_id }}" class="btn btn-sm btn-success"><i class="bi bi-play"></i> New</a></div>
+<div class="card-body">{% if results %}<table class="table table-hover"><thead><tr><th>Date</th><th>Period</th><th>Trades</th><th>Win Rate</th><th>PnL</th><th></th></tr></thead><tbody>{% for r in results %}<tr>
+    <td>{{ r.run_at[:10] }}</td><td>{{ r.start_date }} to {{ r.end_date }}</td><td>{{ r.total_trades }}</td>
+    <td class="{{ 'positive' if r.win_rate >= 50 else 'negative' }}">{{ "%.1f"|format(r.win_rate) }}%</td>
+    <td class="{{ 'positive' if r.total_pnl > 0 else 'negative' }}">{{ "%+.1f"|format(r.total_pnl) }}%</td>
+    <td><a href="/result/{{ r.result_id }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+</tr>{% endfor %}</tbody></table>{% else %}<p class="text-muted text-center py-4">No results yet.</p>{% endif %}</div></div>
+{% endblock %}
