@@ -48,7 +48,7 @@ DAILY_PROFIT_TARGET_PCT = 5.0  # Higher target for growth mode  # Conservative 3
 
 # Stop loss and take profit - WINNER from strategy comparison (MF Aggressive)
 DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% stop loss (4% with 5x leverage) — v2.5.0 OPTIMAL: tight SL, cut losers fast
-DEFAULT_TAKE_PROFIT_PCT = 2.5  # v3.1.0: 2.5% TP — validated by 6-month backtest (COMBO_B: IS PF=1.01 w/maker, was 8% = 0% WR)
+DEFAULT_TAKE_PROFIT_PCT = 2.0  # v3.2.1: 2.0% TP — ULTRA sniper sweet spot (IS PF 1.68, OOS PF 1.59, 37.5% WR, 0 neg months)
 TRAILING_STOP_ENABLED = False
 TRAILING_STOP_ACTIVATION_PCT = 1.5  # Activate trailing after 0.4% profit
 TRAILING_STOP_CALLBACK_PCT = 0.8  # Tight trail by 0.2%
