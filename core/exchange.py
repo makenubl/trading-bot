@@ -242,26 +242,35 @@ class BinanceExchange:
         quantity: float,
         price: float,
         reduce_only: bool = False,
-        time_in_force: str = "GTC"
+        time_in_force: str = "GTC",
+        post_only: bool = False
     ) -> Optional[Dict]:
-        """Place a limit order"""
+        """Place a limit order. If post_only=True, uses GTX to ensure maker fee."""
         try:
+            # v3.1.0: GTX = post-only, guarantees maker fee (0.02% vs 0.04% taker)
+            tif = "GTX" if post_only else time_in_force
+            
             params = {
                 'symbol': symbol,
                 'side': side,
                 'type': 'LIMIT',
                 'quantity': quantity,
                 'price': price,
-                'timeInForce': time_in_force,
+                'timeInForce': tif,
             }
             
             if reduce_only:
                 params['reduceOnly'] = True
             
             order = self.client.futures_create_order(**params)
-            logger.info(f"Limit order placed: {side} {quantity} {symbol} @ {price}")
+            fee_type = "MAKER(GTX)" if post_only else tif
+            logger.info(f"Limit order placed [{fee_type}]: {side} {quantity} {symbol} @ {price}")
             return order
         except BinanceAPIException as e:
+            # If GTX rejected (would take liquidity), fall back to GTC
+            if post_only and ('Post-only' in str(e) or 'GTX' in str(e) or '-5028' in str(e)):
+                logger.warning(f"Post-only rejected for {symbol} (would be taker), retrying with GTC")
+                return self.place_limit_order(symbol, side, quantity, price, reduce_only, 'GTC', False)
             logger.error(f"Error placing limit order: {e}")
             raise
     

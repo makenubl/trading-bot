@@ -84,6 +84,19 @@ class RiskManager:
                     # Restore state
                     self.current_capital = state.get('current_capital', self.starting_capital)
                     self.trade_history = state.get('trade_history', [])
+                    
+                    # v3.1.0: Restore daily trades count if same day (persists across restarts)
+                    saved_date = state.get('daily_stats_date', '')
+                    today_str = date.today().isoformat()
+                    if saved_date == today_str:
+                        self.daily_stats.trades_count = state.get('daily_trades_count', 0)
+                        self.daily_stats.wins = state.get('daily_wins', 0)
+                        self.daily_stats.losses = state.get('daily_losses', 0)
+                        self.daily_stats.realized_pnl = state.get('daily_realized_pnl', 0.0)
+                        logger.info(f"Restored daily stats: {self.daily_stats.trades_count} trades today (persisted)")
+                    else:
+                        logger.info(f"New day detected (saved={saved_date}, today={today_str}), daily stats reset")
+                    
                     logger.info(f"Loaded risk state: ${self.current_capital:.2f}")
             except Exception as e:
                 logger.error(f"Error loading risk state: {e}")
@@ -95,7 +108,13 @@ class RiskManager:
             state = {
                 'current_capital': self.current_capital,
                 'trade_history': self.trade_history[-100:],  # Keep last 100 trades
-                'last_updated': datetime.now().isoformat()
+                'last_updated': datetime.now().isoformat(),
+                # v3.1.0: Persist daily stats so trades_count survives restarts
+                'daily_stats_date': self.daily_stats.date.isoformat(),
+                'daily_trades_count': self.daily_stats.trades_count,
+                'daily_wins': self.daily_stats.wins,
+                'daily_losses': self.daily_stats.losses,
+                'daily_realized_pnl': self.daily_stats.realized_pnl,
             }
             with open(self.state_file, 'w') as f:
                 json.dump(state, f, indent=2)

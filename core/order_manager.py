@@ -154,13 +154,17 @@ class OrderManager:
                     price = price * (1 - offset_pct)
                 price = self.exchange.round_price(symbol, price)
                 
-                logger.info(f"CONFIRMATION ENTRY {signal.signal_type.name} for {symbol}: {quantity} @ {price} (waiting for fill)")
+                # v3.1.0: Use post-only (GTX) for maker fees when enabled
+                use_post_only = getattr(settings, 'USE_POST_ONLY_ORDERS', False)
+                fee_label = "MAKER" if use_post_only else "TAKER"
+                logger.info(f"CONFIRMATION ENTRY [{fee_label}] {signal.signal_type.name} for {symbol}: {quantity} @ {price}")
                 
                 entry_order = self.exchange.place_limit_order(
                     symbol=symbol,
                     side=side,
                     quantity=quantity,
-                    price=price
+                    price=price,
+                    post_only=use_post_only
                 )
                 
                 # Wait for confirmation fill with timeout
@@ -527,7 +531,7 @@ class OrderManager:
         return False
     
     def sync_positions(self):
-        """Sync positions with exchange"""
+        """Sync positions with exchange — including adopting orphaned positions"""
         try:
             exchange_positions = self.exchange.get_positions()
             
@@ -602,6 +606,71 @@ class OrderManager:
                     except Exception as e:
                         logger.error(f"Error closing tracked position {symbol}: {e}")
                         self.risk_manager.open_positions.pop(symbol, None)
+            
+            # v3.1.0: Adopt untracked positions (positions on exchange but not in our records)
+            # This handles orphaned positions after bot restart
+            untracked_symbols = exchange_symbols - tracked_symbols
+            for pos in exchange_positions:
+                symbol = pos['symbol']
+                if symbol not in untracked_symbols:
+                    continue
+                
+                side = pos['side']
+                size = pos['size']
+                entry_price = pos['entry_price']
+                
+                logger.warning(f"ADOPTING untracked position: {side} {size} {symbol} @ {entry_price}")
+                
+                # Calculate proper SL/TP from current settings
+                sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
+                tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
+                
+                if side == 'SHORT':
+                    stop_loss = entry_price * (1 + sl_pct)
+                    take_profit = entry_price * (1 - tp_pct)
+                else:
+                    stop_loss = entry_price * (1 - sl_pct)
+                    take_profit = entry_price * (1 + tp_pct)
+                
+                # Register in risk manager
+                leverage = settings.LEVERAGE
+                margin_used = (size * entry_price) / leverage
+                self.risk_manager.register_position(
+                    symbol=symbol,
+                    side=side,
+                    quantity=size,
+                    entry_price=entry_price,
+                    stop_loss=stop_loss,
+                    take_profit=take_profit,
+                    margin_used=margin_used
+                )
+                
+                # Ensure SL/TP orders exist on exchange
+                close_side = 'SELL' if side == 'LONG' else 'BUY'
+                open_orders = self.exchange.get_open_orders(symbol)
+                has_sl = any(o['type'] in ['STOP_MARKET', 'STOP'] for o in open_orders)
+                has_tp = any(o['type'] in ['TAKE_PROFIT_MARKET', 'TAKE_PROFIT'] for o in open_orders)
+                
+                if not has_sl or not has_tp:
+                    # Cancel any partial orders and re-place both
+                    if open_orders:
+                        self.exchange.cancel_all_orders(symbol)
+                    
+                    stop_loss = self.exchange.round_price(symbol, stop_loss)
+                    take_profit = self.exchange.round_price(symbol, take_profit)
+                    
+                    try:
+                        self.exchange.place_stop_loss(symbol, close_side, size, stop_loss)
+                        logger.info(f"  {symbol}: SL placed @ {stop_loss}")
+                    except Exception as e:
+                        logger.error(f"  {symbol}: SL failed: {e}")
+                    try:
+                        self.exchange.place_take_profit(symbol, close_side, size, take_profit)
+                        logger.info(f"  {symbol}: TP placed @ {take_profit}")
+                    except Exception as e:
+                        logger.error(f"  {symbol}: TP failed: {e}")
+                
+                logger.info(f"  Adopted {symbol}: SL={stop_loss:.4f} TP={take_profit:.4f}")
             
             return True
             

@@ -232,10 +232,12 @@ class TradingBot:
                     return None
                 
                 # Also check exchange positions (catch untracked)
+                # v3.1.0: sync_positions now adopts orphaned positions, so if we find
+                # an untracked position here it means sync hasn't run yet — just skip
                 try:
                     for pos in self.exchange.get_positions():
                         if pos['symbol'] == symbol:
-                            logger.warning(f"Found untracked {symbol} position, skipping")
+                            logger.info(f"Position exists on exchange for {symbol} (will be adopted by sync), skipping new signal")
                             return None
                 except:
                     pass

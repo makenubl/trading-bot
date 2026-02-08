@@ -48,7 +48,7 @@ DAILY_PROFIT_TARGET_PCT = 5.0  # Higher target for growth mode  # Conservative 3
 
 # Stop loss and take profit - WINNER from strategy comparison (MF Aggressive)
 DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% stop loss (4% with 5x leverage) — v2.5.0 OPTIMAL: tight SL, cut losers fast
-DEFAULT_TAKE_PROFIT_PCT = 8.0  # 8.0% take profit (40% with 5x leverage) — v2.8.0: Round 3 combo winner (+$90.13, PF 1.86, synergy confirmed)
+DEFAULT_TAKE_PROFIT_PCT = 2.5  # v3.1.0: 2.5% TP — validated by 6-month backtest (COMBO_B: IS PF=1.01 w/maker, was 8% = 0% WR)
 TRAILING_STOP_ENABLED = False
 TRAILING_STOP_ACTIVATION_PCT = 1.5  # Activate trailing after 0.4% profit
 TRAILING_STOP_CALLBACK_PCT = 0.8  # Tight trail by 0.2%
@@ -149,8 +149,9 @@ MAX_CONSECUTIVE_LOSSES = 3  # Skip pair after 3 consecutive losses
 # Candle fetch limits
 CANDLE_LIMIT = 200  # Number of candles to fetch for analysis
 
-#Order settings
-USE_MARKET_ORDERS = False  # Changed to limit orders to avoid stop hunts
+# Order settings — v3.1.0: maker/post-only orders to halve fees (0.04% → 0.02% per side)
+USE_MARKET_ORDERS = False  # Always use limit orders
+USE_POST_ONLY_ORDERS = True  # v3.1.0: GTX (post-only) for maker fee on entries
 LIMIT_ORDER_OFFSET_PCT = 0.15  # 0.15% offset - requires price confirmation before fill
 CONFIRMATION_ENTRY_ENABLED = True  # Wait for price to move in our direction
 CONFIRMATION_TIMEOUT_SECONDS = 300  # Cancel unfilled orders after 5 minutes
@@ -170,18 +171,18 @@ SHORTS_ONLY_MODE = True  # Only take SHORT signals (longs lose money structurall
 
 # Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
 TRADING_HOURS_ENABLED = True
-BAD_TRADING_HOURS = [0, 3, 4, 6, 20, 21]  # v2.6.0: added 00/03/04 UTC (deep analysis: -$11.74 combined)
+BAD_TRADING_HOURS = [0, 3, 4, 20, 21]  # v3.1.0: reduced from 6 hours to 5 (removed 06 UTC — no edge in backtest)
 
-# Day of Week Filter (UTC) - Skip days with negative PnL (90-day confirmed)
-# Monday: -2,432% PnL (27.7% WR) | Wednesday: -1,975% PnL (28.8% WR) | Friday: weekend gap risk
-TRADING_DAYS_ENABLED = True
-BAD_TRADING_DAYS = [0, 2, 4, 6]  # v2.6.0: added Sunday (deep analysis: -$9.19, 8.6% WR)
+# Day of Week Filter (UTC) — v3.1.0: DISABLED (backtest showed no edge from blocking 4/7 days)
+# Was blocking Mon/Wed/Fri/Sun = missing 57% of trading opportunities for zero benefit
+TRADING_DAYS_ENABLED = False
+BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no bad days)
 
 # Cooldown between trades on same pair
 TRADE_COOLDOWN_MINUTES = 60  # v2.5.0 OPTIMAL: 1 hour cooldown (was 2h, +$3.18 improvement)
 
 # Max trades per day (prevent over-trading which bleeds fees/slippage)
-MAX_DAILY_TRADES = 25  # Cap at 25 trades/day max (~1/hour during trading hours)
+MAX_DAILY_TRADES = 10  # v3.1.0: reduced from 25 to 10 (COMBO_B winner — less overtrading, fewer fees)
 
 # Logging
 LOG_LEVEL = "INFO"
