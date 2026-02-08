@@ -171,7 +171,7 @@ SHORTS_ONLY_MODE = True  # Only take SHORT signals (longs lose money structurall
 
 # Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
 TRADING_HOURS_ENABLED = True
-BAD_TRADING_HOURS = [0, 3, 4, 20, 21]  # v3.1.0: reduced from 6 hours to 5 (removed 06 UTC — no edge in backtest)
+BAD_TRADING_HOURS = [0, 3, 4, 8, 9, 10, 14, 18, 20, 21]  # v3.1.1: added 8,9,10,14,18 UTC (consistently negative in 6-month IS backtest)
 
 # Day of Week Filter (UTC) — v3.1.0: DISABLED (backtest showed no edge from blocking 4/7 days)
 # Was blocking Mon/Wed/Fri/Sun = missing 57% of trading opportunities for zero benefit

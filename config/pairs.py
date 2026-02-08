@@ -15,7 +15,6 @@ TRADING_PAIRS = [
     "DOGEUSDT",
     "PEPEUSDT",
     "SHIBUSDT",
-    "WIFUSDT",
     "FLOKIUSDT",
 ]
 
@@ -57,6 +56,8 @@ BLACKLISTED_PAIRS = [
     # v2.7.0 — 1-year optimization (365d backtest, 17 configs tested)
     "DOTUSDT",       # 10.5% WR, -$7.54 over 365d — structural loser, removing = +$54 PnL, -5.7% DD
     "NEARUSDT",      # 11.0% WR, -$2.24 over 365d — marginal loser, removing = +$50 PnL
+    # v3.1.1 — 6-month IS backtest with maker fees (test_improvements.py, 19 configs)
+    "WIFUSDT",       # 13.6% WR, -$7.67 over 522 IS trades — worst coin, removing = IS PF 1.01→1.09
 ]
 
 # =============================================================================
