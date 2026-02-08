@@ -39,7 +39,7 @@ HIGHER_TIMEFRAME = "4h"    # Major trend direction
 RISK_PER_TRADE = 0.5  # Only 0.5% risk per trade for capital protection
 
 # Maximum positions
-MAX_OPEN_POSITIONS = 5  # v2.5.0 OPTIMAL: more positions = more exposure to winners (was 3, +$14.84 improvement)
+MAX_OPEN_POSITIONS = 1  # v3.2.0 ULTRA SNIPER: 1 position only — focus capital, OOS PF 2.13 (was 5)
 MAX_POSITION_SIZE_PCT = 15  # Max 15% of capital per position
 
 # Daily limits - Strict protection
@@ -119,14 +119,14 @@ FUNDING_SKIP_SHORTS_THRESHOLD = -0.0001  # Raw rate: -0.01% = -0.0001
 # =============================================================================
 # SIGNAL THRESHOLDS - v3.0.0 OPTIMIZED (1-year backtest: $+617, PF 2.43, 0 neg months)
 # =============================================================================
-MIN_SIGNAL_STRENGTH = 0.39  # v3.0.0: lowered from 0.45 → 0.39 (+$191 vs M8, PF 2.43)
-MIN_SIGNAL_STRENGTH_VOLATILE = 0.34  # v3.0.0: lowered from 0.40 → 0.34 (more trades, all profitable)
+MIN_SIGNAL_STRENGTH = 0.70  # v3.2.0 ULTRA SNIPER: only highest-conviction signals (was 0.39). OOS PF 2.13
+MIN_SIGNAL_STRENGTH_VOLATILE = 0.70  # v3.2.0: same threshold for volatile coins — no weak signals (was 0.34)
 MIN_VOLUME_RATIO = 0.5  # Relaxed volume filter for more entries
 MIN_ADX_THRESHOLD = 25  # v2.5.0 OPTIMAL: skip weak trends (was 20, now 25 = +$2.11 improvement)
 
 # Bear Market Protection (backtest showed -51.5% loss in bear markets)
 BEAR_MARKET_PROTECTION = True
-BEAR_MARKET_MIN_STRENGTH = 0.55  # Require stronger signals in bear market
+BEAR_MARKET_MIN_STRENGTH = 0.70  # v3.2.0: matches global threshold (was 0.55)
 BEAR_MARKET_RISK_REDUCTION = 0.5  # Reduce position size by 50% in bear market
 
 # Momentum chasing settings - More conservative
@@ -182,7 +182,7 @@ BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no
 TRADE_COOLDOWN_MINUTES = 60  # v2.5.0 OPTIMAL: 1 hour cooldown (was 2h, +$3.18 improvement)
 
 # Max trades per day (prevent over-trading which bleeds fees/slippage)
-MAX_DAILY_TRADES = 10  # v3.1.0: reduced from 25 to 10 (COMBO_B winner — less overtrading, fewer fees)
+MAX_DAILY_TRADES = 1  # v3.2.0 ULTRA SNIPER: 1 trade/day max — IS PF 1.46, OOS PF 2.13 (was 10)
 
 # Logging
 LOG_LEVEL = "INFO"
