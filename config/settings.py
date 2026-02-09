@@ -48,7 +48,7 @@ DAILY_PROFIT_TARGET_PCT = 5.0  # Higher target for growth mode  # Conservative 3
 
 # Stop loss and take profit - WINNER from strategy comparison (MF Aggressive)
 DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% stop loss (4% with 5x leverage) — v2.5.0 OPTIMAL: tight SL, cut losers fast
-DEFAULT_TAKE_PROFIT_PCT = 2.0  # v3.2.1: 2.0% TP — ULTRA sniper sweet spot (IS PF 1.68, OOS PF 1.59, 37.5% WR, 0 neg months)
+DEFAULT_TAKE_PROFIT_PCT = 1.5  # v3.3.0 tune: 1.5% TP improved recent 60-90d OOS hit-rate and PF
 TRAILING_STOP_ENABLED = False
 TRAILING_STOP_ACTIVATION_PCT = 1.5  # Activate trailing after 0.4% profit
 TRAILING_STOP_CALLBACK_PCT = 0.8  # Tight trail by 0.2%
@@ -78,6 +78,13 @@ BREAKEVEN_BUFFER_PCT = 0.1  # Small buffer above entry for breakeven (unused whe
 # =============================================================================
 # STRATEGY PARAMETERS
 # =============================================================================
+# Active strategy selector
+# Options:
+#   - "multifactor_v3"  (current production default)
+#   - "momentum_short_v5" (best-tested 69d profile)
+#   - "volatility_atr"  (alternative strategy family)
+ACTIVE_STRATEGY = os.getenv("ACTIVE_STRATEGY", "momentum_short_v5").strip().lower()
+
 # EMA settings
 EMA_FAST = 9
 EMA_MEDIUM = 21
@@ -119,10 +126,10 @@ FUNDING_SKIP_SHORTS_THRESHOLD = -0.0001  # Raw rate: -0.01% = -0.0001
 # =============================================================================
 # SIGNAL THRESHOLDS - v3.0.0 OPTIMIZED (1-year backtest: $+617, PF 2.43, 0 neg months)
 # =============================================================================
-MIN_SIGNAL_STRENGTH = 0.70  # v3.2.0 ULTRA SNIPER: only highest-conviction signals (was 0.39). OOS PF 2.13
-MIN_SIGNAL_STRENGTH_VOLATILE = 0.70  # v3.2.0: same threshold for volatile coins — no weak signals (was 0.34)
+MIN_SIGNAL_STRENGTH = 0.60  # v3.3.0 tune: allow more valid setups while still filtering noise
+MIN_SIGNAL_STRENGTH_VOLATILE = 0.60  # v3.3.0 tune: keep same threshold across symbols for consistency
 MIN_VOLUME_RATIO = 0.5  # Relaxed volume filter for more entries
-MIN_ADX_THRESHOLD = 25  # v2.5.0 OPTIMAL: skip weak trends (was 20, now 25 = +$2.11 improvement)
+MIN_ADX_THRESHOLD = 30  # v3.3.0 tune: stricter trend quality filter reduced recent SL-heavy trades
 
 # Bear Market Protection (backtest showed -51.5% loss in bear markets)
 BEAR_MARKET_PROTECTION = True
@@ -132,6 +139,20 @@ BEAR_MARKET_RISK_REDUCTION = 0.5  # Reduce position size by 50% in bear market
 # Momentum chasing settings - More conservative
 MOMENTUM_THRESHOLD = 4.0  # % move in last hour to trigger momentum signal
 MOMENTUM_VOLUME_MULTIPLIER = 2.5  # Volume must be 2.5x average for momentum
+
+# Volatility-ATR strategy tuning (used when ACTIVE_STRATEGY="volatility_atr")
+VOL_ATR_MIN_STRENGTH = float(os.getenv("VOL_ATR_MIN_STRENGTH", 0.50))
+VOL_ATR_TREND_ADX = float(os.getenv("VOL_ATR_TREND_ADX", 25))
+VOL_ATR_MEANREV_ADX_MAX = float(os.getenv("VOL_ATR_MEANREV_ADX_MAX", 18))
+VOL_ATR_SL_MULT = float(os.getenv("VOL_ATR_SL_MULT", 1.5))
+VOL_ATR_TP_MULT = float(os.getenv("VOL_ATR_TP_MULT", 2.5))
+
+# v5 momentum short-only profile (used when ACTIVE_STRATEGY="momentum_short_v5")
+V5_RET12_THRESHOLD = float(os.getenv("V5_RET12_THRESHOLD", 0.014))
+V5_VOLUME_Z_THRESHOLD = float(os.getenv("V5_VOLUME_Z_THRESHOLD", 1.0))
+V5_SL_ATR_MULT = float(os.getenv("V5_SL_ATR_MULT", 1.2))
+V5_TP_ATR_MULT = float(os.getenv("V5_TP_ATR_MULT", 2.4))
+V5_UNIVERSE = [s.strip().upper() for s in os.getenv("V5_UNIVERSE", "XRPUSDT,LINKUSDT,AVAXUSDT,FILUSDT").split(",") if s.strip()]
 
 # =============================================================================
 # CONTINUOUS LEARNING SETTINGS
@@ -160,14 +181,14 @@ CONFIRMATION_TIMEOUT_SECONDS = 300  # Cancel unfilled orders after 5 minutes
 # MARKET REGIME DETECTION - Auto-adapts to bull/bear/sideways using BTC daily
 # Replaces hardcoded SHORTS_ONLY with intelligent direction switching
 # =============================================================================
-REGIME_DETECTION_ENABLED = True   # Master switch for regime detection
+REGIME_DETECTION_ENABLED = False  # v3.3.0 tune: disable macro gate; use direct signal direction filtering
 REGIME_BULL_ACTION = 'pause'      # What to do in bull markets:
                                    #   'pause'          = stop all trading (safest)
                                    #   'longs_only'     = switch to longs (risky - our longs historically lose)
                                    #   'reduced_shorts' = keep shorting at 30% size (counter-trend)
 
 # Legacy fallback — only used when REGIME_DETECTION_ENABLED = False
-SHORTS_ONLY_MODE = True  # Only take SHORT signals (longs lose money structurally)
+SHORTS_ONLY_MODE = False  # v3.3.0 tune: allow both LONG and SHORT when regime detection is disabled
 
 # Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
 TRADING_HOURS_ENABLED = True
@@ -181,8 +202,13 @@ BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no
 # Cooldown between trades on same pair
 TRADE_COOLDOWN_MINUTES = 60  # v2.5.0 OPTIMAL: 1 hour cooldown (was 2h, +$3.18 improvement)
 
-# Max trades per day (prevent over-trading which bleeds fees/slippage)
-MAX_DAILY_TRADES = 1  # v3.2.0 ULTRA SNIPER: 1 trade/day max — IS PF 1.46, OOS PF 2.13 (was 10)
+# Max trades per day (set to 0 to disable global cap)
+MAX_DAILY_TRADES = int(os.getenv("MAX_DAILY_TRADES", 0))
+MAX_TRADES_PER_SYMBOL_PER_DAY = int(os.getenv("MAX_TRADES_PER_SYMBOL_PER_DAY", 1))
+
+# Time-based exit parity with backtest profile (96 x 15m = 24h)
+MAX_HOLD_ENABLED = os.getenv("MAX_HOLD_ENABLED", "1").strip().lower() in {"1", "true", "yes", "on"}
+MAX_HOLD_BARS = int(os.getenv("MAX_HOLD_BARS", 96))
 
 # Logging
 LOG_LEVEL = "INFO"

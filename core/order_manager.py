@@ -496,6 +496,52 @@ class OrderManager:
                         
             except Exception as e:
                 logger.error(f"Error checking breakeven for {symbol}: {e}")
+
+    @staticmethod
+    def _timeframe_to_minutes(timeframe: str) -> int:
+        """Convert timeframe string (e.g., 15m, 1h, 1d) into minutes."""
+        if not timeframe:
+            return 15
+        tf = timeframe.strip().lower()
+        if tf.endswith('m'):
+            return int(tf[:-1])
+        if tf.endswith('h'):
+            return int(tf[:-1]) * 60
+        if tf.endswith('d'):
+            return int(tf[:-1]) * 24 * 60
+        return 15
+
+    def check_max_hold_time(self):
+        """Close positions that exceed configured max hold bars."""
+        if not getattr(settings, 'MAX_HOLD_ENABLED', False):
+            return
+
+        max_bars = int(getattr(settings, 'MAX_HOLD_BARS', 0))
+        if max_bars <= 0:
+            return
+
+        timeframe = getattr(settings, 'PRIMARY_TIMEFRAME', '15m')
+        tf_minutes = self._timeframe_to_minutes(timeframe)
+        max_hold_minutes = max_bars * tf_minutes
+        now = datetime.now()
+
+        for symbol, position in list(self.risk_manager.open_positions.items()):
+            opened_at_raw = position.get('opened_at')
+            if not opened_at_raw:
+                continue
+
+            try:
+                opened_at = datetime.fromisoformat(opened_at_raw)
+            except Exception:
+                logger.warning(f"{symbol}: invalid opened_at '{opened_at_raw}', skipping max-hold check")
+                continue
+
+            held_minutes = (now - opened_at).total_seconds() / 60.0
+            if held_minutes >= max_hold_minutes:
+                logger.info(
+                    f"{symbol}: max hold reached ({held_minutes:.1f}m >= {max_hold_minutes}m), closing position"
+                )
+                self.close_position(symbol, reason=f"Max hold {max_bars} bars")
     
     def check_signal_reversal(self, symbol: str, new_signal) -> bool:
         """

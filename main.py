@@ -18,7 +18,7 @@ from config.settings import validate_config
 from core import BinanceExchange, RegimeDetector
 from core.order_manager import OrderManager
 from risk import RiskManager
-from strategies import MultiFactorStrategy, SignalType
+from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strategy, VolatilityATRStrategy, SignalType
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
 
@@ -40,7 +40,7 @@ class TradingBot:
         self.exchange: Optional[BinanceExchange] = None
         self.risk_manager: Optional[RiskManager] = None
         self.order_manager: Optional[OrderManager] = None
-        self.strategy: Optional[MultiFactorStrategy] = None
+        self.strategy: Optional[BaseStrategy] = None
         self.regime_detector: Optional[RegimeDetector] = None
         self.notifier: Optional[TelegramNotifier] = None
         self.trade_logger: Optional[TradeLogger] = None
@@ -54,6 +54,23 @@ class TradingBot:
         # Setup signal handlers
         signal.signal(signal.SIGINT, self._signal_handler)
         signal.signal(signal.SIGTERM, self._signal_handler)
+
+    def _create_strategy(self) -> BaseStrategy:
+        """Create strategy instance from configuration."""
+        strategy_name = getattr(settings, 'ACTIVE_STRATEGY', 'multifactor_v3').strip().lower()
+
+        if strategy_name in {"multifactor_v3", "multifactor", "v3"}:
+            return MultiFactorStrategy(self.exchange)
+        if strategy_name in {"momentum_short_v5", "momentum_v5", "v5"}:
+            return MomentumShortV5Strategy(self.exchange)
+        if strategy_name in {"volatility_atr", "vol_atr", "atr"}:
+            return VolatilityATRStrategy(self.exchange)
+
+        logger.warning(
+            f"Unknown ACTIVE_STRATEGY='{strategy_name}', "
+            "falling back to Multi-Factor Momentum"
+        )
+        return MultiFactorStrategy(self.exchange)
     
     def _signal_handler(self, signum, frame):
         """Handle shutdown signals"""
@@ -97,7 +114,7 @@ class TradingBot:
             
             self.risk_manager = RiskManager(capital)
             self.order_manager = OrderManager(self.exchange, self.risk_manager)
-            self.strategy = MultiFactorStrategy(self.exchange)
+            self.strategy = self._create_strategy()
             
             # Initialize regime detector (BTC-based macro market classification)
             self.regime_detector = RegimeDetector(self.exchange)
@@ -114,9 +131,13 @@ class TradingBot:
             
             # Log active strategy clearly
             logger.info("=" * 50)
-            logger.info(f"ACTIVE STRATEGY: {self.strategy.get_name()} v{self.strategy.STRATEGY_VERSION}")
+            logger.info(
+                f"ACTIVE STRATEGY: {self.strategy.get_name()} "
+                f"v{getattr(self.strategy, 'STRATEGY_VERSION', 'n/a')}"
+            )
             logger.info(f"Settings: Leverage={settings.LEVERAGE}x, SL={settings.DEFAULT_STOP_LOSS_PCT}%, TP={settings.DEFAULT_TAKE_PROFIT_PCT}%")
             logger.info(f"Min Signal Strength: {settings.MIN_SIGNAL_STRENGTH} (volatile: {settings.MIN_SIGNAL_STRENGTH_VOLATILE})")
+            logger.info(f"Strategy Selector: ACTIVE_STRATEGY={getattr(settings, 'ACTIVE_STRATEGY', 'multifactor_v3')}")
             logger.info(f"Regime Detection: {'ENABLED' if getattr(settings, 'REGIME_DETECTION_ENABLED', False) else 'DISABLED'}")
             logger.info("=" * 50)
             
@@ -285,6 +306,9 @@ class TradingBot:
                 
                 # Check breakeven stops
                 self.order_manager.check_breakeven_stops()
+
+                # Enforce max-hold timeout
+                self.order_manager.check_max_hold_time()
                 
                 time.sleep(5)  # Check every 5 seconds
             except Exception as e:

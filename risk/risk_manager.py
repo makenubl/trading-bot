@@ -65,6 +65,7 @@ class RiskManager:
         # Position tracking
         self.open_positions: Dict[str, dict] = {}
         self.trade_history: List[dict] = []
+        self.daily_symbol_trades: Dict[str, int] = {}
         
         # Cooldown tracking
         self.last_trade_time: Dict[str, datetime] = {}
@@ -93,8 +94,10 @@ class RiskManager:
                         self.daily_stats.wins = state.get('daily_wins', 0)
                         self.daily_stats.losses = state.get('daily_losses', 0)
                         self.daily_stats.realized_pnl = state.get('daily_realized_pnl', 0.0)
+                        self.daily_symbol_trades = state.get('daily_symbol_trades', {}) or {}
                         logger.info(f"Restored daily stats: {self.daily_stats.trades_count} trades today (persisted)")
                     else:
+                        self.daily_symbol_trades = {}
                         logger.info(f"New day detected (saved={saved_date}, today={today_str}), daily stats reset")
                     
                     logger.info(f"Loaded risk state: ${self.current_capital:.2f}")
@@ -115,6 +118,7 @@ class RiskManager:
                 'daily_wins': self.daily_stats.wins,
                 'daily_losses': self.daily_stats.losses,
                 'daily_realized_pnl': self.daily_stats.realized_pnl,
+                'daily_symbol_trades': self.daily_symbol_trades,
             }
             with open(self.state_file, 'w') as f:
                 json.dump(state, f, indent=2)
@@ -129,6 +133,7 @@ class RiskManager:
             current_balance=self.current_capital,
             peak_balance=self.current_capital
         )
+        self.daily_symbol_trades = {}
         logger.info(f"Daily stats reset. Starting balance: ${self.current_capital:.2f}")
     
     def update_capital(self, new_balance: float):
@@ -166,9 +171,9 @@ class RiskManager:
         if len(self.open_positions) >= settings.MAX_OPEN_POSITIONS:
             return False, f"Max open positions reached ({len(self.open_positions)})"
         
-        # Check max daily trades
-        max_daily = getattr(settings, 'MAX_DAILY_TRADES', 50)
-        if self.daily_stats.trades_count >= max_daily:
+        # Check max daily trades (disabled when <= 0)
+        max_daily = int(getattr(settings, 'MAX_DAILY_TRADES', 0))
+        if max_daily > 0 and self.daily_stats.trades_count >= max_daily:
             return False, f"Max daily trades reached ({self.daily_stats.trades_count}/{max_daily})"
         
         # Check bad trading hours (skip hours with <35% historical win rate)
@@ -219,6 +224,13 @@ class RiskManager:
             if time_since_last < settings.TRADE_COOLDOWN_MINUTES:
                 remaining = settings.TRADE_COOLDOWN_MINUTES - time_since_last
                 return False, f"Cooldown active for {symbol} ({remaining:.1f} min remaining)"
+
+        # Per-symbol daily cap (profile parity)
+        max_symbol_daily = int(getattr(settings, 'MAX_TRADES_PER_SYMBOL_PER_DAY', 0))
+        if max_symbol_daily > 0:
+            current_symbol_trades = int(self.daily_symbol_trades.get(symbol, 0))
+            if current_symbol_trades >= max_symbol_daily:
+                return False, f"Max daily trades reached for {symbol} ({current_symbol_trades}/{max_symbol_daily})"
         
         return True, "OK"
     
@@ -324,6 +336,7 @@ class RiskManager:
         
         self.last_trade_time[symbol] = datetime.now()
         self.daily_stats.trades_count += 1
+        self.daily_symbol_trades[symbol] = self.daily_symbol_trades.get(symbol, 0) + 1
         
         logger.info(f"Position registered: {side} {quantity} {symbol} @ {entry_price}")
         self._save_state()
