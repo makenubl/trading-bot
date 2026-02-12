@@ -7,3 +7,4 @@ from .strategy import (
     TradingSignal,
     SignalType,
 )
+from .gpt_strategy import GPTStrategy

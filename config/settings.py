@@ -21,6 +21,23 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
 # =============================================================================
+# OPENAI / GPT CONFIGURATION
+# =============================================================================
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+# GPT Strategy-specific settings
+GPT_STRATEGY_MODEL = os.getenv("GPT_STRATEGY_MODEL", "")       # Override model for strategy (empty = use OPENAI_MODEL)
+GPT_STRATEGY_TEMPERATURE = float(os.getenv("GPT_STRATEGY_TEMPERATURE", 0.2))
+GPT_STRATEGY_MAX_TOKENS = int(os.getenv("GPT_STRATEGY_MAX_TOKENS", 1200))
+GPT_STRATEGY_COOLDOWN = int(os.getenv("GPT_STRATEGY_COOLDOWN", 10))  # Min seconds between GPT calls
+GPT_PRE_FILTER_MIN = int(os.getenv("GPT_PRE_FILTER_MIN", 2))   # Min pre-filter conditions to call GPT
+GPT_MIN_CONFIDENCE = float(os.getenv("GPT_MIN_CONFIDENCE", 0.60))  # Min GPT confidence to take a trade
+GPT_SL_ATR_MULT = float(os.getenv("GPT_SL_ATR_MULT", 1.5))    # Default SL when GPT doesn't specify
+GPT_TP_ATR_MULT = float(os.getenv("GPT_TP_ATR_MULT", 2.5))    # Default TP when GPT doesn't specify
+GPT_UNIVERSE = [s.strip().upper() for s in os.getenv("GPT_UNIVERSE", "ONDOUSDT,XRPUSDT,IMXUSDT,FILUSDT,DOGEUSDT,LDOUSDT,SOLUSDT,MANAUSDT").split(",") if s.strip()]
+
+# =============================================================================
 # TRADING CONFIGURATION
 # =============================================================================
 # Capital and leverage
@@ -84,7 +101,9 @@ BREAKEVEN_BUFFER_PCT = 0.1  # Small buffer above entry for breakeven (unused whe
 #   - "multifactor_v3"  (current production default)
 #   - "momentum_short_v5" (best-tested 69d profile)
 #   - "volatility_atr"  (alternative strategy family)
-ACTIVE_STRATEGY = os.getenv("ACTIVE_STRATEGY", "v4_plus").strip().lower()
+#   - "v4_plus"          (backtest-proven momentum short)
+#   - "gpt"              (GPT AI-powered strategy)
+ACTIVE_STRATEGY = os.getenv("ACTIVE_STRATEGY", "gpt").strip().lower()
 
 # EMA settings
 EMA_FAST = 9

@@ -18,7 +18,7 @@ from config.settings import validate_config
 from core import BinanceExchange, RegimeDetector
 from core.order_manager import OrderManager
 from risk import RiskManager
-from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strategy, V4PlusMomentumStrategy, VolatilityATRStrategy, SignalType
+from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strategy, V4PlusMomentumStrategy, VolatilityATRStrategy, GPTStrategy, SignalType
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
 
@@ -67,6 +67,8 @@ class TradingBot:
             return MomentumShortV5Strategy(self.exchange)
         if strategy_name in {"volatility_atr", "vol_atr", "atr"}:
             return VolatilityATRStrategy(self.exchange)
+        if strategy_name in {"gpt", "ai_gpt", "gpt_strategy", "ai"}:
+            return GPTStrategy(self.exchange)
 
         logger.warning(
             f"Unknown ACTIVE_STRATEGY='{strategy_name}', "
