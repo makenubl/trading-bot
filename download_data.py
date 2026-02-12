@@ -19,6 +19,7 @@ from binance.client import Client
 import os
 import sys
 import time
+from glob import glob
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -228,8 +229,54 @@ def load_cached(symbol, timeframe='15m'):
     """
     cache_file = os.path.join(CACHE_DIR, f"{symbol}_{timeframe}.parquet")
     if os.path.exists(cache_file):
-        return pd.read_parquet(cache_file)
-    return None
+        try:
+            return pd.read_parquet(cache_file)
+        except Exception:
+            # Fall back to CSV cache if parquet engine is unavailable in this environment.
+            pass
+
+    # Exact CSV name
+    csv_exact = os.path.join(CACHE_DIR, f"{symbol}_{timeframe}.csv")
+    csv_candidates = [csv_exact] if os.path.exists(csv_exact) else []
+
+    # Dated CSV names, e.g. BTCUSDT_15m_2026-01-06_2026-02-05.csv
+    csv_candidates.extend(sorted(glob(os.path.join(CACHE_DIR, f"{symbol}_{timeframe}_*.csv"))))
+    if not csv_candidates:
+        return None
+
+    # Prefer the latest candidate (usually the most recent export).
+    csv_path = csv_candidates[-1]
+    try:
+        df = pd.read_csv(csv_path)
+    except Exception:
+        return None
+
+    if 'timestamp' in df.columns:
+        df['timestamp'] = pd.to_datetime(df['timestamp'], errors='coerce')
+        df = df.set_index('timestamp')
+    elif len(df.columns) > 0:
+        first_col = df.columns[0]
+        parsed = pd.to_datetime(df[first_col], errors='coerce')
+        if parsed.notna().sum() > 0:
+            df[first_col] = parsed
+            df = df.set_index(first_col)
+
+    if not isinstance(df.index, pd.DatetimeIndex):
+        return None
+
+    # Keep canonical OHLCV columns when available.
+    keep_cols = [c for c in ['open', 'high', 'low', 'close', 'volume'] if c in df.columns]
+    if keep_cols:
+        df = df[keep_cols]
+
+    for col in ['open', 'high', 'low', 'close', 'volume']:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors='coerce')
+
+    df = df.sort_index()
+    df = df[~df.index.duplicated(keep='first')]
+    df = df.dropna(how='all')
+    return df
 
 
 def load_all_cached():

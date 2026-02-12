@@ -321,7 +321,9 @@ class RiskManager:
         entry_price: float,
         stop_loss: float,
         take_profit: float,
-        margin_used: float
+        margin_used: float,
+        take_profit_2: float = 0.0,
+        trailing_activation: float = 0.0,
     ):
         """Register a new open position"""
         self.open_positions[symbol] = {
@@ -330,6 +332,9 @@ class RiskManager:
             'entry_price': entry_price,
             'stop_loss': stop_loss,
             'take_profit': take_profit,
+            'take_profit_2': take_profit_2,          # v4.0.0: TP1 (partial close target)
+            'trailing_activation': trailing_activation,  # v4.0.0: price to activate trailing
+            'tp1_hit': False,                         # v4.0.0: track if TP1 already closed
             'margin_used': margin_used,
             'opened_at': datetime.now().isoformat(),
         }

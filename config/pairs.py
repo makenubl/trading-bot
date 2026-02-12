@@ -26,7 +26,7 @@ DYNAMIC_PAIRS_ENABLED = True
 BLACKLISTED_PAIRS = [
     "1000SHIBUSDT",  # -84.2% (31% WR)
     "STXUSDT",       # -128.0% (26% WR)
-    "LINKUSDT",      # -48.3% (31% WR)
+    # "LINKUSDT",    # v4+: REMOVED from blacklist — profitable in v4+ universe (+1.18% OOS)
     "ADAUSDT",       # -16.0% (32% WR)
     "INJUSDT",       # -8.0% (33% WR)
     "TIAUSDT",       # -4.0% (33% WR)
@@ -36,7 +36,7 @@ BLACKLISTED_PAIRS = [
     "LUNAUSDT",
     "USTCUSDT",
     # Added from performance analysis (Feb 2026)
-    "AVAXUSDT",      # 25% WR, -$1.43 PnL
+    # "AVAXUSDT",    # v4+: REMOVED from blacklist — profitable in v4+ universe (+1.38% OOS)
     "RENDERUSDT",    # 0% WR, -$1.32 PnL
     "APTUSDT",       # 30.6% WR, -$112.94 PnL (6-month backtest)
     # Added from 90-day backtest analysis (Feb 2026) - structurally unprofitable
@@ -67,7 +67,7 @@ BLACKLISTED_PAIRS = [
 PAIR_CONFIG = {
     "BTCUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.5,
         "min_notional": 5,
         "price_precision": 2,
@@ -75,7 +75,7 @@ PAIR_CONFIG = {
     },
     "ETHUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.5,
         "min_notional": 5,
         "price_precision": 2,
@@ -83,7 +83,7 @@ PAIR_CONFIG = {
     },
     "SOLUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.5,
         "min_notional": 5,
         "price_precision": 3,
@@ -91,7 +91,7 @@ PAIR_CONFIG = {
     },
     "DOGEUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.0,
         "min_notional": 5,
         "price_precision": 5,
@@ -99,7 +99,7 @@ PAIR_CONFIG = {
     },
     "PEPEUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.0,
         "min_notional": 5,
         "price_precision": 8,
@@ -107,7 +107,7 @@ PAIR_CONFIG = {
     },
     "SHIBUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.0,
         "min_notional": 5,
         "price_precision": 8,
@@ -115,7 +115,7 @@ PAIR_CONFIG = {
     },
     "WIFUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.0,
         "min_notional": 5,
         "price_precision": 4,
@@ -123,7 +123,7 @@ PAIR_CONFIG = {
     },
     "FLOKIUSDT": {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.0,
         "min_notional": 5,
         "price_precision": 8,
@@ -136,7 +136,7 @@ def get_pair_config(symbol: str) -> dict:
     """Get configuration for a specific pair"""
     default_config = {
         "enabled": True,
-        "leverage": 5,
+        "leverage": 15,
         "risk_per_trade": 1.5,
         "min_notional": 5,
         "price_precision": 2,
@@ -165,6 +165,8 @@ def get_active_pairs() -> list:
     strategy_name = getattr(settings, "ACTIVE_STRATEGY", "").strip().lower()
     if strategy_name in {"momentum_short_v5", "momentum_v5", "v5"}:
         return list(getattr(settings, "V5_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
+    if strategy_name in {"v4_plus", "v4+", "v4", "momentum_short_v4"}:
+        return list(getattr(settings, "V4_PLUS_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
     
     # Try dynamic pairs first (top movers)
     if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:

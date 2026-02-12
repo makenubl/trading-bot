@@ -1,0 +1,48 @@
+{
+  "status": "robust candidate selected (stress_pf>1.05, stress_dd<=12, positive IS/OOS/stress returns)",
+  "symbols": [
+    "XRPUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "FILUSDT"
+  ],
+  "rows_total": 44,
+  "rows_robust": 23,
+  "best_candidate": {
+    "profile": "v3",
+    "config": {
+      "hours": "avoid_bad",
+      "kind": "momentum",
+      "max_day": 1,
+      "ret": 0.012,
+      "sl": 1.2,
+      "tp": 2.0,
+      "vol": 0.8
+    },
+    "alloc": 2.0,
+    "is_ret": 17.481063,
+    "oos_ret": 13.285187,
+    "oos_pf": 1.30961,
+    "oos_dd": 9.594688,
+    "stress_ret": 5.198858,
+    "stress_pf": 1.121738,
+    "stress_dd": 11.231228,
+    "score": 5.738044,
+    "money_on_50_base": 6.642594,
+    "money_on_50_stress": 2.599429
+  },
+  "v3_reference_alloc_1": {
+    "oos_ret": 6.690569,
+    "oos_pf": 1.326354,
+    "oos_dd": 4.884736,
+    "stress_ret": 2.835767,
+    "stress_pf": 1.135463,
+    "stress_dd": 5.725929,
+    "money_on_50_base": 3.345284,
+    "money_on_50_stress": 1.417884
+  },
+  "files": {
+    "all": "strategy_lab/jackpot_position_sizing_all.csv",
+    "robust": "strategy_lab/jackpot_position_sizing_robust.csv"
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "oos_window_utc": {
+    "start": "2025-12-01 00:00:00+00:00",
+    "end": "2026-02-08 00:00:00+00:00"
+  },
+  "cost_assumptions": {
+    "base": {
+      "fee": 0.0004,
+      "slip": 0.0003,
+      "round_trip_total": 0.0007
+    },
+    "stress": {
+      "fee": 0.0006,
+      "slip": 0.0005,
+      "round_trip_total": 0.0010999999999999998
+    }
+  },
+  "strategy_v3": {
+    "symbols_used": [
+      "XRPUSDT",
+      "LINKUSDT",
+      "AVAXUSDT",
+      "FILUSDT"
+    ],
+    "from_report": {
+      "oos_base": {
+        "trades": 171,
+        "ret": 0.67134,
+        "pf": 1.341647,
+        "wr": 46.8181,
+        "dd": 0.496414
+      },
+      "oos_stress": {
+        "trades": 171,
+        "ret": 0.30385,
+        "pf": 1.148006,
+        "wr": 45.731143,
+        "dd": 0.582539
+      }
+    },
+    "recomputed": {
+      "oos_base": {
+        "trades": 171,
+        "ret": 0.67134,
+        "pf": 1.341647,
+        "wr": 46.8181,
+        "dd": 0.496414
+      },
+      "oos_stress": {
+        "trades": 171,
+        "ret": 0.30385,
+        "pf": 1.148006,
+        "wr": 45.731143,
+        "dd": 0.582539
+      }
+    }
+  },
+  "benchmarks": {
+    "headline_ranked_by_return": [
+      {
+        "name": "strategy_v3_base",
+        "ret_net": 0.67134,
+        "dd": 0.496414,
+        "ret_over_dd": 1.352379
+      },
+      {
+        "name": "strategy_v3_stress",
+        "ret_net": 0.30385,
+        "dd": 0.582539,
+        "ret_over_dd": 0.521596
+      },
+      {
+        "name": "BTC_buy_hold",
+        "ret_net": -21.187457,
+        "dd": 38.324386,
+        "ret_over_dd": -0.552845
+      },
+      {
+        "name": "BTC_buy_hold_stress",
+        "ret_net": -21.267457,
+        "dd": 38.324386,
+        "ret_over_dd": -0.554933
+      },
+      {
+        "name": "BTC_ema200_trend_base",
+        "ret_net": -22.90224,
+        "dd": 29.051968,
+        "ret_over_dd": -0.78832
+      },
+      {
+        "name": "major13_buy_hold_base",
+        "ret_net": -28.154783,
+        "dd": 49.260689,
+        "ret_over_dd": -0.542195
+      },
+      {
+        "name": "major13_buy_hold_stress",
+        "ret_net": -28.234783,
+        "dd": 49.260689,
+        "ret_over_dd": -0.544009
+      },
+      {
+        "name": "BTC_ema200_trend_stress",
+        "ret_net": -29.892828,
+        "dd": 35.355614,
+        "ret_over_dd": -0.84549
+      },
+      {
+        "name": "v3_universe_buy_hold_base",
+        "ret_net": -32.359727,
+        "dd": 50.536569,
+        "ret_over_dd": -0.640559
+      },
+      {
+        "name": "v3_universe_buy_hold_stress",
+        "ret_net": -32.439727,
+        "dd": 50.536569,
+        "ret_over_dd": -0.642143
+      }
+    ],
+    "v3_universe_buy_hold_base": {
+      "symbols": 4,
+      "ret_net_avg_symbol": -32.359727,
+      "ret_net_median_symbol": -32.135816,
+      "dd_avg_symbol": 50.536569,
+      "dd_median_symbol": 50.937041,
+      "ret_over_dd_avg_symbol": -0.640559,
+      "eq_weight_curve_ret_net": -32.359727,
+      "eq_weight_curve_dd": 49.177697,
+      "eq_weight_curve_ret_over_dd": -0.658016,
+      "eq_weight_curve_ann_vol": 74.474452,
+      "eq_weight_curve_ann_sharpe": -2.389318
+    },
+    "v3_universe_buy_hold_stress": {
+      "symbols": 4,
+      "ret_net_avg_symbol": -32.439727,
+      "ret_net_median_symbol": -32.215817,
+      "dd_avg_symbol": 50.536569,
+      "dd_median_symbol": 50.937041,
+      "ret_over_dd_avg_symbol": -0.642143,
+      "eq_weight_curve_ret_net": -32.439727,
+      "eq_weight_curve_dd": 49.177697,
+      "eq_weight_curve_ret_over_dd": -0.659643,
+      "eq_weight_curve_ann_vol": 74.474452,
+      "eq_weight_curve_ann_sharpe": -2.389318
+    },
+    "major13_buy_hold_base": {
+      "symbols": 13,
+      "ret_net_avg_symbol": -28.154783,
+      "ret_net_median_symbol": -31.578774,
+      "dd_avg_symbol": 49.260689,
+      "dd_median_symbol": 51.900961,
+      "ret_over_dd_avg_symbol": -0.542195,
+      "eq_weight_curve_ret_net": -28.154783,
+      "eq_weight_curve_dd": 47.372743,
+      "eq_weight_curve_ret_over_dd": -0.594325,
+      "eq_weight_curve_ann_vol": 72.572292,
+      "eq_weight_curve_ann_sharpe": -2.032647
+    },
+    "major13_buy_hold_stress": {
+      "symbols": 13,
+      "ret_net_avg_symbol": -28.234783,
+      "ret_net_median_symbol": -31.658774,
+      "dd_avg_symbol": 49.260689,
+      "dd_median_symbol": 51.900961,
+      "ret_over_dd_avg_symbol": -0.544009,
+      "eq_weight_curve_ret_net": -28.234783,
+      "eq_weight_curve_dd": 47.372743,
+      "eq_weight_curve_ret_over_dd": -0.596013,
+      "eq_weight_curve_ann_vol": 72.572292,
+      "eq_weight_curve_ann_sharpe": -2.032647
+    },
+    "single_assets": [
+      {
+        "name": "BTC_buy_hold",
+        "ret_net": -21.187457,
+        "ret_gross": -21.047457,
+        "dd": 38.324386,
+        "ret_over_dd": -0.552845,
+        "ann_vol": 51.142476,
+        "ann_sharpe": -2.224307
+      },
+      {
+        "name": "BTC_buy_hold_stress",
+        "ret_net": -21.267457,
+        "ret_gross": -21.047457,
+        "dd": 38.324386,
+        "ret_over_dd": -0.554933,
+        "ann_vol": 51.142476,
+        "ann_sharpe": -2.224307
+      },
+      {
+        "name": "BTC_ema200_trend_base",
+        "ret_net": -22.90224,
+        "dd": 29.051968,
+        "ret_over_dd": -0.78832,
+        "ann_vol": 29.045231,
+        "ann_sharpe": -4.66135,
+        "trades_est": 237
+      },
+      {
+        "name": "BTC_ema200_trend_stress",
+        "ret_net": -29.892828,
+        "dd": 35.355614,
+        "ret_over_dd": -0.84549,
+        "ann_vol": 29.491557,
+        "ann_sharpe": -6.316224,
+        "trades_est": 237
+      }
+    ]
+  },
+  "money_examples": {
+    "strategy_v3_base_on_50": 0.33567,
+    "strategy_v3_stress_on_50": 0.151925,
+    "best_headline_on_50": 0.33567
+  },
+  "files": {
+    "basket_details": "strategy_lab/global_benchmark_basket_details.csv",
+    "single_details": "strategy_lab/global_benchmark_single_asset_details.csv"
+  }
+}

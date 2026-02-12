@@ -1,0 +1,50 @@
+{
+  "name": "momentum_short_avoid_bad_liquid8_v1",
+  "objective": "maximize net profitability after fees/slippage",
+  "timeframe": "15m",
+  "direction": "short_only",
+  "signals": {
+    "kind": "momentum",
+    "ret_12_threshold": 0.012,
+    "volume_z_threshold": 0.6,
+    "trend_filter": "close_below_ema50"
+  },
+  "risk": {
+    "sl_atr_multiplier": 1.2,
+    "tp_atr_multiplier": 2.0,
+    "max_hold_bars": 96,
+    "max_trades_per_symbol_per_day": 1,
+    "position_fraction": 0.10
+  },
+  "execution": {
+    "hour_filter": "avoid_bad",
+    "bad_hours_utc": [0, 3, 4, 8, 9, 10, 14, 18, 20, 21],
+    "assumed_fee_per_side": 0.0004,
+    "assumed_slippage_per_side": 0.0003
+  },
+  "universe": [
+    "SOLUSDT",
+    "XRPUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "TRXUSDT",
+    "UNIUSDT",
+    "FILUSDT"
+  ],
+  "validation_snapshot": {
+    "oos_period": "2025-12-01 to 2026-02-08 UTC",
+    "trades": 313,
+    "ret_pct": 0.2859,
+    "profit_factor": 1.169,
+    "win_rate_pct": 45.0428,
+    "max_drawdown_pct": 0.5627,
+    "stress_ret_pct": -0.0124,
+    "stress_profit_factor": 0.9449
+  },
+  "notes": [
+    "Edge is thin and execution-sensitive.",
+    "Exclude weaker alt set; it was negative in tests.",
+    "Treat as candidate for controlled deployment, not guaranteed edge."
+  ]
+}

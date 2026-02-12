@@ -1,0 +1,6 @@
+strategy,total_return_pct,profit_factor,win_rate_pct,max_drawdown_pct,total_trades
+momentum,0,0,0,0,0
+mean_reversion,0,0,0,0,0
+breakout,0,0,0,0,0
+conservative,0,0,0,0,0
+capital_adaptive,0,0,0,0,0

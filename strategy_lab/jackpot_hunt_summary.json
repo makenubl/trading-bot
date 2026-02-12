@@ -1,0 +1,74 @@
+{
+  "symbols_loaded": 33,
+  "candidate_count_stage1": 80,
+  "shortlist_count": 12,
+  "stage1_best_train": {
+    "hours": "avoid_bad",
+    "max_day": 1,
+    "n_symbols": 12,
+    "policy": "short_bear",
+    "regime_col": "reg_ema_ret",
+    "ret": 0.012,
+    "sl": 1.2,
+    "tp": 2.4,
+    "vol": 0.6
+  },
+  "walkforward": {
+    "compound_ret_base": 1.17191,
+    "compound_ret_stress": 0.699091,
+    "positive_folds_base": 3,
+    "positive_folds_stress": 3,
+    "avg_fold_ret_base": 0.233955,
+    "avg_fold_ret_stress": 0.139982
+  },
+  "static_v3": {
+    "compound_ret_base": 1.990248,
+    "compound_ret_stress": 1.386624,
+    "avg_fold_ret_base": 0.395407,
+    "avg_fold_ret_stress": 0.276254
+  },
+  "oracle_upper_bound": {
+    "compound_ret_base": 2.030008,
+    "compound_ret_stress": 1.499055,
+    "avg_fold_ret_base": 0.40368,
+    "avg_fold_ret_stress": 0.298877
+  },
+  "gaps": {
+    "walkforward_vs_v3_base": -0.818338,
+    "walkforward_vs_v3_stress": -0.687533,
+    "oracle_minus_walkforward_base": 0.858098,
+    "oracle_minus_walkforward_stress": 0.799965
+  },
+  "money_examples": {
+    "walkforward_base_on_50": 0.585955,
+    "walkforward_stress_on_50": 0.349545,
+    "v3_base_on_50": 0.995124,
+    "v3_stress_on_50": 0.693312
+  },
+  "selection_frequency": [
+    {
+      "cfg": "{\"hours\": \"avoid_bad\", \"max_day\": 1, \"n_symbols\": 8, \"policy\": \"short_bear\", \"regime_col\": \"reg_ema_ret\", \"ret\": 0.012, \"sl\": 1.2, \"tp\": 2.0, \"vol\": 0.8}",
+      "folds_selected": 1
+    },
+    {
+      "cfg": "{\"hours\": \"avoid_bad\", \"max_day\": 1, \"n_symbols\": 8, \"policy\": \"short_bear\", \"regime_col\": \"reg_ema_ret\", \"ret\": 0.012, \"sl\": 1.2, \"tp\": 2.4, \"vol\": 0.6}",
+      "folds_selected": 1
+    },
+    {
+      "cfg": "{\"hours\": \"avoid_bad\", \"max_day\": 1, \"n_symbols\": 8, \"policy\": \"short_bear\", \"regime_col\": \"reg_ema_ret\", \"ret\": 0.012, \"sl\": 1.2, \"tp\": 2.4, \"vol\": 0.8}",
+      "folds_selected": 1
+    },
+    {
+      "cfg": "{\"hours\": \"avoid_bad\", \"max_day\": 1, \"n_symbols\": 12, \"policy\": \"short_bear\", \"regime_col\": \"reg_ema_ret\", \"ret\": 0.012, \"sl\": 1.2, \"tp\": 2.0, \"vol\": 0.8}",
+      "folds_selected": 1
+    },
+    {
+      "cfg": "{\"hours\": \"avoid_bad\", \"max_day\": 1, \"n_symbols\": 12, \"policy\": \"short_bear\", \"regime_col\": \"reg_ema_ret\", \"ret\": 0.012, \"sl\": 1.2, \"tp\": 2.0, \"vol\": 0.6}",
+      "folds_selected": 1
+    }
+  ],
+  "files": {
+    "stage1": "strategy_lab/jackpot_stage1_candidates.csv",
+    "folds": "strategy_lab/jackpot_walkforward_folds.csv"
+  }
+}

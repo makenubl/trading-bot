@@ -589,6 +589,7 @@ def fetch_data(client, symbol, interval, days):
 # ============================================================================
 def run_backtest(days=90):
     """Run comprehensive v2.3.1 backtest with ALL production filters"""
+    global FUNDING_SKIP_SHORTS_ENABLED
 
     print("=" * 70)
     print(f"  v3.0.0 PRODUCTION-ACCURATE BACKTEST")
@@ -683,8 +684,13 @@ def run_backtest(days=90):
                 # Build sorted list of (timestamp, rate) for efficient lookup
                 fr_list = []
                 for rec in records:
-                    ts = pd.Timestamp(rec['fundingTime'], unit='ms', tz='UTC').tz_localize(None)
-                    fr_list.append((ts, float(rec['fundingRate'])))
+                    # Support both Binance-native keys and normalized cache keys
+                    ts_ms = rec.get('fundingTime', rec.get('time'))
+                    rate = rec.get('fundingRate', rec.get('rate'))
+                    if ts_ms is None or rate is None:
+                        continue
+                    ts = pd.Timestamp(ts_ms, unit='ms', tz='UTC').tz_localize(None)
+                    fr_list.append((ts, float(rate)))
                 fr_list.sort(key=lambda x: x[0])
                 funding_data[symbol] = fr_list
             print(f"   📊 Loaded funding rates for {len(funding_data)} symbols ({sum(len(v) for v in funding_data.values())} records)")

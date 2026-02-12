@@ -18,7 +18,7 @@ from config.settings import validate_config
 from core import BinanceExchange, RegimeDetector
 from core.order_manager import OrderManager
 from risk import RiskManager
-from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strategy, VolatilityATRStrategy, SignalType
+from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strategy, V4PlusMomentumStrategy, VolatilityATRStrategy, SignalType
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
 
@@ -57,8 +57,10 @@ class TradingBot:
 
     def _create_strategy(self) -> BaseStrategy:
         """Create strategy instance from configuration."""
-        strategy_name = getattr(settings, 'ACTIVE_STRATEGY', 'multifactor_v3').strip().lower()
+        strategy_name = getattr(settings, 'ACTIVE_STRATEGY', 'v4_plus').strip().lower()
 
+        if strategy_name in {"v4_plus", "v4+", "v4", "momentum_short_v4"}:
+            return V4PlusMomentumStrategy(self.exchange)
         if strategy_name in {"multifactor_v3", "multifactor", "v3"}:
             return MultiFactorStrategy(self.exchange)
         if strategy_name in {"momentum_short_v5", "momentum_v5", "v5"}:
@@ -68,9 +70,9 @@ class TradingBot:
 
         logger.warning(
             f"Unknown ACTIVE_STRATEGY='{strategy_name}', "
-            "falling back to Multi-Factor Momentum"
+            "falling back to V4+ Momentum Short"
         )
-        return MultiFactorStrategy(self.exchange)
+        return V4PlusMomentumStrategy(self.exchange)
     
     def _signal_handler(self, signum, frame):
         """Handle shutdown signals"""
@@ -303,6 +305,9 @@ class TradingBot:
                 
                 # Update trailing stops
                 self.order_manager.check_and_update_trailing_stops()
+                
+                # v4.0.0: Check partial take profit (TP1 = close 50%)
+                self.order_manager.check_partial_take_profit()
                 
                 # Check breakeven stops
                 self.order_manager.check_breakeven_stops()

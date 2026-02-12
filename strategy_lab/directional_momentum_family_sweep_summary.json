@@ -1,0 +1,65 @@
+{
+  "symbols": [
+    "AVAXUSDT",
+    "FILUSDT",
+    "LINKUSDT",
+    "SOLUSDT",
+    "UNIUSDT",
+    "XRPUSDT"
+  ],
+  "oos_window": {
+    "start": "2025-12-01 00:00:00+00:00",
+    "end": "2026-02-08 00:00:00+00:00"
+  },
+  "top_result": {
+    "cfg": {
+      "direction": "short",
+      "max_day": 1,
+      "ret": 0.012,
+      "sl": 1.2,
+      "tp": 2.0,
+      "vol": 0.8
+    },
+    "oos": {
+      "trades": 258,
+      "ret": 0.44795,
+      "pf": 1.227997,
+      "wr": 45.413198,
+      "dd": 0.522864
+    },
+    "stress": {
+      "ret": 0.117048,
+      "pf": 1.063637
+    },
+    "score": 2.474605
+  },
+  "direction_table": [
+    {
+      "direction": "short",
+      "avg_score": -0.30407775,
+      "avg_oos_ret": 0.20307097222222223,
+      "avg_oos_pf": 1.1146415277777777,
+      "best_oos_ret": 0.44795,
+      "best_score": 2.474605
+    },
+    {
+      "direction": "both",
+      "avg_score": -8.806547861111111,
+      "avg_oos_ret": -0.4471475833333333,
+      "avg_oos_pf": 0.8600389444444444,
+      "best_oos_ret": -0.163154,
+      "best_score": -4.717375
+    },
+    {
+      "direction": "long",
+      "avg_score": -13.811929249999999,
+      "avg_oos_ret": -0.6173396111111111,
+      "avg_oos_pf": 0.7165961388888888,
+      "best_oos_ret": -0.298288,
+      "best_score": -8.468027
+    }
+  ],
+  "files": {
+    "sweep": "strategy_lab/directional_momentum_family_sweep.csv"
+  }
+}

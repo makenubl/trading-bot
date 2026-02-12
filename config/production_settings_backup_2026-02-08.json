@@ -1,0 +1,21 @@
+{
+  "backup_name": "production_settings_before_v3_3_0_tuning",
+  "backup_date": "2026-02-08",
+  "purpose": "Restore pre-tuning production values if needed",
+  "previous_production_values": {
+    "DEFAULT_TAKE_PROFIT_PCT": 2.0,
+    "MIN_SIGNAL_STRENGTH": 0.70,
+    "MIN_SIGNAL_STRENGTH_VOLATILE": 0.70,
+    "MIN_ADX_THRESHOLD": 25,
+    "REGIME_DETECTION_ENABLED": true,
+    "SHORTS_ONLY_MODE": true
+  },
+  "current_tuned_values": {
+    "DEFAULT_TAKE_PROFIT_PCT": 1.5,
+    "MIN_SIGNAL_STRENGTH": 0.60,
+    "MIN_SIGNAL_STRENGTH_VOLATILE": 0.60,
+    "MIN_ADX_THRESHOLD": 30,
+    "REGIME_DETECTION_ENABLED": false,
+    "SHORTS_ONLY_MODE": false
+  }
+}

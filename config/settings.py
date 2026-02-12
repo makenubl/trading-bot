@@ -25,7 +25,7 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 # =============================================================================
 # Capital and leverage
 STARTING_CAPITAL = float(os.getenv("STARTING_CAPITAL", 200))
-LEVERAGE = int(os.getenv("LEVERAGE", 3))  # 3x leverage for safer trading
+LEVERAGE = int(os.getenv("LEVERAGE", 15))  # 15x leverage — v4+ with tight ATR-based SL
 
 # Timeframes for analysis
 PRIMARY_TIMEFRAME = "15m"  # Main trading timeframe
@@ -35,23 +35,24 @@ HIGHER_TIMEFRAME = "4h"    # Major trend direction
 # =============================================================================
 # RISK MANAGEMENT - SAFE MODE
 # =============================================================================
-# Per-trade risk (% of capital) - Very conservative
-RISK_PER_TRADE = 0.5  # Only 0.5% risk per trade for capital protection
+# Per-trade risk (% of capital) — v4.0.0: 2% for small accounts ($50)
+# 0.5% = $0.25 risk which can't cover fees. 2% = $1 risk, meaningful trades.
+RISK_PER_TRADE = 2.0  # 2% risk per trade — suitable for $50 capital
 
 # Maximum positions
-MAX_OPEN_POSITIONS = 1  # v3.2.0 ULTRA SNIPER: 1 position only — focus capital, OOS PF 2.13 (was 5)
+MAX_OPEN_POSITIONS = 8  # v4+: allow all 8 quality universe coins to trade simultaneously
 MAX_POSITION_SIZE_PCT = 15  # Max 15% of capital per position
 
 # Daily limits - Strict protection
-DAILY_LOSS_LIMIT_PCT = 5.0  # Stop trading if down 2% in a day (protect capital)
-DAILY_PROFIT_TARGET_PCT = 5.0  # Higher target for growth mode  # Conservative 3% daily target
+DAILY_LOSS_LIMIT_PCT = 10.0  # 15x leverage: wider daily limit to avoid premature shutdown
+DAILY_PROFIT_TARGET_PCT = 15.0  # 15x leverage: higher ceiling for big days
 
 # Stop loss and take profit - WINNER from strategy comparison (MF Aggressive)
 DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% stop loss (4% with 5x leverage) — v2.5.0 OPTIMAL: tight SL, cut losers fast
 DEFAULT_TAKE_PROFIT_PCT = 1.5  # v3.3.0 tune: 1.5% TP improved recent 60-90d OOS hit-rate and PF
-TRAILING_STOP_ENABLED = False
-TRAILING_STOP_ACTIVATION_PCT = 1.5  # Activate trailing after 0.4% profit
-TRAILING_STOP_CALLBACK_PCT = 0.8  # Tight trail by 0.2%
+TRAILING_STOP_ENABLED = False  # v4+: DISABLED — backtest showed trailing hurts v4 (turns +3.2% into -4.7%)
+TRAILING_STOP_ACTIVATION_PCT = 0.8  # (unused when disabled)
+TRAILING_STOP_CALLBACK_PCT = 0.4  # (unused when disabled)
 
 # Adaptive SL - Automatically widens during high volatility
 ADAPTIVE_SL_ENABLED = False  # REPLACED by DYNAMIC_SL in v3.0.0
@@ -83,17 +84,17 @@ BREAKEVEN_BUFFER_PCT = 0.1  # Small buffer above entry for breakeven (unused whe
 #   - "multifactor_v3"  (current production default)
 #   - "momentum_short_v5" (best-tested 69d profile)
 #   - "volatility_atr"  (alternative strategy family)
-ACTIVE_STRATEGY = os.getenv("ACTIVE_STRATEGY", "momentum_short_v5").strip().lower()
+ACTIVE_STRATEGY = os.getenv("ACTIVE_STRATEGY", "v4_plus").strip().lower()
 
 # EMA settings
 EMA_FAST = 9
 EMA_MEDIUM = 21
 EMA_SLOW = 50
 
-# RSI settings - AGGRESSIVE thresholds (45/55) from strategy comparison winner
+# RSI settings — v4.0.0: 35/65 for meaningful overbought/oversold (45/55 triggered on everything)
 RSI_PERIOD = 14
-RSI_OVERBOUGHT = 55
-RSI_OVERSOLD = 45
+RSI_OVERBOUGHT = 65
+RSI_OVERSOLD = 35
 
 # Bollinger Bands
 BB_PERIOD = 20
@@ -126,10 +127,10 @@ FUNDING_SKIP_SHORTS_THRESHOLD = -0.0001  # Raw rate: -0.01% = -0.0001
 # =============================================================================
 # SIGNAL THRESHOLDS - v3.0.0 OPTIMIZED (1-year backtest: $+617, PF 2.43, 0 neg months)
 # =============================================================================
-MIN_SIGNAL_STRENGTH = 0.60  # v3.3.0 tune: allow more valid setups while still filtering noise
-MIN_SIGNAL_STRENGTH_VOLATILE = 0.60  # v3.3.0 tune: keep same threshold across symbols for consistency
+MIN_SIGNAL_STRENGTH = 0.67  # v4.0.0: 0.67 is the profitability edge (backtest confirmed PF > 1.05)
+MIN_SIGNAL_STRENGTH_VOLATILE = 0.60  # Volatile coins: slightly lower threshold (more signals needed)
 MIN_VOLUME_RATIO = 0.5  # Relaxed volume filter for more entries
-MIN_ADX_THRESHOLD = 30  # v3.3.0 tune: stricter trend quality filter reduced recent SL-heavy trades
+MIN_ADX_THRESHOLD = 22  # v4.0.0: 22 balances noise filtering vs missing valid setups (30 was too strict)
 
 # Bear Market Protection (backtest showed -51.5% loss in bear markets)
 BEAR_MARKET_PROTECTION = True
@@ -139,6 +140,9 @@ BEAR_MARKET_RISK_REDUCTION = 0.5  # Reduce position size by 50% in bear market
 # Momentum chasing settings - More conservative
 MOMENTUM_THRESHOLD = 4.0  # % move in last hour to trigger momentum signal
 MOMENTUM_VOLUME_MULTIPLIER = 2.5  # Volume must be 2.5x average for momentum
+
+# v4.0.0: Confluence requirement — minimum independent indicator confirmations
+MIN_CONFIRMATIONS = 3  # Need 3+ agreeing indicators to take a trade
 
 # Volatility-ATR strategy tuning (used when ACTIVE_STRATEGY="volatility_atr")
 VOL_ATR_MIN_STRENGTH = float(os.getenv("VOL_ATR_MIN_STRENGTH", 0.50))
@@ -153,6 +157,11 @@ V5_VOLUME_Z_THRESHOLD = float(os.getenv("V5_VOLUME_Z_THRESHOLD", 1.0))
 V5_SL_ATR_MULT = float(os.getenv("V5_SL_ATR_MULT", 1.2))
 V5_TP_ATR_MULT = float(os.getenv("V5_TP_ATR_MULT", 2.4))
 V5_UNIVERSE = [s.strip().upper() for s in os.getenv("V5_UNIVERSE", "XRPUSDT,LINKUSDT,AVAXUSDT,FILUSDT").split(",") if s.strip()]
+
+# v4+ momentum short-only profile
+# Quality 8: profitable OOS AND IS after fees+slippage+funding at 15x
+# OOS: 502 trades, +2254% net, all coins PF>=1.15
+V4_PLUS_UNIVERSE = [s.strip().upper() for s in os.getenv("V4_PLUS_UNIVERSE", "ONDOUSDT,XRPUSDT,IMXUSDT,FILUSDT,DOGEUSDT,LDOUSDT,SOLUSDT,MANAUSDT").split(",") if s.strip()]
 
 # =============================================================================
 # CONTINUOUS LEARNING SETTINGS
@@ -192,7 +201,7 @@ SHORTS_ONLY_MODE = False  # v3.3.0 tune: allow both LONG and SHORT when regime d
 
 # Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
 TRADING_HOURS_ENABLED = True
-BAD_TRADING_HOURS = [0, 3, 4, 8, 9, 10, 14, 18, 20, 21]  # v3.1.1: added 8,9,10,14,18 UTC (consistently negative in 6-month IS backtest)
+BAD_TRADING_HOURS = [0, 3, 4, 8, 9, 10, 11, 12, 13, 14, 18, 20, 21]  # v4+: added 11,12,13 (OOS PF 1.34→1.67)
 
 # Day of Week Filter (UTC) — v3.1.0: DISABLED (backtest showed no edge from blocking 4/7 days)
 # Was blocking Mon/Wed/Fri/Sun = missing 57% of trading opportunities for zero benefit
@@ -200,7 +209,7 @@ TRADING_DAYS_ENABLED = False
 BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no bad days)
 
 # Cooldown between trades on same pair
-TRADE_COOLDOWN_MINUTES = 60  # v2.5.0 OPTIMAL: 1 hour cooldown (was 2h, +$3.18 improvement)
+TRADE_COOLDOWN_MINUTES = 30  # v4.0.0: 30 min cooldown (was 60, allows more re-entries on good setups)
 
 # Max trades per day (set to 0 to disable global cap)
 MAX_DAILY_TRADES = int(os.getenv("MAX_DAILY_TRADES", 0))

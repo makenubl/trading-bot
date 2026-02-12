@@ -1,0 +1,50 @@
+{
+  "profile": "momentum_short_avoid_bad_liquid4_robust_v3",
+  "universe_used": [
+    "XRPUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "FILUSDT"
+  ],
+  "config": {
+    "kind": "momentum",
+    "hours": "avoid_bad",
+    "max_day": 1,
+    "ret": 0.012,
+    "vol": 0.8,
+    "sl": 1.2,
+    "tp": 2.0
+  },
+  "is_base": {
+    "trades": 297,
+    "ret": 0.800503,
+    "pf": 1.217267,
+    "wr": 40.235151,
+    "dd": 0.944331
+  },
+  "oos_base": {
+    "trades": 171,
+    "ret": 0.67134,
+    "pf": 1.341647,
+    "wr": 46.8181,
+    "dd": 0.496414
+  },
+  "oos_stress": {
+    "trades": 171,
+    "ret": 0.30385,
+    "pf": 1.148006,
+    "wr": 45.731143,
+    "dd": 0.582539
+  },
+  "oos_makerish": {
+    "trades": 171,
+    "ret": 0.984964,
+    "pf": 1.540068,
+    "wr": 47.905056,
+    "dd": 0.449363
+  },
+  "oos_positive_symbols": 4,
+  "oos_negative_symbols": 0,
+  "oos_positive_months": 5,
+  "oos_negative_months": 2
+}

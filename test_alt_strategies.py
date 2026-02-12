@@ -688,7 +688,18 @@ def compute_results(strategy_name, all_trades, equity_curve, max_drawdown,
     if not all_trades:
         print("  ❌ No trades executed!")
         print(f"  Filter stats: {stats}")
-        return {'pnl': 0, 'trades': 0, 'win_rate': 0, 'pf': 0, 'dd': 0}
+        return {
+            'strategy': strategy_name,
+            'pnl': 0,
+            'trades': 0,
+            'win_rate': 0,
+            'pf': 0,
+            'dd': 0,
+            'neg_months': 0,
+            'avg_win': 0,
+            'avg_loss': 0,
+            'monthly': {},
+        }
     
     total = len(all_trades)
     winners = [t for t in all_trades if t['pnl'] > 0]
@@ -757,16 +768,27 @@ def compute_results(strategy_name, all_trades, equity_curve, max_drawdown,
 # ============================================================================
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python test_alt_strategies.py [1|2|3|4|all]")
+        print("Usage: python test_alt_strategies.py [1|2|3|4|all] [days=365] [SYMBOL1,SYMBOL2,...]")
         print("  1 = Mean Reversion")
         print("  2 = Breakout (BB Squeeze)")
         print("  3 = Funding Rate Arbitrage")
         print("  4 = Volatility-ATR Adaptive")
         print("  all = Test all strategies")
+        print("  Optional symbols override, e.g. BTCUSDT,ETHUSDT")
         sys.exit(1)
     
     choice = sys.argv[1].lower()
     days = int(sys.argv[2]) if len(sys.argv) > 2 else 365
+    custom_symbols = None
+    if len(sys.argv) > 3:
+        custom_symbols = [s.strip().upper() for s in sys.argv[3].split(',') if s.strip()]
+    
+    test_symbols = custom_symbols if custom_symbols else TEST_COINS
+    print(f"   Symbols requested: {', '.join(test_symbols)}")
+    if custom_symbols:
+        # For ad-hoc symbol testing, don't auto-block requested symbols.
+        global BLACKLISTED_PAIRS
+        BLACKLISTED_PAIRS = [s for s in BLACKLISTED_PAIRS if s not in custom_symbols]
     
     # ---- Load data ----
     print(f"\n📁 Loading cached data...")
@@ -778,15 +800,29 @@ def main():
     
     # Load BTC daily for regime
     btc_daily = load_cached('BTCUSDT', '1d')
-    if btc_daily is None or len(btc_daily) < 200:
-        print("❌ Need BTC daily data for regime detection")
+    if btc_daily is None or len(btc_daily) < 30:
+        btc_htf = load_cached('BTCUSDT', '1h')
+        if btc_htf is None:
+            btc_htf = load_cached('BTCUSDT', '15m')
+        if btc_htf is not None and len(btc_htf) >= 200:
+            btc_daily = btc_htf.resample('1D').agg({
+                'open': 'first',
+                'high': 'max',
+                'low': 'min',
+                'close': 'last',
+                'volume': 'sum',
+            }).dropna()
+            print(f"   BTC daily fallback from intraday bars: {len(btc_daily)} days")
+    
+    if btc_daily is None or len(btc_daily) < 30:
+        print("❌ Need BTC data for regime detection (daily or intraday fallback)")
         sys.exit(1)
     regimes = classify_btc_regime(btc_daily)
     print(f"   BTC regime data: {len(regimes)} days")
     
     # Load coin data
     coin_data = {}
-    for symbol in TEST_COINS:
+    for symbol in test_symbols:
         df_15m = load_cached(symbol, '15m')
         df_1h = load_cached(symbol, '1h')
         if df_15m is not None and len(df_15m) > 100:
@@ -795,6 +831,9 @@ def main():
                 df_1h = add_all_indicators(df_1h)
             coin_data[symbol] = {'15m': df_15m, '1h': df_1h}
     print(f"   Loaded {len(coin_data)} coins")
+    if not coin_data:
+        print("❌ No coin data loaded for requested symbols/timeframes")
+        sys.exit(1)
     
     # Load funding data
     funding_data = {}
@@ -867,9 +906,10 @@ def main():
         print(f"\n  {'Strategy':<25} {'PnL':>10} {'Trades':>8} {'WR%':>8} {'PF':>8} {'DD%':>8} {'Neg Mo':>8}")
         print(f"  {'-'*25} {'-'*10} {'-'*8} {'-'*8} {'-'*8} {'-'*8} {'-'*8}")
         
-        # v2.9.0 baseline for reference
-        print(f"  {'v2.9.0 BASELINE':<25} {'$+360.70':>10} {'705':>8} {'16.9':>8} {'2.17':>8} {'29.6':>8} {'0':>8}")
-        print(f"  {'-'*25} {'-'*10} {'-'*8} {'-'*8} {'-'*8} {'-'*8} {'-'*8}")
+        # v2.9.0 baseline shown only for original full-universe yearly run.
+        if custom_symbols is None and days >= 300:
+            print(f"  {'v2.9.0 BASELINE':<25} {'$+360.70':>10} {'705':>8} {'16.9':>8} {'2.17':>8} {'29.6':>8} {'0':>8}")
+            print(f"  {'-'*25} {'-'*10} {'-'*8} {'-'*8} {'-'*8} {'-'*8} {'-'*8}")
         
         for r in results:
             pnl_str = f"${r['pnl']:+.2f}"

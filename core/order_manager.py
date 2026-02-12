@@ -294,6 +294,15 @@ class OrderManager:
             
             # Register position with risk manager
             margin_used = (quantity * fill_price) / leverage
+            
+            # v4.0.0: Extract multi-level exit targets from signal
+            take_profit_2 = getattr(signal, 'take_profit_2', 0.0)
+            trailing_activation = getattr(signal, 'trailing_activation', 0.0)
+            if take_profit_2:
+                take_profit_2 = self.exchange.round_price(symbol, take_profit_2)
+            if trailing_activation:
+                trailing_activation = self.exchange.round_price(symbol, trailing_activation)
+            
             self.risk_manager.register_position(
                 symbol=symbol,
                 side='LONG' if signal.signal_type == SignalType.LONG else 'SHORT',
@@ -301,7 +310,9 @@ class OrderManager:
                 entry_price=fill_price,
                 stop_loss=stop_loss,
                 take_profit=take_profit,
-                margin_used=margin_used
+                margin_used=margin_used,
+                take_profit_2=take_profit_2,
+                trailing_activation=trailing_activation,
             )
             
             result = {
@@ -311,6 +322,8 @@ class OrderManager:
                 'entry_price': fill_price,
                 'stop_loss': stop_loss,
                 'take_profit': take_profit,
+                'take_profit_2': take_profit_2,
+                'trailing_activation': trailing_activation,
                 'leverage': leverage,
                 'margin_used': margin_used,
                 'entry_order_id': entry_order.get('orderId'),
@@ -319,9 +332,10 @@ class OrderManager:
                 'executed_at': datetime.now().isoformat(),
             }
             
+            tp2_info = f" | TP1(partial): {take_profit_2}" if take_profit_2 else ""
             logger.info(
                 f"Position opened: {signal.signal_type.name} {quantity} {symbol} @ {fill_price} | "
-                f"SL: {stop_loss} | TP: {take_profit}"
+                f"SL: {stop_loss} | TP: {take_profit}{tp2_info}"
             )
             
             return result
@@ -436,7 +450,8 @@ class OrderManager:
             return False
     
     def check_and_update_trailing_stops(self):
-        """Check all positions and update trailing stops if needed"""
+        """Check all positions and update trailing stops if needed.
+        v4.0.0: Uses per-signal trailing_activation if available."""
         for symbol, position in self.risk_manager.open_positions.items():
             try:
                 current_price = self.exchange.get_current_price(symbol)
@@ -446,21 +461,36 @@ class OrderManager:
                 
                 # Check if trailing stop should be updated
                 if settings.TRAILING_STOP_ENABLED:
+                    # v4.0.0: Use per-signal trailing activation price if set
+                    trailing_activation_price = position.get('trailing_activation', 0.0)
+                    
                     if side == 'LONG':
-                        profit_pct = ((current_price - entry_price) / entry_price) * 100
-                        if profit_pct >= settings.TRAILING_STOP_ACTIVATION_PCT:
-                            # Trail stop up
+                        if trailing_activation_price and trailing_activation_price > 0:
+                            # Activate trailing when price reaches the signal's target
+                            should_trail = current_price >= trailing_activation_price
+                        else:
+                            # Fallback to percentage-based activation
+                            profit_pct = ((current_price - entry_price) / entry_price) * 100
+                            should_trail = profit_pct >= settings.TRAILING_STOP_ACTIVATION_PCT
+                        
+                        if should_trail:
                             new_stop = current_price * (1 - settings.TRAILING_STOP_CALLBACK_PCT / 100)
                             if new_stop > current_stop:
                                 self.update_stop_loss(symbol, new_stop)
+                                logger.info(f"{symbol} LONG trailing: price={current_price}, new SL={new_stop:.6f}")
                     
                     else:  # SHORT
-                        profit_pct = ((entry_price - current_price) / entry_price) * 100
-                        if profit_pct >= settings.TRAILING_STOP_ACTIVATION_PCT:
-                            # Trail stop down
+                        if trailing_activation_price and trailing_activation_price > 0:
+                            should_trail = current_price <= trailing_activation_price
+                        else:
+                            profit_pct = ((entry_price - current_price) / entry_price) * 100
+                            should_trail = profit_pct >= settings.TRAILING_STOP_ACTIVATION_PCT
+                        
+                        if should_trail:
                             new_stop = current_price * (1 + settings.TRAILING_STOP_CALLBACK_PCT / 100)
                             if new_stop < current_stop:
                                 self.update_stop_loss(symbol, new_stop)
+                                logger.info(f"{symbol} SHORT trailing: price={current_price}, new SL={new_stop:.6f}")
                                 
             except Exception as e:
                 logger.error(f"Error checking trailing stop for {symbol}: {e}")
@@ -496,6 +526,113 @@ class OrderManager:
                         
             except Exception as e:
                 logger.error(f"Error checking breakeven for {symbol}: {e}")
+
+    def check_partial_take_profit(self):
+        """
+        v4.0.0: Close 50% of position at TP1 (take_profit_2), let rest ride to TP2.
+        This locks in profit while allowing the remaining position to capture larger moves.
+        """
+        for symbol, position in list(self.risk_manager.open_positions.items()):
+            try:
+                tp1_price = position.get('take_profit_2', 0.0)
+                if not tp1_price or tp1_price <= 0:
+                    continue  # No TP1 set for this position
+                
+                if position.get('tp1_hit', False):
+                    continue  # Already took partial profit
+                
+                current_price = self.exchange.get_current_price(symbol)
+                entry_price = position['entry_price']
+                side = position['side']
+                quantity = position['quantity']
+                
+                # Check if TP1 is hit
+                tp1_hit = False
+                if side == 'LONG' and current_price >= tp1_price:
+                    tp1_hit = True
+                elif side == 'SHORT' and current_price <= tp1_price:
+                    tp1_hit = True
+                
+                if not tp1_hit:
+                    continue
+                
+                # Close 50% of position at TP1
+                close_qty = quantity / 2.0
+                
+                # Round to exchange precision
+                symbol_precision = self.exchange.get_symbol_precision(symbol)
+                qty_precision = symbol_precision['qty_precision']
+                close_qty = round(close_qty, qty_precision)
+                
+                # Ensure close_qty is valid (above min qty)
+                min_qty_step = 10 ** (-qty_precision) if qty_precision > 0 else 1
+                if close_qty < min_qty_step:
+                    logger.info(f"{symbol}: TP1 hit but qty too small to split ({close_qty})")
+                    continue
+                
+                close_side = "SELL" if side == 'LONG' else "BUY"
+                
+                logger.info(f"{symbol}: TP1 HIT @ {current_price:.6f}! Closing 50% ({close_qty})")
+                
+                try:
+                    close_order = self.exchange.place_market_order(
+                        symbol=symbol,
+                        side=close_side,
+                        quantity=close_qty,
+                        reduce_only=True
+                    )
+                    
+                    if close_order:
+                        # Update position quantity
+                        remaining_qty = round(quantity - close_qty, qty_precision)
+                        position['quantity'] = remaining_qty
+                        position['tp1_hit'] = True
+                        
+                        # Calculate partial PnL
+                        if side == 'LONG':
+                            partial_pnl = (current_price - entry_price) * close_qty
+                        else:
+                            partial_pnl = (entry_price - current_price) * close_qty
+                        
+                        logger.info(
+                            f"{symbol}: Partial TP1 closed {close_qty} @ {current_price:.6f} "
+                            f"(PnL: ${partial_pnl:.4f}). Remaining: {remaining_qty}"
+                        )
+                        
+                        # Update SL/TP orders for remaining quantity
+                        self.exchange.cancel_all_orders(symbol)
+                        
+                        stop_loss = self.exchange.round_price(symbol, position['stop_loss'])
+                        take_profit = self.exchange.round_price(symbol, position['take_profit'])
+                        sl_side = "SELL" if side == 'LONG' else "BUY"
+                        
+                        try:
+                            self.exchange.place_stop_loss(symbol, sl_side, remaining_qty, stop_loss)
+                        except Exception as e:
+                            logger.error(f"{symbol}: Failed to re-place SL after partial TP: {e}")
+                        
+                        try:
+                            self.exchange.place_take_profit(symbol, sl_side, remaining_qty, take_profit)
+                        except Exception as e:
+                            logger.error(f"{symbol}: Failed to re-place TP after partial TP: {e}")
+                        
+                        # Move stop to breakeven for remaining position
+                        if side == 'LONG':
+                            be_stop = entry_price * 1.001  # Tiny buffer above entry
+                        else:
+                            be_stop = entry_price * 0.999
+                        be_stop = self.exchange.round_price(symbol, be_stop)
+                        
+                        if (side == 'LONG' and be_stop > position['stop_loss']) or \
+                           (side == 'SHORT' and be_stop < position['stop_loss']):
+                            self.update_stop_loss(symbol, be_stop)
+                            logger.info(f"{symbol}: Moved SL to breakeven @ {be_stop} after partial TP")
+                        
+                except Exception as e:
+                    logger.error(f"{symbol}: Failed to execute partial TP: {e}")
+                    
+            except Exception as e:
+                logger.error(f"Error checking partial TP for {symbol}: {e}")
 
     @staticmethod
     def _timeframe_to_minutes(timeframe: str) -> int:

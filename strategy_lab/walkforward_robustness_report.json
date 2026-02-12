@@ -1,0 +1,45 @@
+{
+  "symbols": [
+    "AVAXUSDT",
+    "FILUSDT",
+    "LINKUSDT",
+    "SOLUSDT",
+    "UNIUSDT",
+    "XRPUSDT"
+  ],
+  "fold_count": 5,
+  "candidate_count": 24,
+  "walkforward": {
+    "compound_ret_base": 1.368492,
+    "compound_ret_stress": 0.636366,
+    "positive_folds_base": 4,
+    "positive_folds_stress": 3,
+    "avg_fold_ret_base": 0.272502,
+    "avg_fold_ret_stress": 0.127173,
+    "median_fold_ret_base": 0.262301,
+    "median_fold_ret_stress": 0.049686
+  },
+  "static_v3": {
+    "compound_ret_base": 1.707311,
+    "compound_ret_stress": 1.137517,
+    "positive_folds_base": 4,
+    "positive_folds_stress": 4,
+    "avg_fold_ret_base": 0.339594,
+    "avg_fold_ret_stress": 0.226854
+  },
+  "oracle_upper_bound": {
+    "compound_ret_base": 2.164432,
+    "compound_ret_stress": 1.453443,
+    "avg_fold_ret_base": 0.429497,
+    "avg_fold_ret_stress": 0.289302
+  },
+  "gaps": {
+    "walkforward_vs_static_base": -0.338819,
+    "walkforward_vs_static_stress": -0.501151,
+    "oracle_minus_walkforward_base": 0.79594,
+    "oracle_minus_walkforward_stress": 0.817077
+  },
+  "files": {
+    "fold_results": "strategy_lab/walkforward_fold_results.csv"
+  }
+}

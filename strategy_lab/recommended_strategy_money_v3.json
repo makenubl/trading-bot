@@ -1,0 +1,46 @@
+{
+  "name": "momentum_short_avoid_bad_liquid4_robust_v3",
+  "objective": "maximize net profitability after fees/slippage with stronger robustness",
+  "timeframe": "15m",
+  "direction": "short_only",
+  "signals": {
+    "kind": "momentum",
+    "ret_12_threshold": 0.012,
+    "volume_z_threshold": 0.8,
+    "trend_filter": "close_below_ema50"
+  },
+  "risk": {
+    "sl_atr_multiplier": 1.2,
+    "tp_atr_multiplier": 2.0,
+    "max_hold_bars": 96,
+    "max_trades_per_symbol_per_day": 1,
+    "position_fraction": 0.10
+  },
+  "execution": {
+    "hour_filter": "avoid_bad",
+    "bad_hours_utc": [0, 3, 4, 8, 9, 10, 14, 18, 20, 21],
+    "assumed_fee_per_side": 0.0004,
+    "assumed_slippage_per_side": 0.0003
+  },
+  "universe": [
+    "XRPUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "FILUSDT"
+  ],
+  "validation_snapshot": {
+    "oos_period": "2025-12-01 to 2026-02-08 UTC",
+    "trades": 171,
+    "ret_pct": 0.6713,
+    "profit_factor": 1.3416,
+    "win_rate_pct": 46.8181,
+    "max_drawdown_pct": 0.4964,
+    "stress_ret_pct": 0.3039,
+    "stress_profit_factor": 1.1480
+  },
+  "notes": [
+    "Improved vs v2 by removing weaker symbols and requiring stronger volume expansion.",
+    "Lower trade count than v2, but materially higher edge and better stress resilience.",
+    "Candidate for controlled paper/shadow run with strict fail-fast gates."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "created_at": "2026-02-12T11:35:44.061401+00:00",
+    "updated_at": "2026-02-12T11:35:45.633654+00:00",
+    "initial_capital": 50.0,
+    "equity": 50.0,
+    "loops": 1
+  },
+  "positions": {},
+  "day_count_by_symbol": {
+    "XRPUSDT": {},
+    "LINKUSDT": {},
+    "AVAXUSDT": {},
+    "FILUSDT": {}
+  },
+  "last_signal_bar_utc_by_symbol": {
+    "XRPUSDT": "2026-02-12T11:15:00+00:00",
+    "LINKUSDT": "2026-02-12T11:15:00+00:00",
+    "AVAXUSDT": "2026-02-12T11:15:00+00:00",
+    "FILUSDT": "2026-02-12T11:15:00+00:00"
+  },
+  "trade_seq": 0
+}

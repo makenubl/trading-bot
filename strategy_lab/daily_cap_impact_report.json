@@ -1,0 +1,102 @@
+{
+  "window": "2025-12-01 to 2026-02-08 UTC",
+  "note": "Backtest-model ROI impact of daily-cap policy; not realized live ROI.",
+  "v5": {
+    "config": "ret=0.014 vol=1.0 sl=1.2 tp=2.4",
+    "alloc_1.0": {
+      "per_symbol_1": {
+        "base_ret_pct": 26.337883,
+        "stress_ret_pct": 15.392452,
+        "trades": 150,
+        "stress_pf": 1.1794,
+        "stress_dd_pct": 11.92378
+      },
+      "global_2": {
+        "base_ret_pct": 11.396856,
+        "stress_ret_pct": 5.751856,
+        "trades": 87,
+        "stress_pf": 1.125213,
+        "stress_dd_pct": 7.705375
+      },
+      "global_1": {
+        "base_ret_pct": 9.67989,
+        "stress_ret_pct": 6.555437,
+        "trades": 49,
+        "stress_pf": 1.258007,
+        "stress_dd_pct": 5.217217
+      }
+    },
+    "alloc_2.0": {
+      "per_symbol_1": {
+        "base_ret_pct": 55.517068,
+        "stress_ret_pct": 29.754725,
+        "trades": 150,
+        "stress_pf": 1.169128,
+        "stress_dd_pct": 22.54071
+      },
+      "global_2": {
+        "base_ret_pct": 22.465037,
+        "stress_ret_pct": 10.37338,
+        "trades": 87,
+        "stress_pf": 1.113808,
+        "stress_dd_pct": 15.241483
+      },
+      "global_1": {
+        "base_ret_pct": 19.305506,
+        "stress_ret_pct": 12.61138,
+        "trades": 49,
+        "stress_pf": 1.249571,
+        "stress_dd_pct": 10.417818
+      }
+    }
+  },
+  "v4": {
+    "config": "ret=0.012 vol=0.8 sl=1.2 tp=2.0",
+    "alloc_1.0": {
+      "per_symbol_1": {
+        "base_ret_pct": 29.327884,
+        "stress_ret_pct": 11.758543,
+        "trades": 171,
+        "stress_pf": 1.129963,
+        "stress_dd_pct": 10.6711
+      },
+      "global_2": {
+        "base_ret_pct": 2.46969,
+        "stress_ret_pct": -5.338865,
+        "trades": 103,
+        "stress_pf": 0.896193,
+        "stress_dd_pct": 12.203364
+      },
+      "global_1": {
+        "base_ret_pct": 2.877583,
+        "stress_ret_pct": -2.302103,
+        "trades": 57,
+        "stress_pf": 0.917221,
+        "stress_dd_pct": 8.747584
+      }
+    },
+    "alloc_2.0": {
+      "per_symbol_1": {
+        "base_ret_pct": 63.521513,
+        "stress_ret_pct": 22.143066,
+        "trades": 171,
+        "stress_pf": 1.115902,
+        "stress_dd_pct": 20.424904
+      },
+      "global_2": {
+        "base_ret_pct": 3.79145,
+        "stress_ret_pct": -11.427034,
+        "trades": 103,
+        "stress_pf": 0.884369,
+        "stress_dd_pct": 23.203032
+      },
+      "global_1": {
+        "base_ret_pct": 5.153633,
+        "stress_ret_pct": -5.167728,
+        "trades": 57,
+        "stress_pf": 0.904183,
+        "stress_dd_pct": 16.841776
+      }
+    }
+  }
+}

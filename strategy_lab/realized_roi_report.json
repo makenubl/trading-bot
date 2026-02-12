@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "source_file": "/Users/ubl/trading-bot/trade_history.json",
+  "filters": {
+    "from": null,
+    "to": null
+  },
+  "counts": {
+    "records_total_raw": 3,
+    "records_normalized": 3,
+    "closed_records_in_scope": 3,
+    "closed_records_with_valid_pnl": 3,
+    "closed_records_missing_pnl": 0
+  },
+  "realized": {
+    "pnl_usd": 11.646304,
+    "period_start_exit_time_utc": "2026-02-06T17:28:41.158083+00:00",
+    "period_end_exit_time_utc": "2026-02-06T17:28:41.567186+00:00"
+  },
+  "roi": {
+    "reported": true,
+    "roi_pct": 23.292607,
+    "confidence": "certain",
+    "reason_if_not_reported": null,
+    "initial_capital_used": 50.0
+  },
+  "rule": "ROI is only reported when initial capital is provided and all closed trades have valid realized PnL."
+}

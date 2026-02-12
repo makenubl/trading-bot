@@ -1,0 +1,3 @@
+"""
+Scalper Bot Package
+"""

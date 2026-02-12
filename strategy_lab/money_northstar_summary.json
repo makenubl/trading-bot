@@ -1,0 +1,66 @@
+{
+  "core_symbols":[
+    "SOLUSDT",
+    "XRPUSDT",
+    "DOGEUSDT",
+    "LINKUSDT",
+    "AVAXUSDT"
+  ],
+  "major_symbols":[
+    "1000BONKUSDT",
+    "1000PEPEUSDT",
+    "ATOMUSDT",
+    "AVAXUSDT",
+    "DOGEUSDT",
+    "FILUSDT",
+    "LINKUSDT",
+    "SEIUSDT",
+    "SOLUSDT",
+    "TRXUSDT",
+    "UNIUSDT",
+    "WIFUSDT",
+    "XRPUSDT"
+  ],
+  "best_cfg":{
+    "adx":26,
+    "rsi_lo":40,
+    "sl":1.2,
+    "tp":2.5,
+    "hours":"avoid_bad",
+    "max_day":1
+  },
+  "best_core_oos":{
+    "trades":182,
+    "ret":-0.1442,
+    "pf":0.9341,
+    "wr":34.9232,
+    "dd":0.6761
+  },
+  "best_major_oos_base":{
+    "trades":463,
+    "ret":-0.4196,
+    "pf":0.8112,
+    "wr":30.807,
+    "dd":0.9189
+  },
+  "best_major_oos_stress":{
+    "trades":463,
+    "ret":-0.7051,
+    "pf":0.6917,
+    "wr":29.5323,
+    "dd":1.1245
+  },
+  "best_major_oos_maker":{
+    "trades":463,
+    "ret":-0.2054,
+    "pf":0.9303,
+    "wr":31.754,
+    "dd":0.8041
+  },
+  "date_range":{
+    "start":"2025-08-01 00:30:00+00:00",
+    "end":"2026-02-08 00:00:00+00:00",
+    "oos_start":"2025-12-01 00:00:00+00:00",
+    "oos_end":"2026-02-08 00:00:00+00:00"
+  }
+}

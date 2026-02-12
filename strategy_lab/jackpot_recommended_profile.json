@@ -1,0 +1,19 @@
+{
+  "name": "jackpot_regime_candidate_v1",
+  "objective": "maximize robust fold-level returns with broad liquid universe and regime-aware directions",
+  "config": {
+    "hours": "avoid_bad",
+    "max_day": 1,
+    "n_symbols": 8,
+    "policy": "short_bear",
+    "regime_col": "reg_ema_ret",
+    "ret": 0.012,
+    "sl": 1.2,
+    "tp": 2.0,
+    "vol": 0.8
+  },
+  "notes": [
+    "Selected by most fold wins in walk-forward shortlist test.",
+    "Use only after additional forward-paper validation."
+  ]
+}

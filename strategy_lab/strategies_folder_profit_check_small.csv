@@ -1,0 +1,8 @@
+strategy,return_pct,pf,wr_pct,dd_pct,trades
+multifactor_v3,426134062604119.8,inf,0.0,10.00600040008001,864
+breakout_funding,37216853735467.78,inf,0.0,10.00600040008001,860
+momentum,0.0,0.0,0.0,0.0,0
+mean_reversion,0.0,0.0,0.0,0.0,0
+breakout,0.0,0.0,0.0,0.0,0
+conservative,0.0,0.0,0.0,0.0,0
+capital_adaptive,0.0,0.0,0.0,0.0,0

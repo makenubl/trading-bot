@@ -1,0 +1,47 @@
+{
+  "name": "momentum_short_avoid_bad_liquid5_robust_v2",
+  "objective": "maximize net profitability after fees/slippage with robustness",
+  "timeframe": "15m",
+  "direction": "short_only",
+  "signals": {
+    "kind": "momentum",
+    "ret_12_threshold": 0.012,
+    "volume_z_threshold": 0.6,
+    "trend_filter": "close_below_ema50"
+  },
+  "risk": {
+    "sl_atr_multiplier": 1.2,
+    "tp_atr_multiplier": 2.0,
+    "max_hold_bars": 96,
+    "max_trades_per_symbol_per_day": 1,
+    "position_fraction": 0.10
+  },
+  "execution": {
+    "hour_filter": "avoid_bad",
+    "bad_hours_utc": [0, 3, 4, 8, 9, 10, 14, 18, 20, 21],
+    "assumed_fee_per_side": 0.0004,
+    "assumed_slippage_per_side": 0.0003
+  },
+  "universe": [
+    "XRPUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "UNIUSDT",
+    "FILUSDT"
+  ],
+  "validation_snapshot": {
+    "oos_period": "2025-12-01 to 2026-02-08 UTC",
+    "trades": 223,
+    "ret_pct": 0.4420,
+    "profit_factor": 1.2101,
+    "win_rate_pct": 44.4508,
+    "max_drawdown_pct": 0.5825,
+    "stress_ret_pct": 0.0908,
+    "stress_profit_factor": 1.0501
+  },
+  "notes": [
+    "This v2 profile is more cost-robust than v1 on current cache data.",
+    "January 2026 remains weak, so keep strict risk limits and monitor monthly drift.",
+    "Use as candidate for controlled paper/live shadow test, not guaranteed alpha."
+  ]
+}

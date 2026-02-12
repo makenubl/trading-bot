@@ -1,0 +1,55 @@
+{
+  "name": "momentum_short_avoid_bad_liquid4_robust_v4_sizing",
+  "objective": "increase absolute profit with controlled leverage while preserving positive stress-cost edge",
+  "timeframe": "15m",
+  "direction": "short_only",
+  "signals": {
+    "kind": "momentum",
+    "ret_12_threshold": 0.012,
+    "volume_z_threshold": 0.8,
+    "trend_filter": "close_below_ema50"
+  },
+  "risk": {
+    "sl_atr_multiplier": 1.2,
+    "tp_atr_multiplier": 2.0,
+    "max_hold_bars": 96,
+    "max_trades_per_symbol_per_day": 1,
+    "position_fraction": 2.0,
+    "risk_note": "Position fraction 2.0 implies leveraged notional (~2x of equity) per signal model in this backtester."
+  },
+  "execution": {
+    "hour_filter": "avoid_bad",
+    "bad_hours_utc": [0, 3, 4, 8, 9, 10, 14, 18, 20, 21],
+    "assumed_fee_per_side": 0.0004,
+    "assumed_slippage_per_side": 0.0003
+  },
+  "universe": [
+    "XRPUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "FILUSDT"
+  ],
+  "validation_snapshot": {
+    "is_period": "2025-08-01 to 2025-11-30 UTC",
+    "oos_period": "2025-12-01 to 2026-02-08 UTC",
+    "is_ret_pct": 17.481063,
+    "oos_ret_pct_base": 13.285187,
+    "oos_profit_factor_base": 1.30961,
+    "oos_max_drawdown_pct_base": 9.594688,
+    "oos_ret_pct_stress": 5.198858,
+    "oos_profit_factor_stress": 1.121738,
+    "oos_max_drawdown_pct_stress": 11.231228,
+    "money_on_50_base_usd": 6.642594,
+    "money_on_50_stress_usd": 2.599429
+  },
+  "source_files": {
+    "sweep_summary": "strategy_lab/jackpot_position_sizing_summary.json",
+    "all_results": "strategy_lab/jackpot_position_sizing_all.csv",
+    "robust_results": "strategy_lab/jackpot_position_sizing_robust.csv"
+  },
+  "notes": [
+    "Signal edge is unchanged; improvement is primarily from capital efficiency (position sizing).",
+    "Stress-cost return remains positive with PF > 1.12 at this sizing.",
+    "Use strict risk controls and forward validation before live deployment."
+  ]
+}

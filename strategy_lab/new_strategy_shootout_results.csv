@@ -1,0 +1,6 @@
+strategy,symbols,is_trades,is_ret_pct,is_pf,is_dd_pct,oos_trades,oos_ret_pct,oos_pf,oos_win_rate,oos_dd_pct,score
+rsi_reversion,24,28,-0.1,41.65,0.13,27,-0.03,166.7,21.5,0.08,4142.5
+donchian_breakout,24,4876,-2.09,0.83,3.71,2617,-1.27,0.81,32.6,2.42,-6.84
+momentum_volume,24,4253,-0.95,0.92,3.59,2379,-2.41,0.79,31.8,3.33,-8.49
+hybrid_regime,24,10788,-5.0,0.81,6.04,6230,-3.41,0.78,33.5,4.88,-10.41
+trend_ema,24,12690,-6.61,0.8,7.8,7065,-3.74,0.78,34.2,5.05,-10.64
