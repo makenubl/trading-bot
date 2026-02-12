@@ -213,6 +213,16 @@ class TradingBot:
             )
             logger.info("Hourly reporter started")
 
+            # Log CoinGecko market intel
+            try:
+                from fundamentals.coingecko import get_coingecko
+                cg = get_coingecko()
+                report = cg.quick_report()
+                for line in report.split('\n'):
+                    logger.info(f"[CoinGecko] {line}")
+            except Exception as e:
+                logger.warning(f"CoinGecko intel skipped: {e}")
+
             logger.info("Initialization complete!")
             set_status("ONLINE", "Bot initialized and ready", pairs_count=len(active_pairs))
             log_event("system", f"Bot started with ${capital:.2f} capital, scanning {len(active_pairs)} pairs", level="success")

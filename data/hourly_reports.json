@@ -1097,5 +1097,53 @@
   "signals": 0,
   "skips": 0,
   "regime": "BEAR"
+ },
+ {
+  "timestamp": "2026-02-12T12:00:05.000377+00:00",
+  "hour": "2026-02-12 12:00 UTC",
+  "balance": 4.88,
+  "available": 1.28,
+  "open_positions": 0,
+  "unrealised_pnl": 0.0,
+  "daily_pnl": -0.1241,
+  "daily_trades": 44,
+  "daily_wins": 6,
+  "daily_losses": 5,
+  "daily_win_rate": 13.6,
+  "hour_trades": 1,
+  "hour_pnl": 0,
+  "hour_trade_details": [
+   {
+    "symbol": "HYPEUSDT",
+    "side": "BUY",
+    "entry_price": 31.641,
+    "pnl": 0,
+    "time": "2026-02-12T16:45:00.429835"
+   }
+  ],
+  "scans": 1,
+  "signals": 0,
+  "skips": 0,
+  "regime": "BEAR"
+ },
+ {
+  "timestamp": "2026-02-12T12:29:59.306824+00:00",
+  "hour": "2026-02-12 12:00 UTC",
+  "balance": 4.66,
+  "available": 3.65,
+  "open_positions": 0,
+  "unrealised_pnl": 0.0,
+  "daily_pnl": -0.3547,
+  "daily_trades": 46,
+  "daily_wins": 6,
+  "daily_losses": 8,
+  "daily_win_rate": 13.0,
+  "hour_trades": 0,
+  "hour_pnl": 0,
+  "hour_trade_details": [],
+  "scans": 0,
+  "signals": 0,
+  "skips": 0,
+  "regime": "BEAR"
  }
 ]

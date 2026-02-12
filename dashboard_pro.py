@@ -488,6 +488,55 @@ def api_ai():
         return jsonify({'enabled': False, 'error': str(e)})
 
 
+@app.route("/api/coingecko")
+def api_coingecko():
+    """CoinGecko market intelligence data"""
+    try:
+        from fundamentals.coingecko import get_coingecko
+        cg = get_coingecko()
+
+        data = {
+            'global_market': cg.get_global_market(),
+            'trending_coins': cg.get_trending_coins(),
+            'trending_categories': cg.get_trending_categories(),
+        }
+        # Top movers (cached, won't hit rate limit)
+        movers = cg.get_top_movers(15)
+        data['top_gainers'] = movers.get('gainers', [])[:10]
+        data['top_losers'] = movers.get('losers', [])[:10]
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({'error': str(e)})
+
+
+@app.route("/api/coingecko/score/<symbol>")
+def api_coingecko_score(symbol):
+    """Score a specific coin via CoinGecko"""
+    try:
+        from fundamentals.coingecko import get_coingecko
+        cg = get_coingecko()
+        binance_sym = symbol.upper() if symbol.upper().endswith('USDT') else f"{symbol.upper()}USDT"
+        cg_id = cg.binance_to_cg_id(binance_sym)
+        if not cg_id:
+            return jsonify({'error': f'No CoinGecko ID for {symbol}'})
+        details = cg.get_coin_details(cg_id)
+        if not details:
+            return jsonify({'error': f'Could not fetch details for {cg_id}'})
+        score_data = {
+            'change_24h': details.get('change_24h', 0),
+            'change_7d': details.get('change_7d', 0),
+            'vol_to_mcap': details['total_volume'] / details['market_cap'] if details.get('market_cap', 0) > 0 else 0,
+            'market_cap_rank': details.get('market_cap_rank', 9999),
+            'twitter_followers': details.get('twitter_followers', 0),
+            'reddit_subscribers': details.get('reddit_subscribers', 0),
+            'github_commits_4w': details.get('github_commits_4w', 0),
+        }
+        details['score'] = cg.score_coin(score_data)
+        return jsonify(details)
+    except Exception as e:
+        return jsonify({'error': str(e)})
+
+
 # ─── HTML Dashboard ──────────────────────────────────────────────────────────
 
 DASHBOARD_HTML = '''<!DOCTYPE html>
@@ -697,6 +746,7 @@ tr:hover{background:rgba(59,130,246,.04)}
   <button class="tab" data-tab="analytics">📈 Analytics</button>
   <button class="tab" data-tab="regime">🌐 Regime</button>
   <button class="tab" data-tab="ai">🧠 AI Engine</button>
+  <button class="tab" data-tab="coingecko">🦎 CoinGecko</button>
   <button class="tab" data-tab="config">⚙️ Config</button>
 </div>
 
@@ -903,6 +953,54 @@ tr:hover{background:rgba(59,130,246,.04)}
           </tbody>
         </table>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: CoinGecko Market Intel -->
+<div class="tab-content" id="tab-coingecko">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🌍 Global Market</div><div class="badge badge-blue" id="cgMarketBadge">--</div></div>
+      <div class="card-body" id="cgGlobalBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔥 Trending Categories</div></div>
+      <div class="card-body" id="cgCategoriesBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><div class="card-title">⭐ Trending Coins (Most Searched 24h)</div></div>
+    <div class="card-body" id="cgTrendingBody">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🚀 Top Gainers</div></div>
+      <div class="card-body" id="cgGainersBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔻 Top Losers</div></div>
+      <div class="card-body" id="cgLosersBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><div class="card-title">🔍 Coin Research</div></div>
+    <div class="card-body">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input type="text" id="cgSearchInput" placeholder="Enter coin symbol (e.g. HYPE)" style="flex:1;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit">
+        <button onclick="cgScoreCoin()" style="padding:8px 16px;background:var(--blue);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">Research</button>
+      </div>
+      <div id="cgScoreResult"></div>
     </div>
   </div>
 </div>
@@ -1701,6 +1799,138 @@ async function updateAI() {
     console.error('AI update error:', e);
   }
 }
+
+// ── CoinGecko Tab ──
+let cgLoaded = false;
+async function updateCoinGecko() {
+  try {
+    const r = await fetch('/api/coingecko');
+    const d = await r.json();
+    if (d.error) { $('cgGlobalBody').innerHTML = '<div style="color:#ef4444;padding:12px">'+d.error+'</div>'; return; }
+
+    // Global Market
+    const g = d.global_market || {};
+    const mc = (g.total_market_cap_usd||0)/1e12;
+    const mcCh = g.market_cap_change_24h||0;
+    const sentiment = mcCh > 2 ? 'BULLISH' : mcCh < -2 ? 'BEARISH' : 'NEUTRAL';
+    const sentClr = mcCh > 2 ? 'green' : mcCh < -2 ? 'red' : 'yellow';
+    $('cgMarketBadge').className = 'badge badge-'+sentClr;
+    $('cgMarketBadge').textContent = sentiment;
+    $('cgGlobalBody').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="info-row"><span class="info-label">Market Cap</span><span class="info-value mono">$${mc.toFixed(3)}T</span></div>
+        <div class="info-row"><span class="info-label">24h Change</span><span class="info-value mono ${clr(mcCh)}">${mcCh>=0?'+':''}${mcCh.toFixed(2)}%</span></div>
+        <div class="info-row"><span class="info-label">24h Volume</span><span class="info-value mono">$${((g.total_volume_usd||0)/1e9).toFixed(1)}B</span></div>
+        <div class="info-row"><span class="info-label">BTC Dominance</span><span class="info-value mono">${(g.btc_dominance||0).toFixed(1)}%</span></div>
+        <div class="info-row"><span class="info-label">ETH Dominance</span><span class="info-value mono">${(g.eth_dominance||0).toFixed(1)}%</span></div>
+        <div class="info-row"><span class="info-label">Active Coins</span><span class="info-value mono">${(g.active_cryptocurrencies||0).toLocaleString()}</span></div>
+      </div>`;
+
+    // Categories
+    const cats = d.trending_categories || [];
+    $('cgCategoriesBody').innerHTML = cats.length ? cats.map(c => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+        <span style="font-weight:500">${c.name||''}</span>
+        <div style="text-align:right">
+          <span class="mono ${clr(c.market_cap_change_24h||0)}" style="font-weight:600">${(c.market_cap_change_24h||0)>=0?'+':''}${(c.market_cap_change_24h||0).toFixed(1)}%</span>
+          <span style="color:var(--text3);font-size:11px;margin-left:8px">${c.coins_count||0} coins</span>
+        </div>
+      </div>`).join('') : '<div style="color:#475569;text-align:center;padding:12px">No data</div>';
+
+    // Trending coins
+    const trending = d.trending_coins || [];
+    $('cgTrendingBody').innerHTML = trending.length ? `
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+      ${trending.map((c,i) => `
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <span style="font-weight:700;font-size:14px">#${i+1} ${c.symbol||''}</span>
+            <span class="mono ${clr(c.price_change_24h||0)}" style="font-size:13px;font-weight:600">${(c.price_change_24h||0)>=0?'+':''}${(c.price_change_24h||0).toFixed(1)}%</span>
+          </div>
+          <div style="font-size:11px;color:var(--text2)">${c.name||''}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Rank #${c.market_cap_rank||'?'} &bull; MCap: ${c.market_cap||'N/A'}</div>
+        </div>`).join('')}
+      </div>` : '<div style="color:#475569;text-align:center;padding:12px">No trending data</div>';
+
+    // Gainers
+    const gainers = d.top_gainers || [];
+    $('cgGainersBody').innerHTML = gainers.length ? `<table class="table"><thead><tr><th>#</th><th>Symbol</th><th>Price</th><th>24h</th><th>7d</th><th>Vol</th></tr></thead><tbody>
+      ${gainers.map((c,i) => `<tr>
+        <td>${i+1}</td>
+        <td style="font-weight:600">${c.symbol||''}</td>
+        <td class="mono">$${c.price<1?(c.price||0).toFixed(4):(c.price||0).toFixed(2)}</td>
+        <td class="mono ${clr(c.change_24h||0)}">${(c.change_24h||0)>=0?'+':''}${(c.change_24h||0).toFixed(1)}%</td>
+        <td class="mono ${clr(c.change_7d||0)}">${(c.change_7d||0)>=0?'+':''}${(c.change_7d||0).toFixed(1)}%</td>
+        <td class="mono">$${((c.volume_24h||0)/1e6).toFixed(0)}M</td>
+      </tr>`).join('')}</tbody></table>` : '';
+
+    // Losers
+    const losers = d.top_losers || [];
+    $('cgLosersBody').innerHTML = losers.length ? `<table class="table"><thead><tr><th>#</th><th>Symbol</th><th>Price</th><th>24h</th><th>7d</th><th>Vol</th></tr></thead><tbody>
+      ${losers.map((c,i) => `<tr>
+        <td>${i+1}</td>
+        <td style="font-weight:600">${c.symbol||''}</td>
+        <td class="mono">$${c.price<1?(c.price||0).toFixed(4):(c.price||0).toFixed(2)}</td>
+        <td class="mono ${clr(c.change_24h||0)}">${(c.change_24h||0)>=0?'+':''}${(c.change_24h||0).toFixed(1)}%</td>
+        <td class="mono ${clr(c.change_7d||0)}">${(c.change_7d||0)>=0?'+':''}${(c.change_7d||0).toFixed(1)}%</td>
+        <td class="mono">$${((c.volume_24h||0)/1e6).toFixed(0)}M</td>
+      </tr>`).join('')}</tbody></table>` : '';
+
+    cgLoaded = true;
+  } catch(e) { console.error('CoinGecko error:', e); }
+}
+
+async function cgScoreCoin() {
+  const input = $('cgSearchInput');
+  const sym = (input.value||'').trim().toUpperCase();
+  if (!sym) return;
+  $('cgScoreResult').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const r = await fetch('/api/coingecko/score/'+sym);
+    const d = await r.json();
+    if (d.error) { $('cgScoreResult').innerHTML = '<div style="color:#ef4444;padding:8px">'+d.error+'</div>'; return; }
+    const scClr = d.score >= 70 ? 'green' : d.score >= 50 ? 'yellow' : 'red';
+    const verdict = d.score >= 70 ? 'STRONG BUY' : d.score >= 55 ? 'MODERATE' : d.score >= 40 ? 'WEAK' : 'AVOID';
+    $('cgScoreResult').innerHTML = `
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div><span style="font-size:20px;font-weight:800">${d.symbol||sym}</span> <span style="color:var(--text2)">${d.name||''}</span></div>
+          <div style="text-align:right">
+            <div style="font-size:28px;font-weight:800;color:var(--${scClr})">${(d.score||0).toFixed(0)}<span style="font-size:14px;color:var(--text3)">/100</span></div>
+            <span class="badge badge-${scClr}">${verdict}</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:12px">
+          <div class="info-row"><span class="info-label">Price</span><span class="info-value mono">$${(d.price_usd||0).toFixed(d.price_usd<1?6:2)}</span></div>
+          <div class="info-row"><span class="info-label">Market Cap</span><span class="info-value mono">$${((d.market_cap||0)/1e6).toFixed(1)}M</span></div>
+          <div class="info-row"><span class="info-label">Rank</span><span class="info-value mono">#${d.market_cap_rank||'?'}</span></div>
+          <div class="info-row"><span class="info-label">24h</span><span class="info-value mono ${clr(d.change_24h||0)}">${(d.change_24h||0)>=0?'+':''}${(d.change_24h||0).toFixed(2)}%</span></div>
+          <div class="info-row"><span class="info-label">7d</span><span class="info-value mono ${clr(d.change_7d||0)}">${(d.change_7d||0)>=0?'+':''}${(d.change_7d||0).toFixed(2)}%</span></div>
+          <div class="info-row"><span class="info-label">30d</span><span class="info-value mono ${clr(d.change_30d||0)}">${(d.change_30d||0)>=0?'+':''}${(d.change_30d||0).toFixed(2)}%</span></div>
+          <div class="info-row"><span class="info-label">24h Volume</span><span class="info-value mono">$${((d.total_volume||0)/1e6).toFixed(1)}M</span></div>
+          <div class="info-row"><span class="info-label">ATH</span><span class="info-value mono">$${(d.ath||0).toFixed(d.ath<1?6:2)}</span></div>
+          <div class="info-row"><span class="info-label">From ATH</span><span class="info-value mono text-red">${(d.ath_change_pct||0).toFixed(1)}%</span></div>
+          <div class="info-row"><span class="info-label">Twitter</span><span class="info-value mono">${(d.twitter_followers||0).toLocaleString()}</span></div>
+          <div class="info-row"><span class="info-label">Reddit</span><span class="info-value mono">${(d.reddit_subscribers||0).toLocaleString()}</span></div>
+          <div class="info-row"><span class="info-label">GitHub Commits/4w</span><span class="info-value mono">${d.github_commits_4w||0}</span></div>
+        </div>
+        ${d.categories ? '<div style="margin-top:8px;font-size:11px;color:var(--text3)">Categories: '+d.categories.slice(0,5).join(', ')+'</div>' : ''}
+        ${d.description ? '<div style="margin-top:8px;font-size:11px;color:var(--text3);max-height:60px;overflow:hidden">'+d.description.substring(0,300)+'...</div>' : ''}
+      </div>`;
+  } catch(e) { $('cgScoreResult').innerHTML = '<div style="color:#ef4444;padding:8px">Error: '+e+'</div>'; }
+}
+
+// Load CoinGecko data when tab is clicked
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.tab === 'coingecko' && !cgLoaded) updateCoinGecko();
+  });
+});
+// Also refresh CoinGecko every 5 minutes if tab is active
+setInterval(() => {
+  const cgTab = document.getElementById('tab-coingecko');
+  if (cgTab && cgTab.classList.contains('active')) updateCoinGecko();
+}, 300000);
 </script>
 </body>
 </html>'''

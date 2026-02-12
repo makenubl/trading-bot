@@ -2,39 +2,6 @@
   "current_capital": 4.90378866,
   "trade_history": [
     {
-      "symbol": "ZECUSDT",
-      "side": "SHORT",
-      "entry_price": 204.35,
-      "exit_price": 202.43007812,
-      "quantity": 0.151,
-      "pnl": 0.2899082038800006,
-      "pnl_pct": 4.697631220944468,
-      "opened_at": "2026-02-06T05:09:06.103388",
-      "closed_at": "2026-02-06T05:11:10.627650"
-    },
-    {
-      "symbol": "HYPEUSDT",
-      "side": "SHORT",
-      "entry_price": 32.835,
-      "exit_price": 32.50295648,
-      "quantity": 0.95,
-      "pnl": 0.3154413439999992,
-      "pnl_pct": 5.056243642454684,
-      "opened_at": "2026-02-06T05:13:03.104820",
-      "closed_at": "2026-02-06T05:14:21.631856"
-    },
-    {
-      "symbol": "XRPUSDT",
-      "side": "SHORT",
-      "entry_price": 1.1469,
-      "exit_price": 1.15435537,
-      "quantity": 27.6,
-      "pnl": -0.20576821199999895,
-      "pnl_pct": -3.2502266980556116,
-      "opened_at": "2026-02-06T05:15:59.432277",
-      "closed_at": "2026-02-06T05:16:05.491141"
-    },
-    {
       "symbol": "XRPUSDT",
       "side": "SHORT",
       "entry_price": 1.1602,
@@ -1210,12 +1177,51 @@
       "pnl_pct": 3.6732891889272894,
       "opened_at": "2026-02-12T16:22:56.412142",
       "closed_at": "2026-02-12T16:27:00.956195"
+    },
+    {
+      "symbol": "TAOUSDT",
+      "side": "LONG",
+      "entry_price": 158.52,
+      "exit_price": 157.21,
+      "quantity": 0.032,
+      "pnl": -0.04596134400000008,
+      "pnl_raw": -0.041920000000000075,
+      "fees": 0.0040413440000000005,
+      "pnl_pct": -2.718190764572298,
+      "opened_at": "2026-02-12T16:43:45.143255",
+      "closed_at": "2026-02-12T17:07:54.184967"
+    },
+    {
+      "symbol": "ATOMUSDT",
+      "side": "LONG",
+      "entry_price": 1.993,
+      "exit_price": 1.977,
+      "quantity": 7.95,
+      "pnl": -0.13982460000000013,
+      "pnl_raw": -0.12720000000000012,
+      "fees": 0.012624600000000001,
+      "pnl_pct": -2.6474661314601127,
+      "opened_at": "2026-02-12T16:43:51.245587",
+      "closed_at": "2026-02-12T17:24:06.026753"
+    },
+    {
+      "symbol": "TRUMPUSDT",
+      "side": "LONG",
+      "entry_price": 3.333,
+      "exit_price": 3.306,
+      "quantity": 1.51,
+      "pnl": -0.044779956000000204,
+      "pnl_raw": -0.0407700000000002,
+      "fees": 0.004009956,
+      "pnl_pct": -2.669270927092721,
+      "opened_at": "2026-02-12T16:43:46.048286",
+      "closed_at": "2026-02-12T17:25:38.185775"
     }
   ],
-  "last_updated": "2026-02-12T16:45:00.426388",
+  "last_updated": "2026-02-12T17:29:53.422840",
   "daily_stats_date": "2026-02-12",
-  "daily_trades_count": 44,
+  "daily_trades_count": 46,
   "daily_wins": 6,
-  "daily_losses": 5,
-  "daily_realized_pnl": -0.12414044864000563
+  "daily_losses": 8,
+  "daily_realized_pnl": -0.35470634864000605
 }

@@ -1,6 +1,7 @@
 """
 Dynamic Market Scanner
 Automatically discovers new listings, trending coins, and opportunities
+Now powered by CoinGecko + Binance data for deep market intelligence
 """
 import time
 import json
@@ -11,6 +12,7 @@ import requests
 
 from config import settings
 from utils.logger import get_logger
+from fundamentals.coingecko import get_coingecko
 
 logger = get_logger(__name__)
 
@@ -420,34 +422,52 @@ class DynamicMarketScanner:
 
 def get_recommended_pairs(exchange) -> List[str]:
     """
-    Dynamically get recommended trading pairs based on current market
-    Optimized for ROI with safety - quality over quantity
+    Dynamically get recommended trading pairs based on current market.
+    Now combines 3 data sources:
+    1. Binance Futures top movers (real-time)
+    2. CoinGecko trending + gainers (social momentum)
+    3. Curated high-ROI coins (backtested)
     """
     scanner = DynamicMarketScanner(exchange)
+    from config.pairs import BLACKLISTED_PAIRS
     
-    # Get top movers
+    # Get Binance top movers
     movers = scanner.get_top_movers(30)
     
-    # Combine gainers and losers (both have momentum)
     recommended = []
+    seen = set()
     
-    # Add top gainers - only high liquidity ($50M+) for safety
+    def _add(symbol):
+        if symbol not in seen and symbol not in BLACKLISTED_PAIRS and symbol.isascii():
+            seen.add(symbol)
+            recommended.append(symbol)
+    
+    # === SOURCE 1: Binance top movers (real-time price action) ===
     for g in movers['gainers'][:7]:
-        symbol = g['symbol']
-        if g["volume"] > 50_000_000 and symbol.isascii():
-            recommended.append(symbol)
-    
-    # Add top losers (for short opportunities)
+        if g['volume'] > 50_000_000:
+            _add(g['symbol'])
     for l in movers['losers'][:7]:
-        symbol = l['symbol']
-        if l["volume"] > 50_000_000 and symbol.isascii():
-            recommended.append(symbol)
+        if l['volume'] > 50_000_000:
+            _add(l['symbol'])
     
-    # HIGH-ROI COINS - researched via Coinbase/CryptoRank (Feb 12 2026)
-    # Prioritized by: trending momentum, volume, narrative strength
-    from config.pairs import BLACKLISTED_PAIRS
+    # === SOURCE 2: CoinGecko trending + top gainers (social momentum) ===
+    try:
+        cg = get_coingecko()
+        all_binance_symbols = scanner.get_all_futures_symbols()
+        
+        # CoinGecko trending coins available on Binance Futures
+        cg_trending = cg.get_tradeable_trending(all_binance_symbols)
+        for sym in cg_trending:
+            _add(sym)
+        
+        if cg_trending:
+            logger.info(f"CoinGecko added {len(cg_trending)} trending coins: {cg_trending[:5]}")
+    except Exception as e:
+        logger.warning(f"CoinGecko integration skipped: {e}")
+    
+    # === SOURCE 3: Curated high-ROI coins (Coinbase/CryptoRank/CoinGecko research) ===
     established = [
-        # Tier 1: Hot trending (Coinbase/CryptoRank top movers)
+        # Tier 1: Hot trending (CoinGecko/Coinbase/CryptoRank verified)
         'BERAUSDT', 'ASTERUSDT', 'MEUSDT', 'TNSRUSDT',
         'DYMUSDT', 'PIPPINUSDT', 'MOVEUSDT', 'GRASSUSDT',
         # Tier 2: Strong momentum + high liquidity
@@ -461,13 +481,7 @@ def get_recommended_pairs(exchange) -> List[str]:
         # Tier 4: Classic alts with volume
         'BCHUSDT', 'DASHUSDT',
     ]
-    # REMOVED BLACKLISTED COINS:
-    # - TIAUSDT, STXUSDT, INJUSDT, RENDERUSDT, AVAXUSDT, ADAUSDT, LINKUSDT, SENTUSDT, SEIUSDT
     for m in established:
-        if m not in recommended and m not in BLACKLISTED_PAIRS:
-            recommended.append(m)
+        _add(m)
     
-    # FINAL SAFETY: Filter through blacklist one more time
-    recommended = [p for p in recommended if p not in BLACKLISTED_PAIRS]
-    
-    return recommended[:100]  # 100 pairs: expanded scanning
+    return recommended[:100]
