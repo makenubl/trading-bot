@@ -262,7 +262,7 @@ class MultiTimeframeEngine:
             TimeframeAlignment.NEUTRAL: (True, True, 0.0),
             TimeframeAlignment.WEAK_BEARISH: (allow_mean_reversion, True, 0.10),
             TimeframeAlignment.STRONG_BEARISH: (False, True, 0.20),
-            TimeframeAlignment.CONFLICTING: (True, True, -0.15),  # v5.1: Allow both but penalize score
+            TimeframeAlignment.CONFLICTING: (False, False, -0.20),  # v6.0: Block BOTH directions when TFs conflict. No edge = no trade.
         }
         
         allow_long, allow_short, boost = rules.get(alignment, (True, True, 0.0))

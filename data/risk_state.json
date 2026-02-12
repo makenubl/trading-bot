@@ -4,17 +4,6 @@
     {
       "symbol": "XRPUSDT",
       "side": "SHORT",
-      "entry_price": 1.1602,
-      "exit_price": 1.1484,
-      "quantity": 27.0,
-      "pnl": 0.3185999999999949,
-      "pnl_pct": 5.085330115497247,
-      "opened_at": "2026-02-06T05:17:42.429749",
-      "closed_at": "2026-02-06T05:18:25.620694"
-    },
-    {
-      "symbol": "XRPUSDT",
-      "side": "SHORT",
       "entry_price": 1.1415,
       "exit_price": 1.12863387,
       "quantity": 27.7,
@@ -1216,12 +1205,25 @@
       "pnl_pct": -2.669270927092721,
       "opened_at": "2026-02-12T16:43:46.048286",
       "closed_at": "2026-02-12T17:25:38.185775"
+    },
+    {
+      "symbol": "DASHUSDT",
+      "side": "LONG",
+      "entry_price": 34.62,
+      "exit_price": 34.18,
+      "quantity": 0.145,
+      "pnl": -0.06779039999999967,
+      "pnl_raw": -0.06379999999999966,
+      "fees": 0.0039904,
+      "pnl_pct": -4.051299826689756,
+      "opened_at": "2026-02-12T17:50:30.792510",
+      "closed_at": "2026-02-12T17:55:16.136891"
     }
   ],
-  "last_updated": "2026-02-12T17:29:53.422840",
+  "last_updated": "2026-02-12T17:55:16.137200",
   "daily_stats_date": "2026-02-12",
-  "daily_trades_count": 46,
+  "daily_trades_count": 1,
   "daily_wins": 6,
-  "daily_losses": 8,
-  "daily_realized_pnl": -0.35470634864000605
+  "daily_losses": 9,
+  "daily_realized_pnl": -0.42249674864000575
 }

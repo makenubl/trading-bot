@@ -2,110 +2,257 @@
   "status": {
     "state": "PAUSED",
     "message": "Bad trading hour (12:00 UTC has low win rate)",
-    "since": "2026-02-12T12:31:50.401051+00:00",
+    "since": "2026-02-12T12:55:57.666993+00:00",
     "scan_count": 0,
     "pairs_scanned": 0,
     "last_scan_time": null,
     "active_filters": [],
-    "pairs_count": 53
+    "pairs_count": 52
   },
   "events": [
     {
-      "timestamp": "2026-02-12T12:28:02.411949+00:00",
+      "timestamp": "2026-02-12T12:50:13.490378+00:00",
       "category": "system",
       "level": "success",
       "message": "Master Engine v5.0: Regime+Quality+MTF+Signal+AI+Risk pipeline"
     },
     {
-      "timestamp": "2026-02-12T12:30:00.367750+00:00",
+      "timestamp": "2026-02-12T12:50:37.568734+00:00",
       "category": "system",
       "level": "success",
-      "message": "Bot started with $4.68 capital, scanning 53 pairs"
+      "message": "Bot started with $4.61 capital, scanning 52 pairs"
     },
     {
-      "timestamp": "2026-02-12T12:30:00.373138+00:00",
+      "timestamp": "2026-02-12T12:50:37.576756+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:30:10.375875+00:00",
+      "timestamp": "2026-02-12T12:50:47.579443+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:30:20.378406+00:00",
+      "timestamp": "2026-02-12T12:50:57.581632+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:30:30.381410+00:00",
+      "timestamp": "2026-02-12T12:51:07.584179+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:30:40.383688+00:00",
+      "timestamp": "2026-02-12T12:51:17.586594+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:30:50.385706+00:00",
+      "timestamp": "2026-02-12T12:51:27.589398+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:31:00.387978+00:00",
+      "timestamp": "2026-02-12T12:51:37.591370+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:31:10.391253+00:00",
+      "timestamp": "2026-02-12T12:51:47.593303+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:31:20.394123+00:00",
+      "timestamp": "2026-02-12T12:51:57.596000+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:31:30.396747+00:00",
+      "timestamp": "2026-02-12T12:52:07.598456+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:31:40.399230+00:00",
+      "timestamp": "2026-02-12T12:52:17.600678+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     },
     {
-      "timestamp": "2026-02-12T12:31:50.402151+00:00",
+      "timestamp": "2026-02-12T12:52:27.603980+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:52:37.607143+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:52:47.609777+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:52:57.612291+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:53:07.615158+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:53:17.619650+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:53:27.622033+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:53:37.625086+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:53:47.627371+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:53:57.630120+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:54:07.634079+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:54:17.637173+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:54:27.639793+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:54:37.643364+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:54:47.646348+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:54:57.650114+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:55:07.652687+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:55:17.655598+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:55:27.658551+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:55:37.661203+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:55:47.664992+00:00",
+      "category": "risk",
+      "level": "blocked",
+      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
+      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+    },
+    {
+      "timestamp": "2026-02-12T12:55:57.668194+00:00",
       "category": "risk",
       "level": "blocked",
       "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
       "reason": "Bad trading hour (12:00 UTC has low win rate)"
     }
   ],
-  "updated_at": "2026-02-12T12:31:50.402160+00:00"
+  "updated_at": "2026-02-12T12:55:57.668205+00:00"
 }

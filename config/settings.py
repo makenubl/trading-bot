@@ -35,16 +35,17 @@ HIGHER_TIMEFRAME = "4h"    # Major trend direction
 # =============================================================================
 # RISK MANAGEMENT - DOUBLE-DAILY MODE
 # =============================================================================
-# Per-trade risk (% of capital) - Ultra aggressive for daily doubling
-RISK_PER_TRADE = 5.0  # 5% risk per trade — bigger bets for faster compounding
+# Per-trade risk (% of capital) — v6.0: Reduced from 5% → 2%. Best-setup-only
+# means fewer trades but each one is high-conviction. No need to risk 5%.
+RISK_PER_TRADE = 2.0  # 2% risk per trade — protect capital, let quality do the work
 
-# Maximum positions
-MAX_OPEN_POSITIONS = 5  # 5 concurrent positions for maximum opportunity capture
-MAX_POSITION_SIZE_PCT = 80  # 80% of capital per position (leveraged) — go big
+# Maximum positions — v6.0: Reduced from 5 → 3. Focus capital on best setups.
+MAX_OPEN_POSITIONS = 3  # 3 concurrent positions — concentrated on A-grade setups
+MAX_POSITION_SIZE_PCT = 60  # 60% of capital per position (leveraged) — controlled risk
 
-# Daily limits - Double-daily mode
-DAILY_LOSS_LIMIT_PCT = 40.0  # Wide daily loss limit — stay in the game
-DAILY_LOSS_LIMIT_USD = 5.0   # Hard stop: pause trading if daily loss exceeds $5
+# Daily limits — v6.0: Tightened. With $4-5 balance, old $5 limit = 100% wipeout.
+DAILY_LOSS_LIMIT_PCT = 15.0  # 15% daily max loss — preserve capital
+DAILY_LOSS_LIMIT_USD = 1.50  # Hard stop: $1.50 daily loss limit (proportional to balance)
 DAILY_PROFIT_TARGET_PCT = 999.0  # No profit cap — never stop when winning
 
 # Stop loss and take profit — v5.1: WIDENED to reduce premature stopouts
@@ -86,10 +87,11 @@ EMA_FAST = 9
 EMA_MEDIUM = 21
 EMA_SLOW = 50
 
-# RSI settings - AGGRESSIVE thresholds (45/55) from strategy comparison winner
+# RSI settings — v6.0: Restored to standard thresholds. 45/55 was too aggressive,
+# classifying nearly every candle as "in a zone" with no filtering power.
 RSI_PERIOD = 14
-RSI_OVERBOUGHT = 55
-RSI_OVERSOLD = 45
+RSI_OVERBOUGHT = 65  # v6.0: was 55 (too aggressive)
+RSI_OVERSOLD = 35    # v6.0: was 45 (too aggressive)
 
 # Bollinger Bands
 BB_PERIOD = 20
@@ -125,15 +127,16 @@ FUNDING_SKIP_SHORTS_THRESHOLD = -0.001  # Raw rate: -0.10% = -0.001 (was -0.0001
 # =============================================================================
 # SIGNAL THRESHOLDS - v3.0.0 OPTIMIZED (1-year backtest: $+617, PF 2.43, 0 neg months)
 # =============================================================================
-MIN_SIGNAL_STRENGTH = 0.45  # v4.0: Higher threshold — quality over quantity
-MIN_SIGNAL_STRENGTH_VOLATILE = 0.40  # v4.0: Higher for volatile coins too
-MIN_VOLUME_RATIO = 0.5  # v4.0: Require decent volume confirmation
-MIN_ADX_THRESHOLD = 18  # v4.0: Need some trend to trade
+# v6.0: Raised signal minimums — only take strong, clean signals
+MIN_SIGNAL_STRENGTH = 0.55  # v6.0: was 0.45. Require stronger conviction signals
+MIN_SIGNAL_STRENGTH_VOLATILE = 0.50  # v6.0: was 0.40. Volatile coins need even more proof
+MIN_VOLUME_RATIO = 0.8  # v6.0: was 0.5. Need real volume participation
+MIN_ADX_THRESHOLD = 20  # v6.0: was 18. Need genuine trend, not chop
 
-# Bear Market Protection (backtest showed -51.5% loss in bear markets)
+# Bear Market Protection — v6.0: Actually reduce size in bear markets
 BEAR_MARKET_PROTECTION = True
-BEAR_MARKET_MIN_STRENGTH = 0.35  # Match global threshold
-BEAR_MARKET_RISK_REDUCTION = 1.0  # No size reduction — full size always
+BEAR_MARKET_MIN_STRENGTH = 0.50  # v6.0: was 0.35. Higher bar in bear market
+BEAR_MARKET_RISK_REDUCTION = 0.5  # v6.0: was 1.0 (no reduction!). Now 50% size in bear
 
 # Momentum chasing settings - More conservative
 MOMENTUM_THRESHOLD = 4.0  # % move in last hour to trigger momentum signal
@@ -186,12 +189,12 @@ BAD_TRADING_HOURS = [0, 1, 3, 4, 5, 12, 13]  # v4.0: All negative-PnL hours from
 TRADING_DAYS_ENABLED = False
 BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no bad days)
 
-# Cooldown between trades on same pair
-TRADE_COOLDOWN_MINUTES = 10  # v5.1: Increased from 5 to 10 min — reduce fee bleed from rapid re-entry
+# Cooldown between trades on same pair — v6.0: Increased to prevent revenge trading
+TRADE_COOLDOWN_MINUTES = 30  # v6.0: was 10. After a loss, wait for a fresh setup
 
-# Max trades per day — REMOVED: no trade count limit
-# Only stop trading on daily $ loss (see DAILY_LOSS_LIMIT_USD)
-MAX_DAILY_TRADES = None  # No limit — never stop when making money
+# Max trades per day — v6.0: Added limit. Quality > quantity.
+# With best-setup-only, should naturally be 3-8 trades/day.
+MAX_DAILY_TRADES = 10  # v6.0: was None. Hard cap prevents overtrading
 
 # Logging
 LOG_LEVEL = "INFO"

@@ -56,9 +56,9 @@ class IntegratedRiskEngine:
         self._last_trade_times: Dict[str, datetime] = {}
         self._open_symbols: set = set()
         
-        # Trade frequency tracking (anti-overtrading)
+        # Trade frequency tracking — v6.0: Reduced from 8 → 4 trades/hour
         self._trades_last_hour: List[datetime] = []
-        self._max_trades_per_hour: int = 8
+        self._max_trades_per_hour: int = 4  # v6.0: was 8. Best-setup-only = fewer trades
         
     def pre_trade_check(
         self,
@@ -110,9 +110,9 @@ class IntegratedRiskEngine:
         if len(self._trades_last_hour) >= self._max_trades_per_hour:
             return False, f"Max trades/hour reached ({self._max_trades_per_hour})"
         
-        # 7. Consecutive loss protection
-        if self._consecutive_losses >= 5:
-            # Extended cooldown after 5 consecutive losses
+        # 7. Consecutive loss protection — v6.0: Reduced from 5 → 3
+        if self._consecutive_losses >= 3:
+            # v6.0: After 3 losses, something is wrong — stop and reassess
             return False, f"Consecutive loss protection ({self._consecutive_losses} losses in a row, cooling down)"
         
         # 8. Bad trading hours
@@ -123,9 +123,9 @@ class IntegratedRiskEngine:
             if utc_hour in bad_hours:
                 return False, f"Bad hour ({utc_hour:02d} UTC)"
         
-        # 9. Quality gate
-        if quality_score < 25:
-            return False, f"Quality too low ({quality_score:.0f})"
+        # 9. Quality gate — v6.0: Raised from 25 → 40. Old threshold never fired.
+        if quality_score < 40:
+            return False, f"Quality too low ({quality_score:.0f} < 40)"
         
         return True, "Approved"
     

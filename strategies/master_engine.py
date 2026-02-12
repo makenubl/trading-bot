@@ -31,6 +31,7 @@ from config import settings
 from indicators import TechnicalIndicators
 from strategies.strategy import TradingSignal, SignalType
 from strategies.smart_momentum import SmartMomentumStrategy
+from strategies.setup_quality import SetupQualityGate, SetupGrade
 from ai.regime_classifier import AdvancedRegimeClassifier, MarketRegime, RegimeState
 from ai.symbol_quality import SymbolQualityFilter
 from ai.multi_timeframe import MultiTimeframeEngine, TimeframeAlignment
@@ -77,12 +78,12 @@ class MasterTradingEngine:
             execute_trade(result)
     """
     
-    STRATEGY_VERSION = "5.1.0"
+    STRATEGY_VERSION = "6.0.0"
     
-    # v5.1: Lowered to 0.45 — too many good signals (PENGU 0.549, TRUMP 0.507)
-    # were being rejected. The 7-layer pipeline already filters junk; the
-    # agreement score just needs to catch the very worst.
-    MIN_AGREEMENT_SCORE = 0.45
+    # v6.0: Raised from 0.45 → 0.60. The old threshold let marginal trades
+    # through (35% WR, bleeding money). Now requires genuine multi-layer
+    # agreement before entering. Combined with SetupQualityGate for A+ only.
+    MIN_AGREEMENT_SCORE = 0.60
     
     # Layer weights for agreement scoring
     WEIGHT_REGIME = 0.15
@@ -102,6 +103,7 @@ class MasterTradingEngine:
         self.mtf_engine = MultiTimeframeEngine()
         self.vol_risk = VolatilityRiskEngine()
         self.risk_engine = IntegratedRiskEngine()
+        self.setup_gate = SetupQualityGate()  # v6.0: Best-setup-only filter
         
         # Optional AI modules
         self.ml_predictor: Optional[object] = None
@@ -168,8 +170,9 @@ class MasterTradingEngine:
                 logger.warning(f"Sentiment init failed: {e}")
         
         self._initialized = True
-        logger.info("Master Trading Engine v5.0 READY")
-        logger.info(f"Layers: Regime + Quality + MTF + Signal + AI + Risk")
+        logger.info("Master Trading Engine v6.0 READY — BEST SETUP ONLY MODE")
+        logger.info(f"Layers: Regime + Quality + MTF + Signal + AI + Risk + SetupGate")
+        logger.info(f"Min Agreement: {self.MIN_AGREEMENT_SCORE} | Min Setup Score: {self.setup_gate.MIN_TRADE_SCORE}")
         logger.info(f"ML={'ON' if self._ml_ready else 'OFF'} RL={'ON' if self.rl_agent else 'OFF'} Sentiment={'ON' if self.sentiment else 'OFF'}")
         logger.info("=" * 60)
     
@@ -391,10 +394,10 @@ class MasterTradingEngine:
             regime_state=regime_state,
         )
         
-        # Check R:R ratio — minimum 1.5 (v5.1: lowered from 2.0 for wider SL)
-        if risk_params.risk_reward_ratio < 1.5:
+        # v6.0: Raised R:R minimum from 1.5 → 1.8 (setup gate also enforces this)
+        if risk_params.risk_reward_ratio < 1.8:
             self._stats['risk_vetoes'] += 1
-            logger.info(f"[RISK] {symbol}: R:R too low ({risk_params.risk_reward_ratio:.2f})")
+            logger.info(f"[RISK] {symbol}: R:R too low ({risk_params.risk_reward_ratio:.2f} < 1.8)")
             return None
         
         risk_score = min(1.0, risk_params.risk_reward_ratio / 5.0)
@@ -418,12 +421,69 @@ class MasterTradingEngine:
             return None
         
         # =====================================================================
-        # FINAL AGREEMENT CHECK
+        # LAYER 8: SETUP QUALITY GATE — "BEST SETUP ONLY" (v6.0)
         # =====================================================================
-        # Adjust minimum threshold based on regime
+        # This is the most important filter. Even if all 7 layers pass,
+        # we only take the trade if the COMPLETE SETUP scores A-grade.
+        # This prevents marginal trades that individually pass each layer
+        # but collectively lack the confluence for a high-probability trade.
+        
+        latest_for_setup = df_15m.iloc[-1]
+        
+        # Determine if EMAs are stacked in signal direction
+        ema_fast_val = latest_for_setup.get('ema_fast', 0)
+        ema_med_val = latest_for_setup.get('ema_medium', 0)
+        ema_slow_val = latest_for_setup.get('ema_slow', 0)
+        if signal_dir == 'LONG':
+            ema_aligned = ema_fast_val > ema_med_val > ema_slow_val
+        else:
+            ema_aligned = ema_fast_val < ema_med_val < ema_slow_val
+        
+        # MACD histogram direction matches signal
+        macd_hist = latest_for_setup.get('macd_hist', 0)
+        macd_agrees = (signal_dir == 'LONG' and macd_hist > 0) or \
+                      (signal_dir == 'SHORT' and macd_hist < 0)
+        
+        # Regime direction check
+        regime_allows = True
+        if signal_dir == 'LONG':
+            regime_allows = regime_state.allow_trend_following or regime_state.allow_mean_reversion
+        elif signal_dir == 'SHORT':
+            regime_allows = regime_state.allow_trend_following or regime_state.allow_mean_reversion
+        
+        setup = self.setup_gate.assess(
+            symbol=symbol,
+            signal_dir=signal_dir,
+            signal_strength=signal_strength,
+            agreement_score=agreement_score,
+            mtf_alignment=mtf.alignment.value,
+            mtf_confidence_boost=mtf.confidence_boost,
+            regime_value=regime_state.regime.value,
+            regime_confidence=regime_state.confidence,
+            regime_allows_direction=regime_allows,
+            quality_score=quality.quality_score,
+            risk_reward_ratio=risk_params.risk_reward_ratio,
+            volume_ratio=float(latest_for_setup.get('volume_ratio', 1.0)),
+            adx=float(latest_for_setup.get('adx', 20)),
+            rsi=float(latest_for_setup.get('rsi', 50)),
+            ema_aligned=ema_aligned,
+            macd_agrees=macd_agrees,
+            ai_score=ai_score,
+            higher_tf_trend=mtf.higher_trend,
+            funding_rate=funding_rate,
+        )
+        
+        if not setup.take_trade:
+            self._stats.setdefault('setup_rejects', 0)
+            self._stats['setup_rejects'] += 1
+            return None
+        
+        # =====================================================================
+        # FINAL AGREEMENT CHECK (v6.0: threshold raised to 0.60)
+        # =====================================================================
         min_threshold = self.MIN_AGREEMENT_SCORE
         if regime_state.regime in [MarketRegime.HIGH_VOL_BREAKOUT, MarketRegime.LOW_VOL_COMPRESSION]:
-            min_threshold += 0.05  # Higher bar in uncertain regimes
+            min_threshold += 0.05  # 0.65 in uncertain regimes
         
         if agreement_score < min_threshold:
             logger.info(
@@ -442,26 +502,27 @@ class MasterTradingEngine:
             entry_price=signal.entry_price,
             stop_loss=risk_params.stop_loss_price,
             take_profit=risk_params.take_profit_price,
-            reasons=signal.reasons + notes,
+            reasons=signal.reasons + notes + [f"Setup={setup.grade.value}({setup.score:.0f})"],
             indicators=signal.indicators,
             timestamp=signal.timestamp,
         )
         
-        # Position sizing
-        position_size = self.risk_engine.compute_position_size(
+        # Position sizing — scaled by setup quality
+        base_position_size = self.risk_engine.compute_position_size(
             entry_price=signal.entry_price,
             risk_params=risk_params,
             current_balance=current_balance,
             quality_score=quality.quality_score,
         )
+        position_size = base_position_size * setup.size_multiplier
         
         logger.info(
-            f"[APPROVED] {symbol} {signal_dir} | "
-            f"Agreement={agreement_score:.3f} | "
+            f"[APPROVED {setup.grade.value}] {symbol} {signal_dir} | "
+            f"Setup={setup.score:.0f}/100 Agreement={agreement_score:.3f} | "
             f"SL={risk_params.stop_loss_pct:.2f}% TP={risk_params.take_profit_pct:.2f}% "
             f"R:R={risk_params.risk_reward_ratio:.1f} | "
             f"Regime={regime_state.regime.value} Quality={quality.quality_score:.0f} "
-            f"MTF={mtf.alignment.value}"
+            f"MTF={mtf.alignment.value} | Size={setup.size_multiplier:.0%}"
         )
         
         return {
@@ -469,6 +530,8 @@ class MasterTradingEngine:
             'risk_params': risk_params,
             'position_size': position_size,
             'agreement_score': agreement_score,
+            'setup_grade': setup.grade.value,
+            'setup_score': setup.score,
             'regime': regime_state,
             'quality': quality,
             'mtf': mtf,
@@ -521,6 +584,7 @@ class MasterTradingEngine:
         )
         stats['ml_ready'] = self._ml_ready
         stats['risk_summary'] = self.risk_engine.get_risk_summary()
+        stats['setup_gate'] = self.setup_gate.get_stats()
         return stats
     
     def get_regime_for_symbol(self, symbol: str) -> Optional[RegimeState]:
