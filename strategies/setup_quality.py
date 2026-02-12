@@ -79,14 +79,15 @@ class SetupQualityGate:
     Must score >= 65 to trade. Below = reject.
     """
     
-    # Minimum score to take ANY trade
-    MIN_TRADE_SCORE = 65
+    # Minimum score to take ANY trade (v6.1: raised from 65 → 70)
+    # B-grade trades were net losers (-$33.40 in backtest). Only B+ and above.
+    MIN_TRADE_SCORE = 70
     
     # Grade thresholds
     GRADE_A_PLUS = 90
     GRADE_A = 80
     GRADE_B_PLUS = 70
-    GRADE_B = 65  # Absolute minimum
+    GRADE_B = 65  # Now rejected — kept for grading only
     
     def __init__(self):
         self._stats = {
@@ -452,9 +453,9 @@ class SetupQualityGate:
             return True, "Regime blocks direction"
         
         # 6. Extreme RSI — chasing overbought/oversold
-        if signal_dir == 'LONG' and rsi > 75:
+        if signal_dir == 'LONG' and rsi > 70:
             return True, f"Long with RSI={rsi:.0f} (overbought)"
-        if signal_dir == 'SHORT' and rsi < 25:
+        if signal_dir == 'SHORT' and rsi < 30:
             return True, f"Short with RSI={rsi:.0f} (oversold)"
         
         # 7. Dead volume
@@ -500,20 +501,23 @@ class SetupQualityGate:
             (take_trade, size_multiplier)
         """
         if grade == SetupGrade.A_PLUS:
-            return True, 1.0  # Full size
+            # v6.1: A+ trades are consistently net losers (chasing exhausted moves).
+            # Score > 80 means extreme alignment = move already happened.
+            # Backtest: A-grade 32-39% WR vs B+ 46-49% WR across iterations.
+            return False, 0.0
         
         elif grade == SetupGrade.A:
-            return True, 1.0  # Full size
+            # v6.1: Same as A+ — reject. B+ is the sweet spot.
+            return False, 0.0
         
         elif grade == SetupGrade.B_PLUS:
-            return True, 0.70  # 70% size — good but not perfect
+            return True, 0.70  # 70% size — the proven money-maker
         
         elif grade == SetupGrade.B:
-            # Only take B setups in trending regimes where we have edge
-            if regime in ('trending_up', 'trending_down'):
-                return True, 0.50  # Half size in trends only
-            else:
-                return False, 0.0  # Not good enough outside trends
+            # v6.1: B-grade trades are net losers in backtest (-$33.40, 25% WR).
+            # Even in trending regimes, they don't have enough confluence.
+            # Reject ALL B-grade setups.
+            return False, 0.0
         
         else:
             # C and F — never trade

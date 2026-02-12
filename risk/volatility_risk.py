@@ -147,8 +147,8 @@ class VolatilityRiskEngine:
         min_sl_distance = entry_price * 0.006
         sl_distance = max(sl_distance, min_sl_distance)
         
-        # Enforce maximum SL: no more than 2% (capital protection)
-        max_sl_distance = entry_price * 0.02
+        # Enforce maximum SL: no more than 1.5% (v6.1: tightened from 2%)
+        max_sl_distance = entry_price * 0.015
         sl_distance = min(sl_distance, max_sl_distance)
         
         # TP distance
@@ -315,18 +315,14 @@ class VolatilityRiskEngine:
     def _direction_adjustment(self, side: str) -> dict:
         """
         Adjust sizing based on direction quality.
-        From live analysis: Longs WR=81%, Shorts WR=29%.
+        v6.1: Removed stale bias. Old data (Longs WR=81%) was from a different
+        strategy. Backtest shows Shorts WR=31% > Longs WR=21% now.
+        Equal sizing lets the quality gate decide direction, not hardcoded bias.
         """
-        if side == 'LONG':
-            return {
-                'size_multiplier': 1.2,  # Larger size for longs (proven edge)
-                'label': 'long_boost'
-            }
-        else:
-            return {
-                'size_multiplier': 0.6,  # Smaller size for shorts (unproven)
-                'label': 'short_reduce'
-            }
+        return {
+            'size_multiplier': 1.0,  # Neutral — let setup quality decide
+            'label': 'neutral'
+        }
     
     def _coin_adjustment(self, symbol: str, atr_pct: float) -> dict:
         """
@@ -346,10 +342,10 @@ class VolatilityRiskEngine:
             profile['atr_samples'] = profile['atr_samples'][-100:]
         profile['avg_atr'] = np.mean(profile['atr_samples'])
         
-        # Known good coins get boosted, known bad get reduced
-        # From live data: HYPE profitable, BONK/PEPE/XRP all 0% WR
-        good_coins = ['HYPE']
-        bad_coins = ['BONK', 'PEPE', 'XRP', 'DOGE', 'SHIB', 'WIF', 'FLOKI']
+        # v6.1: Removed stale coin bias. Let setup quality gate handle filtering.
+        # Old data was from different strategy era.
+        good_coins = []
+        bad_coins = []
         
         if any(c in symbol for c in good_coins):
             return {'sl_factor': 1.0, 'tp_factor': 1.0, 'size_factor': 1.3}

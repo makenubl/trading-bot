@@ -1,258 +1,1626 @@
 {
   "status": {
-    "state": "PAUSED",
-    "message": "Bad trading hour (12:00 UTC has low win rate)",
-    "since": "2026-02-12T12:55:57.666993+00:00",
-    "scan_count": 0,
-    "pairs_scanned": 0,
-    "last_scan_time": null,
-    "active_filters": [],
+    "state": "ONLINE",
+    "message": "Waiting for signals (scanned 57 pairs)",
+    "since": "2026-02-12T20:46:27.961367+00:00",
+    "scan_count": 890,
+    "pairs_scanned": 57,
+    "last_scan_time": "2026-02-12T20:46:27.954314+00:00",
+    "active_filters": [
+      "Hour filter active (bad hours: [0, 1, 3, 4, 5, 12, 13])",
+      "Regime filter (BEAR)",
+      "Max positions: 3",
+      "Max daily trades: 10",
+      "Min signal strength: 0.55",
+      "Cooldown: 30 min"
+    ],
     "pairs_count": 52
   },
   "events": [
     {
-      "timestamp": "2026-02-12T12:50:13.490378+00:00",
-      "category": "system",
-      "level": "success",
-      "message": "Master Engine v5.0: Regime+Quality+MTF+Signal+AI+Risk pipeline"
-    },
-    {
-      "timestamp": "2026-02-12T12:50:37.568734+00:00",
-      "category": "system",
-      "level": "success",
-      "message": "Bot started with $4.61 capital, scanning 52 pairs"
-    },
-    {
-      "timestamp": "2026-02-12T12:50:37.576756+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:00.863554+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "ZROUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZROUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:50:47.579443+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.167184+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "BERAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BERAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:50:57.581632+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.180650+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "ONDOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ONDOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:51:07.584179+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.320907+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "HYPEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HYPEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:51:17.586594+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.338956+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "SOLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SOLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:51:27.589398+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.358497+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "RIVERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "RIVERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:51:37.591370+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.379039+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "CCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "CCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:51:47.593303+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.396605+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "ASTERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ASTERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:51:57.596000+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.583395+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "LITUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LITUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:52:07.598456+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:01.914846+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "SIRENUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SIRENUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:52:17.600678+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.174143+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "0GUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "0GUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:52:27.603980+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.587824+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "MOODENGUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOODENGUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:52:37.607143+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.768066+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "TOSHIUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TOSHIUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:52:47.609777+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.809574+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "VTHOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "VTHOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:52:57.612291+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.828544+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "MOVEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOVEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:53:07.615158+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.845161+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "XPLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "XPLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:53:17.619650+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.938196+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "DRIFTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DRIFTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:53:27.622033+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:02.965414+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "ARCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ARCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:53:37.625086+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:03.213785+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "TWTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TWTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:53:47.627371+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:03.531331+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "LINEAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LINEAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:53:57.630120+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:03.772768+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "SUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:54:07.634079+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.157882+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "UBUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "UBUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:54:17.637173+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.295425+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "DYMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DYMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:54:27.639793+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.303098+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "MOCAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOCAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:54:37.643364+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.363829+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "STABLEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "STABLEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:54:47.646348+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.440873+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "GRASSUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "GRASSUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:54:57.650114+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.473476+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "ZECUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZECUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:55:07.652687+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.542713+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "DOGEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DOGEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:55:17.655598+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.594070+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "PIPPINUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PIPPINUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:55:27.658551+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:04.859416+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "TRUMPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TRUMPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:55:37.661203+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:05.124626+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "WLDUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "WLDUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:55:47.664992+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:05.423775+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "FILUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "FILUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
     },
     {
-      "timestamp": "2026-02-12T12:55:57.668194+00:00",
-      "category": "risk",
+      "timestamp": "2026-02-12T20:45:05.924658+00:00",
+      "category": "signal",
       "level": "blocked",
-      "message": "Trading paused: Bad trading hour (12:00 UTC has low win rate)",
-      "reason": "Bad trading hour (12:00 UTC has low win rate)"
+      "message": "ATOMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ATOMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:05.953342+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HBARUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HBARUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:05.967567+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "JUPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "JUPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:05.995266+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TONUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TONUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:06.137855+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ICPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ICPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:06.179541+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SAGAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SAGAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:06.517304+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "IPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "IPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:06.774239+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BCHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BCHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:07.031420+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DASHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DASHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:07.037942+00:00",
+      "category": "scan",
+      "level": "info",
+      "message": "Scanned 58 pairs \u2192 0 signals \u2192 0 trades",
+      "pairs": 58,
+      "signals": 0,
+      "trades": 0
+    },
+    {
+      "timestamp": "2026-02-12T20:45:25.993440+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "ALPACAUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "ALPACAUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:26.633912+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "BNXUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "BNXUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:26.815869+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "PORT3USDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "PORT3USDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:26.870487+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "NEIROETHUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "NEIROETHUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:26.898561+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "YALAUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "YALAUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:26.923982+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "VIDTUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "VIDTUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:26.977480+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "BSWUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "BSWUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:27.226308+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TNSRUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TNSRUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:27.271240+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BTRUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BTRUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:27.291002+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:27.938928+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "PENGUUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PENGUUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.250519+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ONDOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ONDOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.325903+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SOLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SOLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.348286+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BERAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BERAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.363201+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HYPEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HYPEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.411812+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ZROUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZROUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.467268+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "RIVERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "RIVERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.515489+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "CCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "CCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.624162+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ASTERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ASTERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:28.911744+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "LITUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LITUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.145658+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "0GUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "0GUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.546385+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOODENGUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOODENGUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.590751+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TOSHIUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TOSHIUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.831018+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOVEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOVEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.908998+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "VTHOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "VTHOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.936854+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ARCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ARCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:29.946972+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "XPLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "XPLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:30.013727+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DRIFTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DRIFTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:30.299329+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TWTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TWTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:30.446547+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "LINEAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LINEAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:30.862856+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "STABLEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "STABLEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:30.881488+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.131177+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOCAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOCAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.153315+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "UBUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "UBUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.288508+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "PIPPINUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PIPPINUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.345895+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "GRASSUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "GRASSUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.413220+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DYMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DYMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.747328+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DOGEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DOGEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:31.926765+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ZECUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZECUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.181421+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TRUMPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TRUMPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.182376+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "WLDUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "WLDUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.253543+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "FILUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "FILUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.333514+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HBARUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HBARUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.537803+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TAOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TAOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.623339+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ATOMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ATOMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.685742+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TONUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TONUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:32.711120+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "JUPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "JUPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:33.081597+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ICPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ICPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:33.299130+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SAGAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SAGAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:33.458106+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "IPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "IPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:33.554455+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BCHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BCHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:33.676666+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DASHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DASHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:33.682388+00:00",
+      "category": "scan",
+      "level": "info",
+      "message": "Scanned 57 pairs \u2192 0 signals \u2192 0 trades",
+      "pairs": 57,
+      "signals": 0,
+      "trades": 0
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.012911+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "BNXUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "BNXUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.448009+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "ALPACAUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "ALPACAUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.466782+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "PORT3USDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "PORT3USDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.475806+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "NEIROETHUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "NEIROETHUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.485075+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "YALAUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "YALAUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.493859+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "BSWUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "BSWUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.598420+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TNSRUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TNSRUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.832059+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SIRENUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SIRENUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.859419+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "VIDTUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "VIDTUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.935222+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BTRUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BTRUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:53.960346+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.031674+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "PENGUUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PENGUUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.108081+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HYPEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HYPEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.144622+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SOLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SOLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.210423+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ZROUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZROUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.268199+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ONDOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ONDOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.281740+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "CCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "CCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.289956+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BERAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BERAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.398401+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "RIVERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "RIVERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.421899+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ASTERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ASTERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:55.725684+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "LITUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LITUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.168448+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "0GUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "0GUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.293065+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TOSHIUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TOSHIUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.592394+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "VTHOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "VTHOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.615559+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOODENGUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOODENGUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.773115+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOVEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOVEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.893301+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DRIFTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DRIFTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:56.948413+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "XPLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "XPLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.008119+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ARCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ARCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.151047+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TWTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TWTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.617019+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "LINEAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LINEAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.806229+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "STABLEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "STABLEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.849086+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.875564+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "UBUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "UBUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:57.990875+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOCAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOCAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:58.281582+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "PIPPINUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PIPPINUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:58.318188+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DYMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DYMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:58.390808+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ZECUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZECUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:58.391385+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "GRASSUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "GRASSUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:58.573611+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DOGEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DOGEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:58.805154+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TRUMPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TRUMPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.282266+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "FILUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "FILUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.352847+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "WLDUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "WLDUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.403451+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HBARUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HBARUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.658582+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TONUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TONUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.693382+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ATOMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ATOMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.860537+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ICPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ICPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:45:59.906997+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "JUPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "JUPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:00.055754+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SAGAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SAGAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:00.652079+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "IPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "IPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:00.754050+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DASHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DASHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:00.767384+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BCHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BCHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:00.774342+00:00",
+      "category": "scan",
+      "level": "info",
+      "message": "Scanned 57 pairs \u2192 0 signals \u2192 0 trades",
+      "pairs": 57,
+      "signals": 0,
+      "trades": 0
+    },
+    {
+      "timestamp": "2026-02-12T20:46:19.808323+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "PORT3USDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "PORT3USDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.310960+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "ALPACAUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "ALPACAUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.383062+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "BNXUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "BNXUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.511958+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "NEIROETHUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "NEIROETHUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.517965+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "YALAUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "YALAUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.523904+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "BSWUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "BSWUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.623879+00:00",
+      "category": "filter",
+      "level": "blocked",
+      "message": "VIDTUSDT: Insufficient data (RSI=100.0, vol_ratio=nan)",
+      "symbol": "VIDTUSDT",
+      "reason": "Insufficient data (RSI=100.0, vol_ratio=nan)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.809673+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.937056+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TNSRUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TNSRUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:20.958997+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SIRENUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SIRENUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:21.082514+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BTRUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BTRUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:21.893648+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "PENGUUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PENGUUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.141423+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HYPEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HYPEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.159245+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SOLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SOLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.181755+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ZROUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZROUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.359141+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ONDOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ONDOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.391186+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BERAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BERAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.525624+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "RIVERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "RIVERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.569644+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "CCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "CCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:22.604964+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ASTERUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ASTERUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.183039+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "0GUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "0GUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.588784+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOODENGUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOODENGUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.649179+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOVEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOVEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.730633+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TOSHIUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TOSHIUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.911169+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ARCUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ARCUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.948307+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DRIFTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DRIFTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.967119+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "VTHOUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "VTHOUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:23.990907+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "XPLUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "XPLUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:24.257686+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TWTUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TWTUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:24.577449+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "LINEAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "LINEAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:24.804101+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "STABLEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "STABLEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.157396+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.168214+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "UBUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "UBUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.387370+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "MOCAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "MOCAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.403561+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "PIPPINUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "PIPPINUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.416215+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "GRASSUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "GRASSUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.441573+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ZECUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ZECUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.451586+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DYMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DYMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.677650+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DOGEUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DOGEUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:25.693979+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TRUMPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TRUMPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:26.054137+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "WLDUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "WLDUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:26.505641+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "FILUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "FILUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:26.586627+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "HBARUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "HBARUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:26.772109+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "JUPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "JUPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:26.827587+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ATOMUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ATOMUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:26.964763+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "TONUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "TONUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:27.018723+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "ICPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "ICPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:27.110217+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "SAGAUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "SAGAUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:27.329414+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "IPUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "IPUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:27.883135+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "DASHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "DASHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:27.948307+00:00",
+      "category": "signal",
+      "level": "blocked",
+      "message": "BCHUSDT: Master Engine: no trade (layers disagreed)",
+      "symbol": "BCHUSDT",
+      "reason": "Master Engine: no trade (layers disagreed)"
+    },
+    {
+      "timestamp": "2026-02-12T20:46:27.954332+00:00",
+      "category": "scan",
+      "level": "info",
+      "message": "Scanned 57 pairs \u2192 0 signals \u2192 0 trades",
+      "pairs": 57,
+      "signals": 0,
+      "trades": 0
     }
   ],
-  "updated_at": "2026-02-12T12:55:57.668205+00:00"
+  "updated_at": "2026-02-12T20:46:27.961378+00:00"
 }

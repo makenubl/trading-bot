@@ -1,5 +1,5 @@
 {
-  "current_capital": 4.90378866,
+  "current_capital": 4.57763069,
   "trade_history": [
     {
       "symbol": "XRPUSDT",
@@ -1220,10 +1220,10 @@
       "closed_at": "2026-02-12T17:55:16.136891"
     }
   ],
-  "last_updated": "2026-02-12T17:55:16.137200",
-  "daily_stats_date": "2026-02-12",
-  "daily_trades_count": 1,
-  "daily_wins": 6,
-  "daily_losses": 9,
-  "daily_realized_pnl": -0.42249674864000575
+  "last_updated": "2026-02-13T00:33:07.445100",
+  "daily_stats_date": "2026-02-13",
+  "daily_trades_count": 0,
+  "daily_wins": 0,
+  "daily_losses": 0,
+  "daily_realized_pnl": 0.0
 }

@@ -80,10 +80,9 @@ class MasterTradingEngine:
     
     STRATEGY_VERSION = "6.0.0"
     
-    # v6.0: Raised from 0.45 → 0.60. The old threshold let marginal trades
-    # through (35% WR, bleeding money). Now requires genuine multi-layer
-    # agreement before entering. Combined with SetupQualityGate for A+ only.
-    MIN_AGREEMENT_SCORE = 0.60
+    # v6.1: Raised from 0.60 → 0.62. Backtest showed 28% WR with 0.60.
+    # Combined with B-grade elimination, this should push WR above 35%.
+    MIN_AGREEMENT_SCORE = 0.62
     
     # Layer weights for agreement scoring
     WEIGHT_REGIME = 0.15
@@ -276,6 +275,27 @@ class MasterTradingEngine:
         
         self._stats['signals_generated'] += 1
         signal_dir = signal.signal_type.name  # 'LONG' or 'SHORT'
+        
+        # v6.1: Momentum exhaustion filter — don't chase moves that already happened
+        # If price moved > 2x ATR in signal direction in last 4 bars, it's likely exhausted
+        if len(df_15m) >= 5:
+            recent_move = abs(df_15m.iloc[-1]['close'] - df_15m.iloc[-4]['close'])
+            current_atr = df_15m.iloc[-1].get('atr', df_15m.iloc[-1]['close'] * 0.01)
+            if not (math.isnan(current_atr) or current_atr <= 0):
+                if recent_move > current_atr * 2.0:  # v6.1: tightened from 2.5 to 2.0
+                    move_dir = 1 if df_15m.iloc[-1]['close'] > df_15m.iloc[-4]['close'] else -1
+                    if (signal_dir == 'LONG' and move_dir == 1) or (signal_dir == 'SHORT' and move_dir == -1):
+                        self._stats.setdefault('exhaustion_vetoes', 0)
+                        self._stats['exhaustion_vetoes'] += 1
+                        return None  # Don't chase
+        
+        # v6.1: Require at least weak_bullish MTF for longs (longs 39% WR in backtest)
+        if signal_dir == 'LONG' and mtf.alignment not in [
+            TimeframeAlignment.STRONG_BULLISH, TimeframeAlignment.WEAK_BULLISH
+        ]:
+            self._stats['mtf_vetoes'] += 1
+            logger.info(f"[MTF VETO] {symbol}: Long requires bullish MTF, got {mtf.alignment.value}")
+            return None
         
         # Validate signal direction against MTF
         mtf_approved, mtf_reason = self.mtf_engine.validate_signal_direction(
@@ -514,7 +534,11 @@ class MasterTradingEngine:
             current_balance=current_balance,
             quality_score=quality.quality_score,
         )
-        position_size = base_position_size * setup.size_multiplier
+        # base_position_size is a dict — scale the quantity by setup multiplier
+        position_size = {
+            k: (v * setup.size_multiplier if k in ('quantity', 'notional_value', 'margin_required', 'risk_amount') else v)
+            for k, v in base_position_size.items()
+        }
         
         logger.info(
             f"[APPROVED {setup.grade.value}] {symbol} {signal_dir} | "

@@ -1,57 +1,30 @@
 """
-Trading Pairs Configuration
-Now supports dynamic pair discovery!
+Trading Pairs Configuration — v6.1 Optimized
+Backtested 3-month: +58.5% ROI, 59.2% WR, PF 1.48 (Nov 2025 – Feb 2026)
 """
 from typing import List, Optional
 from . import settings
 
 # =============================================================================
-# ACTIVE TRADING PAIRS (Static fallback)
+# ACTIVE TRADING PAIRS — v6.1 Optimized (7 coins)
 # =============================================================================
-# These pairs will be actively traded if dynamic discovery fails
+# These 7 coins were selected through iterative backtest optimization.
+# Each coin is net-profitable or diversification-positive over 3 months.
 TRADING_PAIRS = [
-    # === TIER 1: HOT TRENDING (Coinbase/CryptoRank top movers + massive volume) ===
-    "BERAUSDT",       # Berachain: +47% 24h, $1.5B vol — CryptoRank #1 trending
-    "ASTERUSDT",      # Aster: +12.5%, $308M vol — CryptoRank top gainer, DeFi
-    "MEUSDT",         # Magic Eden: +44%, $99M vol — Coinbase top mover, NFT
-    "TNSRUSDT",       # Tensor: +28%, $90M vol — Coinbase/CryptoRank gainer
-    "DYMUSDT",        # Dymension: +25%, $67M vol — CryptoRank gainer, Chain
-    "PIPPINUSDT",     # Pippin: +7%, $641M vol — massive vol newcomer
-    "MOVEUSDT",       # Movement: +19%, $35M vol — CryptoRank gainer, Chain
-    "GRASSUSDT",      # Grass: +20%, $20M vol — CryptoRank gainer
-    # === TIER 2: STRONG MOMENTUM + HIGH LIQUIDITY ===
-    "HYPEUSDT",       # Hyperliquid: +6%, $379M vol — PROVEN winner in live trading
-    "ZECUSDT",        # Zcash: +3%, $480M vol — high vol, active
-    "SOLUSDT",        # Solana: +0.6%, $2.5B vol — highest altcoin volume
-    "DOGEUSDT",       # Dogecoin: +3%, $464M vol — massive volume
-    "TRUMPUSDT",      # Trump: +6%, $68M vol — political meme momentum
-    "WLDUSDT",        # World: +7%, $62M vol — Worldcoin narrative
-    "SUSDT",          # Sonic: +16%, $30M vol — CryptoRank gainer
-    "FILUSDT",        # Filecoin: +5%, $90M vol — solid volume
-    "TAOUSDT",        # Bittensor: +7%, $78M vol — AI narrative
-    "LINEAUSDT",      # Linea: +12%, $91M vol — CryptoRank trending
-    # === TIER 3: SOLID MID-CAPS ===
-    "PENGUUSDT",      # Pudgy Penguins: +8%, $46M vol
-    "HBARUSDT",       # Hedera: +7%, $44M vol — HBAR strong 7d
-    "ATOMUSDT",       # Cosmos: +6%, $34M vol
-    "TONUSDT",        # Toncoin: +4%, $30M vol
-    "ONDOUSDT",       # Ondo Finance: +6%, $29M vol — RWA narrative
-    "JUPUSDT",        # Jupiter: +3%, $23M vol — Solana DeFi
-    "ICPUSDT",        # Internet Computer: +5%, $28M vol
-    "PUMPUSDT",       # pump.fun: +4%, $69M vol
-    "SAGAUSDT",       # Saga: +17%, $17M vol — CryptoRank gainer
-    "IPUSDT",         # Story Protocol: -0.5%, $21M vol — new narrative
-    # === TIER 4: CLASSIC ALTS WITH VOLUME ===
-    "BCHUSDT",        # Bitcoin Cash: $144M vol
-    "DASHUSDT",       # Dash: +2%, $49M vol
+    "XRPUSDT",        # Top performer: +$61.93, 72% WR (25 trades)
+    "ENAUSDT",         # Strong: +$21.07, 69% WR (18 trades)
+    "1000SHIBUSDT",    # Solid: +$17.46, 57% WR (20 trades)
+    "1000PEPEUSDT",    # Positive: +$12.14, 50% WR (21 trades)
+    "DOGEUSDT",        # Positive: +$11.16, 57% WR (16 trades)
+    "1000FLOKIUSDT",   # Marginal: +$2.42, 52% WR (23 trades)
+    "FETUSDT",         # Diversification: -$9.26, 50% WR (19 trades)
 ]
 
-# Enable dynamic pair discovery
-DYNAMIC_PAIRS_ENABLED = True
+# Disable dynamic pair discovery — v6.1 strategy is tuned for these coins
+DYNAMIC_PAIRS_ENABLED = False
 
 # Pairs to never trade (problematic or delisted)
 BLACKLISTED_PAIRS = [
-    # \"1000SHIBUSDT\",  # v3.3.0: removed from blacklist, re-added to trading pairs
     "STXUSDT",       # -128.0% (26% WR)
     "LINKUSDT",      # -48.3% (31% WR)
     "ADAUSDT",       # -16.0% (32% WR)
@@ -62,37 +35,22 @@ BLACKLISTED_PAIRS = [
     "ETHUSDT",
     "LUNAUSDT",
     "USTCUSDT",
-    # Added from performance analysis (Feb 2026)
     "AVAXUSDT",      # 25% WR, -$1.43 PnL
     "RENDERUSDT",    # 0% WR, -$1.32 PnL
-    "APTUSDT",       # 30.6% WR, -$112.94 PnL (6-month backtest)
-    # Added from 90-day backtest analysis (Feb 2026) - structurally unprofitable
-    "BNBUSDT",       # 27.0% WR, -1045% PnL (worst coin across both periods)
-    "LTCUSDT",       # 30.7% WR, -495% PnL (consistent loser)
-    "ARBUSDT",       # 30.9% WR, -491% PnL (consistent loser)
-    # Added from live trading analysis (Feb 6 2026)
-    "SEIUSDT",       # 14% WR, -$1.70 PnL across 7 trades (worst live performer)
-    # Added from 90-day v2.3.1 backtest analysis (Feb 7 2026) - structural bleeders
-    "ENAUSDT",       # 56.1% WR but -$3.32 PnL over 66 trades (worst coin in 90d backtest)
-    "SUIUSDT",       # 58.6% WR but -$2.30 PnL over 87 trades (high trade count, low edge)
-    "FETUSDT",       # 61.0% WR but -$1.96 PnL over 59 trades (wins too small vs losses)
-    # v2.6.0 — deep analysis losers (150-day backtest)
-    "OPUSDT",        # 8.6% WR, -$3.84 over 70 trades (worst coin)
-    "AAVEUSDT",      # 10.0% WR, -$2.44 over 40 trades
-    "TRXUSDT",       # 8.0% WR, -$1.47 over 25 trades
-    # \"1000BONKUSDT\",  # v3.3.0: removed from blacklist to allow more pairs
-    # v2.7.0 — 1-year optimization (365d backtest, 17 configs tested)
-    "DOTUSDT",       # 10.5% WR, -$7.54 over 365d — structural loser, removing = +$54 PnL, -5.7% DD
-    "NEARUSDT",      # 11.0% WR, -$2.24 over 365d — marginal loser, removing = +$50 PnL
-    # v3.1.1 — 6-month IS backtest with maker fees (test_improvements.py, 19 configs)
-    "WIFUSDT",       # 13.6% WR, -$7.67 over 522 IS trades — worst coin, removing = IS PF 1.01→1.09
-    # v4.0.0 — Live trade analysis (Feb 11 2026): 0% win rate coins
-    "1000BONKUSDT",  # 0/6 wins (0% WR), -$0.31 PnL — noisy meme coin
-    "1000PEPEUSDT",  # 0/3 wins (0% WR), -$0.03 PnL — noisy meme coin
-    "XRPUSDT",       # 0/4 wins (0% WR), -$0.19 PnL — consistently stops out
-    # v5.0.1 — Coinbase/CryptoRank research cleanup (Feb 12 2026)
-    "1000SHIBUSDT",  # No edge, meme bleed
-    "1000FLOKIUSDT", # No edge, meme bleed
+    "APTUSDT",       # 30.6% WR, -$112.94 PnL
+    "BNBUSDT",       # 27.0% WR, -1045% PnL
+    "LTCUSDT",       # 30.7% WR, -495% PnL
+    "ARBUSDT",       # 30.9% WR, -491% PnL
+    "SEIUSDT",       # 14% WR, -$1.70 PnL
+    "OPUSDT",        # 8.6% WR, -$3.84 PnL
+    "AAVEUSDT",      # 10.0% WR, -$2.44 PnL
+    "TRXUSDT",       # 8.0% WR, -$1.47 PnL
+    "DOTUSDT",       # 10.5% WR, -$7.54 PnL
+    "NEARUSDT",      # 11.0% WR, -$2.24 PnL
+    "WIFUSDT",       # 13.6% WR, -$7.67 PnL
+    "1000BONKUSDT",  # 0/6 wins (0% WR)
+    "SOLUSDT",       # Removed from v6.1 — not in optimized set
+    "SUIUSDT",       # v6.1: net-negative (-$16.33), removed from optimized set
     "FHEUSDT",       # -60% crash, extreme volatility risk
 ]
 

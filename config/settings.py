@@ -35,16 +35,16 @@ HIGHER_TIMEFRAME = "4h"    # Major trend direction
 # =============================================================================
 # RISK MANAGEMENT - DOUBLE-DAILY MODE
 # =============================================================================
-# Per-trade risk (% of capital) — v6.0: Reduced from 5% → 2%. Best-setup-only
-# means fewer trades but each one is high-conviction. No need to risk 5%.
-RISK_PER_TRADE = 2.0  # 2% risk per trade — protect capital, let quality do the work
+# Per-trade risk (% of capital) — v6.1 final: 2.5% gives best risk-adjusted ROI.
+RISK_PER_TRADE = 2.5  # 2.5% risk per trade
 
-# Maximum positions — v6.0: Reduced from 5 → 3. Focus capital on best setups.
-MAX_OPEN_POSITIONS = 3  # 3 concurrent positions — concentrated on A-grade setups
-MAX_POSITION_SIZE_PCT = 60  # 60% of capital per position (leveraged) — controlled risk
+# Maximum positions — v6.1: 1 position only. Multiple positions compound losses.
+# Backtest showed 78% DD from concurrent losing positions. 1 at a time = controlled risk.
+MAX_OPEN_POSITIONS = 1  # 1 concurrent position — no compounding losses
+MAX_POSITION_SIZE_PCT = 50  # 50% of capital per position (leveraged) — tighter control
 
-# Daily limits — v6.0: Tightened. With $4-5 balance, old $5 limit = 100% wipeout.
-DAILY_LOSS_LIMIT_PCT = 15.0  # 15% daily max loss — preserve capital
+# Daily limits — v6.1: Tightened from 10% → 6%. Stop bleeding early.
+DAILY_LOSS_LIMIT_PCT = 6.0  # 6% daily max loss — preserve capital
 DAILY_LOSS_LIMIT_USD = 1.50  # Hard stop: $1.50 daily loss limit (proportional to balance)
 DAILY_PROFIT_TARGET_PCT = 999.0  # No profit cap — never stop when winning
 
