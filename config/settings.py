@@ -47,9 +47,9 @@ DAILY_LOSS_LIMIT_PCT = 40.0  # Wide daily loss limit — stay in the game
 DAILY_LOSS_LIMIT_USD = 5.0   # Hard stop: pause trading if daily loss exceeds $5
 DAILY_PROFIT_TARGET_PCT = 999.0  # No profit cap — never stop when winning
 
-# Stop loss and take profit - v4.0 SMART (wider SL to avoid noise stops)
-DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% SL (8% with 10x lev) — structure-based, avoids noise
-DEFAULT_TAKE_PROFIT_PCT = 2.5  # 2.5% TP (25% with 10x lev) — 3:1 reward:risk ratio
+# Stop loss and take profit — v5.1: WIDENED to reduce premature stopouts
+DEFAULT_STOP_LOSS_PCT = 1.2  # 1.2% SL (12% with 10x lev) — wider to avoid noise stopouts
+DEFAULT_TAKE_PROFIT_PCT = 3.0  # 3.0% TP (30% with 10x lev) — 2.5:1 reward:risk ratio
 TRAILING_STOP_ENABLED = True  # Trail profits to let winners run
 TRAILING_STOP_ACTIVATION_PCT = 1.0  # Activate trail after 1.0% profit (10% w/ 10x)
 TRAILING_STOP_CALLBACK_PCT = 0.4  # 0.4% callback — give room to run

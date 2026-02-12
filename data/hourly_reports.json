@@ -1077,5 +1077,25 @@
   "signals": 0,
   "skips": 0,
   "regime": "BEAR"
+ },
+ {
+  "timestamp": "2026-02-12T11:43:58.244173+00:00",
+  "hour": "2026-02-12 11:00 UTC",
+  "balance": 4.9,
+  "available": 1.29,
+  "open_positions": 0,
+  "unrealised_pnl": 0.0,
+  "daily_pnl": -0.1241,
+  "daily_trades": 43,
+  "daily_wins": 6,
+  "daily_losses": 5,
+  "daily_win_rate": 14.0,
+  "hour_trades": 0,
+  "hour_pnl": 0,
+  "hour_trade_details": [],
+  "scans": 0,
+  "signals": 0,
+  "skips": 0,
+  "regime": "BEAR"
  }
 ]

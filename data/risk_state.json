@@ -1,5 +1,5 @@
 {
-  "current_capital": 8.08141096,
+  "current_capital": 4.90378866,
   "trade_history": [
     {
       "symbol": "ZECUSDT",
@@ -1212,9 +1212,9 @@
       "closed_at": "2026-02-12T16:27:00.956195"
     }
   ],
-  "last_updated": "2026-02-12T16:27:18.414108",
+  "last_updated": "2026-02-12T16:45:00.426388",
   "daily_stats_date": "2026-02-12",
-  "daily_trades_count": 38,
+  "daily_trades_count": 44,
   "daily_wins": 6,
   "daily_losses": 5,
   "daily_realized_pnl": -0.12414044864000563
