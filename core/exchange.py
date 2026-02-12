@@ -37,6 +37,29 @@ class BinanceExchange:
         self._exchange_info_time = 0
         
         logger.info("Binance exchange initialized")
+
+    @staticmethod
+    def _is_post_only_rejection(error: BinanceAPIException) -> bool:
+        """Return True when Binance rejects a post-only order."""
+        # python-binance exposes code/message inconsistently across versions,
+        # so check both structured code and normalized text.
+        try:
+            code = int(getattr(error, "code", 0))
+        except Exception:
+            code = 0
+
+        if code in (-5022, -5028):
+            return True
+
+        msg = str(error).lower()
+        keywords = (
+            "post only",
+            "post-only",
+            "gtx",
+            "could not be executed as maker",
+            "would be immediately",
+        )
+        return any(k in msg for k in keywords)
     
     # =========================================================================
     # ACCOUNT METHODS
@@ -276,9 +299,12 @@ class BinanceExchange:
             logger.info(f"Limit order placed [{fee_type}]: {side} {quantity} {symbol} @ {price}")
             return order
         except BinanceAPIException as e:
-            # If GTX rejected (would take liquidity), fall back to GTC
-            if post_only and ('Post-only' in str(e) or 'GTX' in str(e) or '-5028' in str(e)):
-                logger.warning(f"Post-only rejected for {symbol} (would be taker), retrying with GTC")
+            # If post-only rejected (would take liquidity), fall back to GTC.
+            if post_only and self._is_post_only_rejection(e):
+                logger.warning(
+                    f"Post-only rejected for {symbol} (code={getattr(e, 'code', 'n/a')}), "
+                    "retrying with GTC"
+                )
                 return self.place_limit_order(symbol, side, quantity, price, reduce_only, 'GTC', False)
             logger.error(f"Error placing limit order: {e}")
             raise

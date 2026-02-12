@@ -56,6 +56,10 @@ class BaseStrategy(ABC):
     def get_name(self) -> str:
         pass
 
+    def validate_signal(self, signal: TradingSignal, df_higher_tf: pd.DataFrame) -> bool:
+        """Optional higher-timeframe filter; default accepts all."""
+        return True
+
 
 class MultiFactorStrategy(BaseStrategy):
     """Multi-Factor Momentum Strategy - ACTIVE IN PRODUCTION"""
@@ -454,4 +458,363 @@ class MultiFactorStrategy(BaseStrategy):
                 )
             return False
         
+        return True
+
+
+class MomentumShortV5Strategy(BaseStrategy):
+    """v5 momentum short-only strategy from the best-tested 69-day profile."""
+
+    STRATEGY_VERSION = "5.0.0-live"
+
+    def __init__(self, exchange=None):
+        self.exchange = exchange
+        self.indicators = TechnicalIndicators()
+        logger.info(f"Initialized {self.get_name()} v{self.STRATEGY_VERSION}")
+
+    def get_name(self) -> str:
+        return "Momentum Short v5"
+
+    def analyze(
+        self,
+        df: pd.DataFrame,
+        symbol: str,
+        funding_rate: Optional[float] = None,
+        predicted_funding: Optional[float] = None
+    ) -> Optional[TradingSignal]:
+        if len(df) < 200:
+            return None
+
+        if 'ema_fast' not in df.columns:
+            df = TechnicalIndicators.add_all_indicators(df)
+
+        work = df.copy()
+        work['ema50_v5'] = work['close'].ewm(span=50, adjust=False).mean()
+        work['ret12_v5'] = work['close'].pct_change(12)
+        vol_mean = work['volume'].rolling(50).mean()
+        vol_std = work['volume'].rolling(50).std().replace(0, float('nan'))
+        work['vol_z_v5'] = (work['volume'] - vol_mean) / vol_std
+
+        latest = work.iloc[-1]
+        current_price = float(latest['close'])
+        atr = float(latest.get('atr', float('nan')))
+        adx = float(latest.get('adx', 0.0)) if not pd.isna(latest.get('adx', 0.0)) else 0.0
+        rsi = float(latest.get('rsi', 50.0)) if not pd.isna(latest.get('rsi', 50.0)) else 50.0
+        ret12 = float(latest.get('ret12_v5', float('nan')))
+        vol_z = float(latest.get('vol_z_v5', float('nan')))
+        ema50 = float(latest.get('ema50_v5', float('nan')))
+
+        required = [current_price, ret12, vol_z, ema50]
+        if any(not math.isfinite(v) for v in required):
+            return None
+
+        if not math.isfinite(atr) or atr <= 0:
+            atr = current_price * 0.01
+
+        ret_threshold = float(getattr(settings, 'V5_RET12_THRESHOLD', 0.014))
+        vol_threshold = float(getattr(settings, 'V5_VOLUME_Z_THRESHOLD', 1.0))
+        sl_mult = float(getattr(settings, 'V5_SL_ATR_MULT', 1.2))
+        tp_mult = float(getattr(settings, 'V5_TP_ATR_MULT', 2.4))
+
+        short_cond = (
+            ret12 <= -ret_threshold
+            and vol_z >= vol_threshold
+            and current_price < ema50
+        )
+
+        if short_cond:
+            ret_component = min(1.0, abs(ret12) / max(ret_threshold, 1e-9))
+            vol_component = min(1.0, vol_z / max(vol_threshold, 1e-9))
+            strength = min(1.0, 0.5 * ret_component + 0.5 * vol_component)
+            signal_type = SignalType.SHORT
+            reasons = [
+                f"ret12 {ret12 * 100:.2f}% <= -{ret_threshold * 100:.2f}%",
+                f"vol_z {vol_z:.2f} >= {vol_threshold:.2f}",
+                "close < ema50",
+            ]
+            stop_loss = current_price + (sl_mult * atr)
+            take_profit = current_price - (tp_mult * atr)
+        else:
+            signal_type = SignalType.NEUTRAL
+            strength = 0.0
+            reasons = ["No short signal"]
+            stop_loss = 0.0
+            take_profit = 0.0
+
+        signal = TradingSignal(
+            symbol=symbol,
+            signal_type=signal_type,
+            strength=strength,
+            entry_price=current_price,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            reasons=reasons,
+            indicators=TechnicalIndicators.get_latest_indicators(work),
+            timestamp=work.index[-1]
+        )
+
+        if SIGNAL_STORE_AVAILABLE:
+            log_signal_datapoint(
+                symbol=symbol,
+                price=current_price,
+                rsi=rsi,
+                macd_hist=float(latest.get('macd_hist', 0.0)) if not pd.isna(latest.get('macd_hist', 0.0)) else 0.0,
+                trend=int(latest.get('trend', 0)) if not pd.isna(latest.get('trend', 0)) else 0,
+                adx=adx,
+                bb_position=float(latest.get('bb_position', 0.5)) if not pd.isna(latest.get('bb_position', 0.5)) else 0.5,
+                volume_ratio=float(latest.get('volume_ratio', 1.0)) if not pd.isna(latest.get('volume_ratio', 1.0)) else 1.0,
+                price_change_1h=((current_price - float(work.iloc[-4]['close'])) / float(work.iloc[-4]['close']) * 100) if len(work) >= 4 and float(work.iloc[-4]['close']) > 0 else 0.0,
+                long_score=0.0,
+                short_score=strength if signal_type == SignalType.SHORT else 0.0,
+                is_bear_market=bool(current_price < ema50),
+                is_volatile=bool((atr / current_price) * 100 > 1.5) if current_price > 0 else False,
+                signal_type=signal_type.name,
+                signal_strength=strength
+            )
+
+        if signal.is_valid:
+            logger.info(
+                f"Signal: {symbol} SHORT ({strength:.2f}) - "
+                f"ret12={ret12 * 100:.2f}%, vol_z={vol_z:.2f}, ATR={atr/current_price*100:.2f}%"
+            )
+
+        return signal
+
+    def validate_signal(self, signal: TradingSignal, df_higher_tf: pd.DataFrame) -> bool:
+        """v5 profile does not apply a higher-timeframe rejection gate."""
+        return True
+
+
+class VolatilityATRStrategy(BaseStrategy):
+    """Regime-adaptive volatility strategy with ATR-based exits."""
+
+    STRATEGY_VERSION = "1.0.0"
+
+    def __init__(self, exchange=None):
+        self.exchange = exchange
+        self.indicators = TechnicalIndicators()
+        logger.info(f"Initialized {self.get_name()} v{self.STRATEGY_VERSION}")
+
+    def get_name(self) -> str:
+        return "Volatility-ATR Adaptive"
+
+    def analyze(
+        self,
+        df: pd.DataFrame,
+        symbol: str,
+        funding_rate: Optional[float] = None,
+        predicted_funding: Optional[float] = None
+    ) -> Optional[TradingSignal]:
+        if len(df) < 80:
+            return None
+
+        if 'ema_fast' not in df.columns:
+            df = TechnicalIndicators.add_all_indicators(df)
+
+        latest = df.iloc[-1]
+        prev = df.iloc[-2]
+
+        # Guard against incomplete warmup bars.
+        required = ['close', 'atr', 'adx', 'rsi', 'bb_position', 'macd_hist', 'trend']
+        if any(pd.isna(latest.get(c)) for c in required):
+            return None
+
+        current_price = float(latest['close'])
+        atr = float(latest['atr'])
+        adx = float(latest['adx'])
+        rsi = float(latest['rsi'])
+        bb_position = float(latest['bb_position'])
+        trend = int(latest['trend'])
+        volume_ratio = float(latest['volume_ratio']) if 'volume_ratio' in df.columns and not pd.isna(latest['volume_ratio']) else 1.0
+        macd_hist = float(latest['macd_hist']) if not pd.isna(latest['macd_hist']) else 0.0
+        prev_macd_hist = float(prev['macd_hist']) if not pd.isna(prev['macd_hist']) else macd_hist
+
+        if not math.isfinite(atr) or atr <= 0:
+            atr = current_price * 0.01
+
+        long_score = 0.0
+        short_score = 0.0
+        reasons_long: List[str] = []
+        reasons_short: List[str] = []
+
+        trend_adx = float(getattr(settings, 'VOL_ATR_TREND_ADX', 25))
+        meanrev_adx_max = float(getattr(settings, 'VOL_ATR_MEANREV_ADX_MAX', 18))
+
+        # Trend regime: follow structure + momentum.
+        if adx >= trend_adx:
+            if trend == 1 and rsi >= 55:
+                long_score += 0.55
+                reasons_long.append("Trend regime long")
+            elif trend == -1 and rsi <= 45:
+                short_score += 0.55
+                reasons_short.append("Trend regime short")
+
+            if macd_hist > prev_macd_hist and macd_hist > 0:
+                long_score += 0.12
+                reasons_long.append("MACD acceleration")
+            elif macd_hist < prev_macd_hist and macd_hist < 0:
+                short_score += 0.12
+                reasons_short.append("MACD acceleration")
+
+            if volume_ratio >= 1.2:
+                if long_score > short_score:
+                    long_score += 0.10
+                    reasons_long.append("Volume expansion")
+                elif short_score > long_score:
+                    short_score += 0.10
+                    reasons_short.append("Volume expansion")
+
+        # Mean-reversion regime: fade extremes only in low-trend tape.
+        elif adx <= meanrev_adx_max:
+            if rsi < 26 and bb_position < 0.10:
+                long_score += 0.58
+                reasons_long.append("Oversold reversion")
+            elif rsi > 74 and bb_position > 0.90:
+                short_score += 0.58
+                reasons_short.append("Overbought reversion")
+
+            if macd_hist > prev_macd_hist and long_score > 0:
+                long_score += 0.08
+            elif macd_hist < prev_macd_hist and short_score > 0:
+                short_score += 0.08
+
+        # Transitional regime: stay selective.
+        else:
+            if trend == 1 and macd_hist > 0 and rsi > 52:
+                long_score += 0.42
+                reasons_long.append("Transition long")
+            elif trend == -1 and macd_hist < 0 and rsi < 48:
+                short_score += 0.42
+                reasons_short.append("Transition short")
+
+        # 1h momentum confirmation from 15m bars.
+        if len(df) >= 4:
+            price_1h_ago = float(df.iloc[-4]['close'])
+            if price_1h_ago > 0:
+                chg_1h = ((current_price - price_1h_ago) / price_1h_ago) * 100
+                if chg_1h > 0.8:
+                    long_score += 0.08
+                elif chg_1h < -0.8:
+                    short_score += 0.08
+
+        # Funding bias (lighter than MultiFactor).
+        if funding_rate is not None and math.isfinite(funding_rate):
+            if funding_rate >= settings.FUNDING_RATE_EXTREME_LONG:
+                short_score += 0.08
+                reasons_short.append("Extreme positive funding")
+            elif funding_rate <= settings.FUNDING_RATE_EXTREME_SHORT:
+                long_score += 0.08
+                reasons_long.append("Extreme negative funding")
+
+        long_score = min(1.0, long_score)
+        short_score = min(1.0, short_score)
+
+        # Direction filter compatibility with existing deployment controls.
+        if not getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+            if getattr(settings, 'SHORTS_ONLY_MODE', False):
+                long_score = 0.0
+
+        min_adx = float(getattr(settings, 'MIN_ADX_THRESHOLD', 0))
+        if min_adx > 0 and adx < min_adx:
+            long_score = 0.0
+            short_score = 0.0
+
+        min_strength = float(getattr(settings, 'VOL_ATR_MIN_STRENGTH', 0.50))
+
+        # ATR-based dynamic exits.
+        sl_mult = float(getattr(settings, 'VOL_ATR_SL_MULT', 1.5))
+        tp_mult = float(getattr(settings, 'VOL_ATR_TP_MULT', 2.5))
+        sl_pct = max(0.004, min((sl_mult * atr) / current_price, 0.03))
+        tp_pct = max(0.008, min((tp_mult * atr) / current_price, 0.06))
+
+        if long_score > short_score and long_score >= min_strength:
+            signal_type = SignalType.LONG
+            strength = long_score
+            reasons = reasons_long if reasons_long else ["ATR trend long"]
+            stop_loss = current_price * (1 - sl_pct)
+            take_profit = current_price * (1 + tp_pct)
+        elif short_score > long_score and short_score >= min_strength:
+            signal_type = SignalType.SHORT
+            strength = short_score
+            reasons = reasons_short if reasons_short else ["ATR trend short"]
+            stop_loss = current_price * (1 + sl_pct)
+            take_profit = current_price * (1 - tp_pct)
+        else:
+            signal_type = SignalType.NEUTRAL
+            strength = max(long_score, short_score)
+            reasons = ["No clear signal"]
+            stop_loss = 0.0
+            take_profit = 0.0
+
+        signal = TradingSignal(
+            symbol=symbol,
+            signal_type=signal_type,
+            strength=strength,
+            entry_price=current_price,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            reasons=reasons,
+            indicators=TechnicalIndicators.get_latest_indicators(df),
+            timestamp=df.index[-1]
+        )
+
+        if SIGNAL_STORE_AVAILABLE:
+            log_signal_datapoint(
+                symbol=symbol,
+                price=current_price,
+                rsi=rsi,
+                macd_hist=macd_hist,
+                trend=trend,
+                adx=adx,
+                bb_position=bb_position,
+                volume_ratio=volume_ratio,
+                price_change_1h=((current_price - float(df.iloc[-4]['close'])) / float(df.iloc[-4]['close']) * 100) if len(df) >= 4 and float(df.iloc[-4]['close']) > 0 else 0.0,
+                long_score=long_score,
+                short_score=short_score,
+                is_bear_market=bool(trend == -1 and current_price < float(latest['ema_slow'])),
+                is_volatile=bool(float(latest.get('atr_pct', (atr / current_price) * 100)) > 1.5),
+                signal_type=signal_type.name,
+                signal_strength=strength
+            )
+
+        if signal.is_valid:
+            logger.info(
+                f"Signal: {symbol} {signal_type.name} ({strength:.2f}) - "
+                f"ADX={adx:.1f}, RSI={rsi:.1f}, ATR={atr/current_price*100:.2f}%"
+            )
+
+        return signal
+
+    def validate_signal(self, signal: TradingSignal, df_higher_tf: pd.DataFrame) -> bool:
+        """Simple higher-timeframe alignment filter."""
+        if df_higher_tf is None or len(df_higher_tf) < 50:
+            return True
+
+        if 'ema_fast' not in df_higher_tf.columns:
+            df_higher_tf = TechnicalIndicators.add_all_indicators(df_higher_tf)
+
+        htf_latest = df_higher_tf.iloc[-1]
+        higher_trend = htf_latest.get('trend', 0)
+        htf_rsi = htf_latest.get('rsi', 50)
+
+        rejection_reason = None
+        if signal.signal_type == SignalType.LONG and higher_trend == -1 and htf_rsi < 50:
+            rejection_reason = f"Long against HTF trend (RSI {htf_rsi:.1f})"
+        elif signal.signal_type == SignalType.SHORT and higher_trend == 1 and htf_rsi > 50:
+            rejection_reason = f"Short against HTF trend (RSI {htf_rsi:.1f})"
+
+        if rejection_reason:
+            logger.info(f"Rejected: {rejection_reason}")
+            if SIGNAL_STORE_AVAILABLE:
+                log_htf_rejection(
+                    symbol=signal.symbol,
+                    signal_type=signal.signal_type.name,
+                    signal_strength=signal.strength,
+                    htf_trend=higher_trend,
+                    htf_rsi=htf_rsi,
+                    htf_rsi_prev=htf_rsi,
+                    rejection_reason=rejection_reason,
+                    price=signal.entry_price
+                )
+            return False
+
         return True

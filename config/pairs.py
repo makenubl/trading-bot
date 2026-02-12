@@ -3,6 +3,7 @@ Trading Pairs Configuration
 Now supports dynamic pair discovery!
 """
 from typing import List, Optional
+from . import settings
 
 # =============================================================================
 # ACTIVE TRADING PAIRS (Static fallback)
@@ -195,6 +196,10 @@ def get_active_pairs() -> list:
     Scans top movers (gainers/losers with volume) instead of fixed list.
     """
     global _exchange_ref
+
+    strategy_name = getattr(settings, "ACTIVE_STRATEGY", "").strip().lower()
+    if strategy_name in {"momentum_short_v5", "momentum_v5", "v5"}:
+        return list(getattr(settings, "V5_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
     
     # Try dynamic pairs first (top movers)
     if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
