@@ -1,0 +1,11 @@
+{
+  "score": -0.7,
+  "label": "Extreme Fear",
+  "fear_greed_index": 5,
+  "long_short_ratio": 1.8514,
+  "signals": {
+    "fear_greed": "bullish",
+    "long_short": "bearish"
+  },
+  "updated_at": "2026-02-12T11:27:13.757449+00:00"
+}

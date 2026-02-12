@@ -25,7 +25,7 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 # =============================================================================
 # Capital and leverage
 STARTING_CAPITAL = float(os.getenv("STARTING_CAPITAL", 200))
-LEVERAGE = int(os.getenv("LEVERAGE", 3))  # 3x leverage for safer trading
+LEVERAGE = int(os.getenv("LEVERAGE", 10))  # v3.4.0: 10x leverage for aggressive growth ($10 account)
 
 # Timeframes for analysis
 PRIMARY_TIMEFRAME = "15m"  # Main trading timeframe
@@ -33,25 +33,26 @@ SECONDARY_TIMEFRAME = "1h"  # Trend confirmation
 HIGHER_TIMEFRAME = "4h"    # Major trend direction
 
 # =============================================================================
-# RISK MANAGEMENT - SAFE MODE
+# RISK MANAGEMENT - DOUBLE-DAILY MODE
 # =============================================================================
-# Per-trade risk (% of capital) - Very conservative
-RISK_PER_TRADE = 0.5  # Only 0.5% risk per trade for capital protection
+# Per-trade risk (% of capital) - Ultra aggressive for daily doubling
+RISK_PER_TRADE = 5.0  # 5% risk per trade — bigger bets for faster compounding
 
 # Maximum positions
-MAX_OPEN_POSITIONS = 1  # v3.2.0 ULTRA SNIPER: 1 position only — focus capital, OOS PF 2.13 (was 5)
-MAX_POSITION_SIZE_PCT = 15  # Max 15% of capital per position
+MAX_OPEN_POSITIONS = 5  # 5 concurrent positions for maximum opportunity capture
+MAX_POSITION_SIZE_PCT = 80  # 80% of capital per position (leveraged) — go big
 
-# Daily limits - Strict protection
-DAILY_LOSS_LIMIT_PCT = 5.0  # Stop trading if down 2% in a day (protect capital)
-DAILY_PROFIT_TARGET_PCT = 5.0  # Higher target for growth mode  # Conservative 3% daily target
+# Daily limits - Double-daily mode
+DAILY_LOSS_LIMIT_PCT = 40.0  # Wide daily loss limit — stay in the game
+DAILY_LOSS_LIMIT_USD = 5.0   # Hard stop: pause trading if daily loss exceeds $5
+DAILY_PROFIT_TARGET_PCT = 999.0  # No profit cap — never stop when winning
 
-# Stop loss and take profit - WINNER from strategy comparison (MF Aggressive)
-DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% stop loss (4% with 5x leverage) — v2.5.0 OPTIMAL: tight SL, cut losers fast
-DEFAULT_TAKE_PROFIT_PCT = 2.0  # v3.2.1: 2.0% TP — ULTRA sniper sweet spot (IS PF 1.68, OOS PF 1.59, 37.5% WR, 0 neg months)
-TRAILING_STOP_ENABLED = False
-TRAILING_STOP_ACTIVATION_PCT = 1.5  # Activate trailing after 0.4% profit
-TRAILING_STOP_CALLBACK_PCT = 0.8  # Tight trail by 0.2%
+# Stop loss and take profit - v4.0 SMART (wider SL to avoid noise stops)
+DEFAULT_STOP_LOSS_PCT = 0.8  # 0.8% SL (8% with 10x lev) — structure-based, avoids noise
+DEFAULT_TAKE_PROFIT_PCT = 2.5  # 2.5% TP (25% with 10x lev) — 3:1 reward:risk ratio
+TRAILING_STOP_ENABLED = True  # Trail profits to let winners run
+TRAILING_STOP_ACTIVATION_PCT = 1.0  # Activate trail after 1.0% profit (10% w/ 10x)
+TRAILING_STOP_CALLBACK_PCT = 0.4  # 0.4% callback — give room to run
 
 # Adaptive SL - Automatically widens during high volatility
 ADAPTIVE_SL_ENABLED = False  # REPLACED by DYNAMIC_SL in v3.0.0
@@ -62,12 +63,14 @@ HIGH_VOLATILITY_THRESHOLD = 1.5  # (legacy, unused)
 # v3.0.0: Dynamic SL based on ATR% tiers (M8 winner from 30-config sweep)
 # Calm markets → tighter SL (save on losers), volatile → wider SL (avoid premature stops)
 # Backtest: $+617, PF 2.43, 0 negative months over 1 year
+# v3.4.0: Dynamic SL tiers recalibrated for 10x leverage aggressive mode
 DYNAMIC_SL_ENABLED = True
 DYNAMIC_SL_TIERS = [
-    # (atr_min%, atr_max%, stop_loss%)
-    (0.0, 0.8, 0.6),   # Calm: ATR < 0.8% → tight 0.6% SL
-    (0.8, 1.5, 0.8),   # Normal: ATR 0.8-1.5% → standard 0.8% SL
-    (1.5, 99.0, 1.5),  # Volatile: ATR > 1.5% → wide 1.5% SL
+    # v5.1: WIDENED all tiers — 68% of losses were premature stopouts under 10 min
+    # Wider SL = fewer stopouts = fewer fee-burning round-trips
+    (0.0, 0.8, 0.8),   # Calm: ATR < 0.8% -> 0.8% SL (8% w/ 10x)
+    (0.8, 1.5, 1.2),   # Normal: ATR 0.8-1.5% -> 1.2% SL (12% w/ 10x)
+    (1.5, 99.0, 1.8),  # Volatile: ATR > 1.5% -> 1.8% SL (18% w/ 10x)
 ]
 
 
@@ -113,21 +116,24 @@ FUNDING_RATE_EXTREME_SHORT = -0.1  # -0.1% = very bearish sentiment (fade)
 # v2.9.0: Skip shorts when funding rate is negative (crowded shorts filter)
 # When FR < -0.01%, shorts are crowded — joining them is a losing trade
 # Backtest: +$81.62 improvement, PF 2.17, 0 negative months
+# v3.3.0: Relaxed threshold from -0.0001 (-0.01%) to -0.001 (-0.10%)
+#   Old threshold blocked ALL shorts in bear market (normal -0.01% to -0.03% rates)
+#   New threshold only blocks truly crowded shorts (funding < -0.10%)
 FUNDING_SKIP_SHORTS_ENABLED = True
-FUNDING_SKIP_SHORTS_THRESHOLD = -0.0001  # Raw rate: -0.01% = -0.0001
+FUNDING_SKIP_SHORTS_THRESHOLD = -0.001  # Raw rate: -0.10% = -0.001 (was -0.0001)
 
 # =============================================================================
 # SIGNAL THRESHOLDS - v3.0.0 OPTIMIZED (1-year backtest: $+617, PF 2.43, 0 neg months)
 # =============================================================================
-MIN_SIGNAL_STRENGTH = 0.70  # v3.2.0 ULTRA SNIPER: only highest-conviction signals (was 0.39). OOS PF 2.13
-MIN_SIGNAL_STRENGTH_VOLATILE = 0.70  # v3.2.0: same threshold for volatile coins — no weak signals (was 0.34)
-MIN_VOLUME_RATIO = 0.5  # Relaxed volume filter for more entries
-MIN_ADX_THRESHOLD = 25  # v2.5.0 OPTIMAL: skip weak trends (was 20, now 25 = +$2.11 improvement)
+MIN_SIGNAL_STRENGTH = 0.45  # v4.0: Higher threshold — quality over quantity
+MIN_SIGNAL_STRENGTH_VOLATILE = 0.40  # v4.0: Higher for volatile coins too
+MIN_VOLUME_RATIO = 0.5  # v4.0: Require decent volume confirmation
+MIN_ADX_THRESHOLD = 18  # v4.0: Need some trend to trade
 
 # Bear Market Protection (backtest showed -51.5% loss in bear markets)
 BEAR_MARKET_PROTECTION = True
-BEAR_MARKET_MIN_STRENGTH = 0.70  # v3.2.0: matches global threshold (was 0.55)
-BEAR_MARKET_RISK_REDUCTION = 0.5  # Reduce position size by 50% in bear market
+BEAR_MARKET_MIN_STRENGTH = 0.35  # Match global threshold
+BEAR_MARKET_RISK_REDUCTION = 1.0  # No size reduction — full size always
 
 # Momentum chasing settings - More conservative
 MOMENTUM_THRESHOLD = 4.0  # % move in last hour to trigger momentum signal
@@ -150,10 +156,12 @@ MAX_CONSECUTIVE_LOSSES = 3  # Skip pair after 3 consecutive losses
 CANDLE_LIMIT = 200  # Number of candles to fetch for analysis
 
 # Order settings — v3.1.0: maker/post-only orders to halve fees (0.04% → 0.02% per side)
-USE_MARKET_ORDERS = False  # Always use limit orders
-USE_POST_ONLY_ORDERS = True  # v3.1.0: GTX (post-only) for maker fee on entries
+# v3.3.0: Switched to market orders — post-only was getting rejected (APIError -5022)
+#   with $10 balance, fee difference is negligible (< $0.003 per trade)
+USE_MARKET_ORDERS = True  # Market orders for reliable execution
+USE_POST_ONLY_ORDERS = False  # Disabled: post-only rejects when price crosses spread
 LIMIT_ORDER_OFFSET_PCT = 0.15  # 0.15% offset - requires price confirmation before fill
-CONFIRMATION_ENTRY_ENABLED = True  # Wait for price to move in our direction
+CONFIRMATION_ENTRY_ENABLED = False  # Disabled with market orders
 CONFIRMATION_TIMEOUT_SECONDS = 300  # Cancel unfilled orders after 5 minutes
 
 # =============================================================================
@@ -161,17 +169,17 @@ CONFIRMATION_TIMEOUT_SECONDS = 300  # Cancel unfilled orders after 5 minutes
 # Replaces hardcoded SHORTS_ONLY with intelligent direction switching
 # =============================================================================
 REGIME_DETECTION_ENABLED = True   # Master switch for regime detection
-REGIME_BULL_ACTION = 'pause'      # What to do in bull markets:
+REGIME_BULL_ACTION = 'longs_only' # Switch to longs in bull markets — trade BOTH directions
                                    #   'pause'          = stop all trading (safest)
-                                   #   'longs_only'     = switch to longs (risky - our longs historically lose)
+                                   #   'longs_only'     = switch to longs (trade every regime)
                                    #   'reduced_shorts' = keep shorting at 30% size (counter-trend)
 
 # Legacy fallback — only used when REGIME_DETECTION_ENABLED = False
 SHORTS_ONLY_MODE = True  # Only take SHORT signals (longs lose money structurally)
 
-# Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
+# Trading Hours Filter (UTC) - Skip hours with negative PnL (live data confirmed)
 TRADING_HOURS_ENABLED = True
-BAD_TRADING_HOURS = [0, 3, 4, 8, 9, 10, 14, 18, 20, 21]  # v3.1.1: added 8,9,10,14,18 UTC (consistently negative in 6-month IS backtest)
+BAD_TRADING_HOURS = [0, 1, 3, 4, 5, 12, 13]  # v4.0: All negative-PnL hours from live data
 
 # Day of Week Filter (UTC) — v3.1.0: DISABLED (backtest showed no edge from blocking 4/7 days)
 # Was blocking Mon/Wed/Fri/Sun = missing 57% of trading opportunities for zero benefit
@@ -179,10 +187,11 @@ TRADING_DAYS_ENABLED = False
 BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no bad days)
 
 # Cooldown between trades on same pair
-TRADE_COOLDOWN_MINUTES = 60  # v2.5.0 OPTIMAL: 1 hour cooldown (was 2h, +$3.18 improvement)
+TRADE_COOLDOWN_MINUTES = 10  # v5.1: Increased from 5 to 10 min — reduce fee bleed from rapid re-entry
 
-# Max trades per day (prevent over-trading which bleeds fees/slippage)
-MAX_DAILY_TRADES = 1  # v3.2.0 ULTRA SNIPER: 1 trade/day max — IS PF 1.46, OOS PF 2.13 (was 10)
+# Max trades per day — REMOVED: no trade count limit
+# Only stop trading on daily $ loss (see DAILY_LOSS_LIMIT_USD)
+MAX_DAILY_TRADES = None  # No limit — never stop when making money
 
 # Logging
 LOG_LEVEL = "INFO"

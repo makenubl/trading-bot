@@ -443,19 +443,23 @@ def get_recommended_pairs(exchange) -> List[str]:
         if l["volume"] > 50_000_000 and symbol.isascii():
             recommended.append(symbol)
     
-    # HIGH-ROI COINS - prioritized by profit potential
-    # Tier 1: Mid-cap movers (best risk/reward for small accounts)
-    # NOTE: All coins must NOT be in BLACKLISTED_PAIRS (checked at end)
+    # HIGH-ROI COINS - researched via Coinbase/CryptoRank (Feb 12 2026)
+    # Prioritized by: trending momentum, volume, narrative strength
     from config.pairs import BLACKLISTED_PAIRS
     established = [
-        'SUIUSDT', 'APTUSDT',                           # Hot L1s - 5-10% daily moves
-        'ARBUSDT', 'OPUSDT',                          # L2s with momentum
-        'WIFUSDT', '1000PEPEUSDT', '1000BONKUSDT',    # Meme coins - explosive
-        'FETUSDT',                                     # AI narrative
-        'SOLUSDT', 'NEARUSDT',                         # Established but volatile
-        'HYPEUSDT',                                    # High volume
-        'ZECUSDT', 'ENAUSDT', 'LTCUSDT',              # More liquid pairs
-        'XRPUSDT', 'BNBUSDT',                          # Majors
+        # Tier 1: Hot trending (Coinbase/CryptoRank top movers)
+        'BERAUSDT', 'ASTERUSDT', 'MEUSDT', 'TNSRUSDT',
+        'DYMUSDT', 'PIPPINUSDT', 'MOVEUSDT', 'GRASSUSDT',
+        # Tier 2: Strong momentum + high liquidity
+        'HYPEUSDT', 'ZECUSDT', 'SOLUSDT', 'DOGEUSDT',
+        'TRUMPUSDT', 'WLDUSDT', 'SUSDT', 'FILUSDT',
+        'TAOUSDT', 'LINEAUSDT',
+        # Tier 3: Solid mid-caps
+        'PENGUUSDT', 'HBARUSDT', 'ATOMUSDT', 'TONUSDT',
+        'ONDOUSDT', 'JUPUSDT', 'ICPUSDT', 'PUMPUSDT',
+        'SAGAUSDT', 'IPUSDT',
+        # Tier 4: Classic alts with volume
+        'BCHUSDT', 'DASHUSDT',
     ]
     # REMOVED BLACKLISTED COINS:
     # - TIAUSDT, STXUSDT, INJUSDT, RENDERUSDT, AVAXUSDT, ADAUSDT, LINKUSDT, SENTUSDT, SEIUSDT

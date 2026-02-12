@@ -4,6 +4,9 @@ Crypto Futures Trading Bot
 Main Entry Point - With Dynamic Pair Discovery
 """
 import sys
+# Fix Windows cp1252 encoding — allow Unicode emoji/arrows in logs
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 import time
 import signal
 import threading
@@ -21,6 +24,25 @@ from risk import RiskManager
 from strategies import MultiFactorStrategy, SignalType
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
+from utils.activity_logger import (
+    set_status, log_event, log_trade_skip,
+    log_scan_result, log_trading_paused, log_active_filters
+)
+from utils.hourly_report import start_hourly_reporter, get_hourly_reporter
+
+# v5.0: Master Trading Engine — multi-layer AI-driven decision pipeline
+try:
+    from strategies.master_engine import MasterTradingEngine
+    MASTER_ENGINE_AVAILABLE = True
+except ImportError:
+    MASTER_ENGINE_AVAILABLE = False
+
+# Legacy AI Ensemble fallback
+try:
+    from ai.ai_strategy import AIEnsembleStrategy
+    AI_AVAILABLE = True
+except ImportError:
+    AI_AVAILABLE = False
 
 # Async signal storage for retrospective analysis
 try:
@@ -41,6 +63,8 @@ class TradingBot:
         self.risk_manager: Optional[RiskManager] = None
         self.order_manager: Optional[OrderManager] = None
         self.strategy: Optional[MultiFactorStrategy] = None
+        self.ai_strategy: Optional[object] = None  # AIEnsembleStrategy
+        self.master_engine: Optional[object] = None  # MasterTradingEngine v5.0
         self.regime_detector: Optional[RegimeDetector] = None
         self.notifier: Optional[TelegramNotifier] = None
         self.trade_logger: Optional[TradeLogger] = None
@@ -97,7 +121,36 @@ class TradingBot:
             
             self.risk_manager = RiskManager(capital)
             self.order_manager = OrderManager(self.exchange, self.risk_manager)
-            self.strategy = MultiFactorStrategy(self.exchange)
+            
+            # v5.0: Master Trading Engine — multi-layer AI pipeline
+            if MASTER_ENGINE_AVAILABLE:
+                try:
+                    self.master_engine = MasterTradingEngine()
+                    self.master_engine.initialize(self.exchange)
+                    self.strategy = self.master_engine.strategy  # For compatibility
+                    logger.info("Master Trading Engine v5.0 ACTIVE")
+                    log_event("system", "Master Engine v5.0: Regime+Quality+MTF+Signal+AI+Risk pipeline", level="success")
+                except Exception as e:
+                    logger.warning(f"Master Engine init failed, falling back to legacy: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    self.master_engine = None
+                    from strategies.smart_momentum import SmartMomentumStrategy
+                    self.strategy = SmartMomentumStrategy(self.exchange)
+            else:
+                from strategies.smart_momentum import SmartMomentumStrategy
+                self.strategy = SmartMomentumStrategy(self.exchange)
+            
+            # Legacy AI Ensemble fallback (only if Master Engine not active)
+            if self.master_engine is None and AI_AVAILABLE:
+                try:
+                    self.ai_strategy = AIEnsembleStrategy()
+                    self.ai_strategy.strategy = self.strategy
+                    self.ai_strategy.initialize(self.exchange)
+                    logger.info("AI Ensemble Strategy ENABLED (legacy mode)")
+                except Exception as e:
+                    logger.warning(f"AI strategy init failed: {e}")
+                    self.ai_strategy = None
             
             # Initialize regime detector (BTC-based macro market classification)
             self.regime_detector = RegimeDetector(self.exchange)
@@ -114,7 +167,11 @@ class TradingBot:
             
             # Log active strategy clearly
             logger.info("=" * 50)
-            logger.info(f"ACTIVE STRATEGY: {self.strategy.get_name()} v{self.strategy.STRATEGY_VERSION}")
+            if self.master_engine:
+                logger.info(f"ACTIVE STRATEGY: Master Engine v{self.master_engine.STRATEGY_VERSION}")
+                logger.info(f"Pipeline: Regime -> Quality -> MTF -> Signal -> AI -> Risk")
+            else:
+                logger.info(f"ACTIVE STRATEGY: {self.strategy.get_name()} v{self.strategy.STRATEGY_VERSION}")
             logger.info(f"Settings: Leverage={settings.LEVERAGE}x, SL={settings.DEFAULT_STOP_LOSS_PCT}%, TP={settings.DEFAULT_TAKE_PROFIT_PCT}%")
             logger.info(f"Min Signal Strength: {settings.MIN_SIGNAL_STRENGTH} (volatile: {settings.MIN_SIGNAL_STRENGTH_VOLATILE})")
             logger.info(f"Regime Detection: {'ENABLED' if getattr(settings, 'REGIME_DETECTION_ENABLED', False) else 'DISABLED'}")
@@ -148,7 +205,17 @@ class TradingBot:
             # Send startup notification
             self.notifier.send_bot_started(capital, active_pairs)
             
+            # Start hourly report background thread
+            start_hourly_reporter(
+                exchange=self.exchange,
+                risk_manager=self.risk_manager,
+                regime_detector=self.regime_detector,
+            )
+            logger.info("Hourly reporter started")
+
             logger.info("Initialization complete!")
+            set_status("ONLINE", "Bot initialized and ready", pairs_count=len(active_pairs))
+            log_event("system", f"Bot started with ${capital:.2f} capital, scanning {len(active_pairs)} pairs", level="success")
             return True
             
         except Exception as e:
@@ -166,57 +233,102 @@ class TradingBot:
                 symbol, settings.HIGHER_TIMEFRAME, settings.CANDLE_LIMIT
             )
             
+            # Also get 1h for MTF confirmation
+            df_1h = None
+            try:
+                df_1h = self.exchange.get_klines(
+                    symbol, settings.SECONDARY_TIMEFRAME, settings.CANDLE_LIMIT
+                )
+            except Exception:
+                pass
+            
             # Add indicators
             df_primary = TechnicalIndicators.add_all_indicators(df_primary)
             df_higher = TechnicalIndicators.add_all_indicators(df_higher)
+            if df_1h is not None and len(df_1h) >= 50:
+                df_1h = TechnicalIndicators.add_all_indicators(df_1h)
 
-                        # Validate data quality - skip coins with invalid indicators
+            # Validate data quality - skip coins with invalid indicators
             latest = df_primary.iloc[-1]
             rsi = latest.get('rsi', 50)
             volume_ratio = latest.get('volume_ratio', 1.0)
             
-            # Check for bad data: RSI exactly 100 or 0 means no price movement data
-            # NaN volume_ratio means no volume history
             if rsi == 100.0 or rsi == 0.0 or (isinstance(volume_ratio, float) and math.isnan(volume_ratio)):
                 logger.warning(f"Skipping {symbol}: insufficient data (rsi={rsi}, vol_ratio={volume_ratio})")
+                log_trade_skip(symbol, f"Insufficient data (RSI={rsi}, vol_ratio={volume_ratio})")
                 return None
             
             # Get funding rate
             funding = self.exchange.get_funding_rate(symbol)
             
-            # Generate signal
-            signal = self.strategy.analyze(
-                df_primary,
-                symbol,
-                funding_rate=funding['current_rate'],
-                predicted_funding=funding['predicted_rate']
-            )
+            # ===== v5.0: MASTER ENGINE PIPELINE =====
+            if self.master_engine:
+                # Get current balance for position sizing
+                balance = self.risk_manager.current_capital
+                
+                # Run through all 7 layers
+                result = self.master_engine.analyze(
+                    symbol=symbol,
+                    df_15m=df_primary,
+                    df_1h=df_1h,
+                    df_4h=df_higher,
+                    funding_rate=funding.get('current_rate'),
+                    predicted_funding=funding.get('predicted_rate'),
+                    current_balance=balance,
+                    open_positions=self.risk_manager.open_positions,
+                )
+                
+                if result is None:
+                    log_trade_skip(symbol, "Master Engine: no trade (layers disagreed)", category="signal")
+                    return None
+                
+                signal = result['signal']
+                
+                # Log the approved signal
+                self.trade_logger.log_signal(
+                    symbol,
+                    signal.signal_type.name,
+                    signal.strength,
+                    signal.reasons
+                )
+                
+            else:
+                # ===== LEGACY PATH (fallback) =====
+                # Generate signal
+                if self.ai_strategy:
+                    signal = self.ai_strategy.analyze(
+                        df_primary, symbol,
+                        funding_rate=funding['current_rate'],
+                        predicted_funding=funding['predicted_rate']
+                    )
+                else:
+                    signal = self.strategy.analyze(
+                        df_primary, symbol,
+                        funding_rate=funding['current_rate'],
+                        predicted_funding=funding['predicted_rate']
+                    )
+                
+                if not signal:
+                    log_trade_skip(symbol, "No signal generated", category="signal")
+                    return None
+                
+                self.trade_logger.log_signal(symbol, signal.signal_type.name, signal.strength, signal.reasons)
+                
+                if not signal.is_valid:
+                    log_trade_skip(symbol, f"Signal too weak ({signal.strength:.2f})", category="signal")
+                    return None
+                
+                if not self.strategy.validate_signal(signal, df_higher):
+                    log_trade_skip(symbol, "Rejected by HTF filter", category="filter")
+                    return None
             
             # v3.0.0: Skip shorts when funding rate is negative (crowded shorts filter)
             if (signal and signal.signal_type.name == 'SHORT' 
                 and settings.FUNDING_SKIP_SHORTS_ENABLED
                 and funding['current_rate'] is not None
                 and funding['current_rate'] < settings.FUNDING_SKIP_SHORTS_THRESHOLD):
-                logger.info(f"v3.0.0 SKIP {symbol}: SHORT blocked — funding rate {funding['current_rate']*100:.4f}% < {settings.FUNDING_SKIP_SHORTS_THRESHOLD*100:.2f}% (crowded shorts)")
-                return None
-            
-            if not signal:
-                return None
-            
-            # Log signal
-            self.trade_logger.log_signal(
-                symbol,
-                signal.signal_type.name,
-                signal.strength,
-                signal.reasons
-            )
-            
-            # Check if signal is valid
-            if not signal.is_valid:
-                return None
-            
-            # Validate against higher timeframe
-            if not self.strategy.validate_signal(signal, df_higher):
+                logger.info(f"SKIP {symbol}: SHORT blocked -- crowded shorts (funding {funding['current_rate']*100:.4f}%)")
+                log_trade_skip(symbol, f"SHORT blocked -- crowded shorts")
                 return None
             
             # THREAD-SAFE: Use lock to prevent duplicate trades in parallel
@@ -229,6 +341,7 @@ class TradingBot:
                         logger.info(f"Closed {symbol} due to signal reversal")
                         return None
                     logger.debug(f"Already have position in {symbol}, skipping")
+                    log_trade_skip(symbol, "Already have open position")
                     return None
                 
                 # Also check exchange positions (catch untracked)
@@ -238,6 +351,7 @@ class TradingBot:
                     for pos in self.exchange.get_positions():
                         if pos['symbol'] == symbol:
                             logger.info(f"Position exists on exchange for {symbol} (will be adopted by sync), skipping new signal")
+                            log_trade_skip(symbol, "Position already exists on exchange")
                             return None
                 except:
                     pass
@@ -246,6 +360,12 @@ class TradingBot:
                 result = self.order_manager.execute_signal(signal)
             
             if result:
+                get_hourly_reporter().record_trade({
+                    'symbol': symbol, 'side': result['side'],
+                    'entry_price': result['entry_price'],
+                    'pnl': 0, 'time': datetime.now().isoformat(),
+                })
+                log_event("trade", f"Trade opened: {signal.signal_type.name} {symbol} @ ${result['entry_price']}", level="success", symbol=symbol, side=result['side'])
                 # Send notification
                 self.notifier.send_trade_opened(
                     symbol=symbol,
@@ -275,8 +395,11 @@ class TradingBot:
     def position_monitor(self):
         """Dedicated thread for monitoring positions - runs every 5 seconds"""
         logger.info("Position monitor started")
+        monitor_cycle = 0
         while self.running and self.position_monitor_running:
             try:
+                monitor_cycle += 1
+                
                 # Sync positions (check if SL/TP hit)
                 self.order_manager.sync_positions()
                 
@@ -286,9 +409,21 @@ class TradingBot:
                 # Check breakeven stops
                 self.order_manager.check_breakeven_stops()
                 
+                # Verify SL/TP orders exist every 30 seconds (safety net)
+                if monitor_cycle % 6 == 0:
+                    self.order_manager.verify_and_fix_tpsl()
+                
+                # Periodic health log every 60 seconds
+                if monitor_cycle % 12 == 0:
+                    n_pos = len(self.risk_manager.open_positions)
+                    symbols = list(self.risk_manager.open_positions.keys())
+                    logger.debug(f"Position monitor alive: {n_pos} positions tracked: {symbols}")
+                
                 time.sleep(5)  # Check every 5 seconds
             except Exception as e:
                 logger.error(f"Position monitor error: {e}")
+                import traceback
+                logger.error(traceback.format_exc())
                 time.sleep(5)
     
     def analyze_pair_safe(self, symbol: str) -> Optional[dict]:
@@ -330,7 +465,22 @@ class TradingBot:
                 # Check if we can trade
                 can_trade, reason = self.risk_manager.can_trade()
                 if not can_trade:
-                    logger.warning(f"Trading paused: {reason}")
+                    # Show position PnL instead of spam when max positions reached
+                    if "Max open positions" in reason and scan_count % 6 == 0:
+                        try:
+                            positions = self.exchange.get_positions()
+                            total_pnl = sum(p['unrealized_pnl'] for p in positions)
+                            pos_details = " | ".join([
+                                f"{p['symbol']} {p['side'][0]} ${p['unrealized_pnl']:+.4f}"
+                                for p in positions
+                            ])
+                            balance = self.exchange.get_total_balance()
+                            logger.info(f"[POSITIONS] Balance: ${balance:.4f} | PnL: ${total_pnl:+.4f} | {pos_details}")
+                        except:
+                            logger.warning(f"Trading paused: {reason}")
+                    elif "Max open positions" not in reason:
+                        logger.warning(f"Trading paused: {reason}")
+                    log_trading_paused(reason)
                     time.sleep(10)
                     continue
                 
@@ -355,6 +505,7 @@ class TradingBot:
                                 f"(BTC=${regime_state.btc_price:.0f}) — "
                                 f"no direction allowed"
                             )
+                        log_trading_paused(f"Regime: {regime_state.regime.value} (BTC=${regime_state.btc_price:.0f}) — no direction allowed")
                         time.sleep(15)
                         scan_count += 1
                         continue
@@ -369,6 +520,7 @@ class TradingBot:
                         day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
                         if scan_count % 60 == 1:  # Log once every ~15 min
                             logger.info(f"Skipping {day_names[current_weekday]} (bad day filter)")
+                        log_trading_paused(f"Bad trading day ({day_names[current_weekday]}): historically unprofitable")
                         time.sleep(15)
                         scan_count += 1
                         continue
@@ -381,6 +533,7 @@ class TradingBot:
                     if utc_hour in bad_hours:
                         if scan_count % 60 == 1:
                             logger.info(f"Skipping hour {utc_hour}:00 UTC (bad hour filter)")
+                        log_trading_paused(f"Bad trading hour ({utc_hour:02d}:00 UTC): historically low win rate")
                         time.sleep(15)
                         scan_count += 1
                         continue
@@ -397,6 +550,7 @@ class TradingBot:
                 
                 # Log which pairs we're scanning
                 scan_count += 1
+                set_status("SCANNING", f"Scanning {len(active_pairs)} pairs", pairs_scanned=len(active_pairs))
                 if scan_count % 3 == 1:
                     logger.info(f"Parallel scanning {len(active_pairs)} pairs...")
                 
@@ -431,6 +585,27 @@ class TradingBot:
                 
                 if scan_count % 3 == 1:
                     logger.info(f"Scanned {len(active_pairs)} pairs in {elapsed:.1f}s")
+                
+                # Log scan results
+                log_scan_result(len(active_pairs), 0, len(results))
+                get_hourly_reporter().record_scan(len(active_pairs))
+                
+                # Build active filters list for dashboard
+                filters = []
+                if getattr(settings, 'TRADING_HOURS_ENABLED', False):
+                    filters.append(f"Hour filter active (bad hours: {getattr(settings, 'BAD_TRADING_HOURS', [])})")
+                if getattr(settings, 'TRADING_DAYS_ENABLED', False):
+                    filters.append(f"Day filter active (bad days: {getattr(settings, 'BAD_TRADING_DAYS', [])})")
+                if getattr(settings, 'REGIME_DETECTION_ENABLED', False):
+                    filters.append(f"Regime filter ({self.regime_detector.state.regime.value if self.regime_detector else 'N/A'})")
+                filters.append(f"Max positions: {settings.MAX_OPEN_POSITIONS}")
+                filters.append(f"Max daily trades: {getattr(settings, 'MAX_DAILY_TRADES', 50)}")
+                filters.append(f"Min signal strength: {settings.MIN_SIGNAL_STRENGTH}")
+                filters.append(f"Cooldown: {getattr(settings, 'TRADE_COOLDOWN_MINUTES', 60)} min")
+                log_active_filters(filters)
+                
+                if not results:
+                    set_status("ONLINE", f"Waiting for signals (scanned {len(active_pairs)} pairs)", scan_count=scan_count)
                 
                 # Wait before next scan (shorter since parallel is fast)
                 time.sleep(15)  # Scan every 15 seconds instead of 30
@@ -482,6 +657,8 @@ class TradingBot:
         logger.info("Stopping trading bot...")
         self.running = False
         self.position_monitor_running = False
+        set_status("OFFLINE", "Bot stopped")
+        log_event("system", "Bot stopped", level="warning")
         
         # Stop async signal store
         if SIGNAL_STORE_AVAILABLE:
@@ -502,11 +679,11 @@ class TradingBot:
 def main():
     """Main entry point"""
     print("""
-    ╔═══════════════════════════════════════════════════════════╗
-    ║          CRYPTO FUTURES TRADING BOT                       ║
-    ║          Binance Perpetual Futures                        ║
-    ║          Dynamic Pair Discovery Enabled                   ║
-    ╚═══════════════════════════════════════════════════════════╝
+    ===================================================
+    |        CRYPTO FUTURES TRADING BOT                |
+    |        Binance Perpetual Futures                 |
+    |        Dynamic Pair Discovery Enabled            |
+    ===================================================
     """)
     
     bot = TradingBot()

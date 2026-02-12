@@ -242,10 +242,21 @@ def api_overview():
     analytics = compute_analytics(trades)
     regime = get_regime_state()
 
-    # Today's trades
-    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    # Today's trades — use local time since timestamps are stored in local time
+    today_str = datetime.now().strftime("%Y-%m-%d")
     today_trades = [t for t in trades if t.get("closed_at", "").startswith(today_str)]
     today_pnl = sum(t.get("pnl", 0) for t in today_trades)
+
+    # Last trade info (so user knows trading is happening even when no positions open)
+    last_trade = None
+    if trades:
+        lt = trades[-1]
+        last_trade = {
+            "symbol": lt.get("symbol"),
+            "side": lt.get("side"),
+            "pnl": round(lt.get("pnl", 0), 4),
+            "closed_at": lt.get("closed_at", ""),
+        }
 
     # Settings info
     try:
@@ -274,7 +285,9 @@ def api_overview():
         "capital": round(capital, 2),
         "today_pnl": round(today_pnl, 3),
         "today_trades": len(today_trades),
+        "total_trades": len(trades),
         "open_positions": open_positions,
+        "last_trade": last_trade,
         "regime": regime,
         "analytics": analytics,
         "settings": bot_settings,
@@ -293,6 +306,186 @@ def api_trades():
 @app.route("/api/regime")
 def api_regime():
     return jsonify(get_regime_state())
+
+
+@app.route("/api/activity")
+def api_activity():
+    """Bot activity log and current status"""
+    try:
+        from utils.activity_logger import get_activity
+        activity = get_activity()
+        return jsonify(activity)
+    except Exception as e:
+        return jsonify({
+            "status": {"state": "UNKNOWN", "message": str(e)},
+            "events": [],
+            "updated_at": None,
+        })
+
+
+@app.route("/api/hourly")
+def api_hourly():
+    """Hourly performance snapshots"""
+    try:
+        from utils.hourly_report import get_hourly_reporter
+        reporter = get_hourly_reporter()
+        limit = request.args.get("limit", 48, type=int)
+        return jsonify({
+            "reports": reporter.get_reports(limit),
+            "summary": reporter.get_summary(),
+        })
+    except Exception as e:
+        return jsonify({"reports": [], "summary": {}, "error": str(e)})
+
+
+@app.route("/api/hourly/capture")
+def api_hourly_capture():
+    """Force an immediate hourly snapshot"""
+    try:
+        from utils.hourly_report import get_hourly_reporter
+        reporter = get_hourly_reporter()
+        snap = reporter.capture()
+        return jsonify({"ok": True, "snapshot": snap})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)})
+
+
+@app.route("/api/ai")
+def api_ai():
+    """AI Ensemble Strategy stats and health"""
+    try:
+        from ai.ai_strategy import AIEnsembleStrategy
+        import os, json
+        models_dir = os.path.join(os.path.dirname(__file__), "data", "ai_models")
+
+        ai_stats = {
+            'enabled': True,
+            'ml_ready': False,
+            'rl_total_outcomes': 0,
+            'rl_exploration_rate': 0.3,
+            'ga_best_fitness': None,
+            'sentiment': None,
+            'signals_analyzed': 0,
+            'signals_modified': 0,
+            'signals_vetoed': 0,
+            'signals_boosted': 0,
+            'ml_predictions': 0,
+            'rl_decisions': 0,
+            'ml_models': [],
+            'ml_weights': {},
+            'rl_report': {},
+            # New: module availability
+            'modules': {},
+        }
+
+        # ── Module availability scan ──
+        module_checks = {
+            'AIEnsembleStrategy': 'ai.ai_strategy',
+            'MetaController': 'ai.meta_controller',
+            'DQNAgent': 'ai.deep_rl',
+            'PPOAgent': 'ai.deep_rl',
+            'LSTMPredictor': 'ai.neural',
+            'CNNPredictor': 'ai.neural',
+            'MTFEnsemble': 'ai.neural',
+            'GridScalper': 'ai.scalping_strategies',
+            'MarketMaker': 'ai.scalping_strategies',
+            'MomentumScalper': 'ai.scalping_strategies',
+            'MeanReversionScalper': 'ai.scalping_strategies',
+            'FeatureEngine': 'ai.feature_engine',
+            'MLPredictor': 'ai.ml_predictor',
+            'AdaptiveAgent': 'ai.adaptive_agent',
+            'GeneticOptimizer': 'ai.genetic_optimizer',
+            'SentimentAnalyzer': 'ai.sentiment',
+        }
+        for name, mod in module_checks.items():
+            try:
+                __import__(mod)
+                ai_stats['modules'][name] = True
+            except Exception:
+                ai_stats['modules'][name] = False
+
+        # ── Deep RL status ──
+        deep_rl_info = {'dqn': {'available': False}, 'ppo': {'available': False}}
+        try:
+            from ai.deep_rl import DQNAgent, PPOAgent
+            deep_rl_info['dqn']['available'] = True
+            deep_rl_info['ppo']['available'] = True
+            dqn_file = os.path.join(models_dir, "dqn_model.pt")
+            ppo_file = os.path.join(models_dir, "ppo_model.pt")
+            deep_rl_info['dqn']['trained'] = os.path.exists(dqn_file)
+            deep_rl_info['ppo']['trained'] = os.path.exists(ppo_file)
+        except Exception:
+            pass
+        ai_stats['deep_rl'] = deep_rl_info
+
+        # ── Neural network status ──
+        neural_info = {'lstm': False, 'cnn': False, 'mtf_ensemble': False}
+        try:
+            from ai.neural import LSTMPricePredictor, CNNPatternPredictor, MultiTimeframeNeuralEnsemble
+            neural_info['lstm'] = True
+            neural_info['cnn'] = True
+            neural_info['mtf_ensemble'] = True
+        except Exception:
+            pass
+        ai_stats['neural'] = neural_info
+
+        # ── Scalping strategies ──
+        scalping_info = {'available': [], 'count': 0}
+        try:
+            from ai.scalping_strategies import GridScalper, MarketMaker, MomentumScalper, MeanReversionScalper
+            scalping_info['available'] = ['Grid', 'MarketMaker', 'Momentum', 'MeanReversion']
+            scalping_info['count'] = 4
+        except Exception:
+            pass
+        ai_stats['scalping'] = scalping_info
+
+        # ── Meta-Controller ──
+        meta_info = {'available': False}
+        try:
+            from ai.meta_controller import MetaController
+            meta_info['available'] = True
+        except Exception:
+            pass
+        ai_stats['meta_controller'] = meta_info
+
+        # ── Read saved state files ──
+        rl_file = os.path.join(models_dir, "rl_agent_state.json")
+        if os.path.exists(rl_file):
+            with open(rl_file) as f:
+                rl = json.load(f)
+                ai_stats['rl_total_outcomes'] = rl.get('total_outcomes', 0)
+                ai_stats['rl_exploration_rate'] = round(rl.get('exploration_rate', 0.3), 3)
+
+        ga_file = os.path.join(models_dir, "ga_optimizer_state.json")
+        if os.path.exists(ga_file):
+            with open(ga_file) as f:
+                ga = json.load(f)
+                if ga.get('best_individual'):
+                    ai_stats['ga_best_fitness'] = round(ga['best_individual'].get('fitness', 0), 3)
+
+        sent_file = os.path.join(models_dir, "sentiment_cache.json")
+        if os.path.exists(sent_file):
+            with open(sent_file) as f:
+                ai_stats['sentiment'] = json.load(f)
+
+        if os.path.exists(models_dir):
+            model_files = [f for f in os.listdir(models_dir) if f.endswith('.joblib')]
+            ai_stats['ml_ready'] = len(model_files) > 0
+            ai_stats['ml_models'] = [f.replace('.joblib', '') for f in model_files]
+
+        if not ai_stats['sentiment']:
+            try:
+                from ai.sentiment import SentimentAnalyzer
+                sa = SentimentAnalyzer()
+                ai_stats['sentiment'] = sa.get_sentiment()
+            except Exception:
+                pass
+
+        return jsonify(ai_stats)
+    except ImportError:
+        return jsonify({'enabled': False, 'error': 'AI modules not installed'})
+    except Exception as e:
+        return jsonify({'enabled': False, 'error': str(e)})
 
 
 # ─── HTML Dashboard ──────────────────────────────────────────────────────────
@@ -424,6 +617,42 @@ tr:hover{background:rgba(59,130,246,.04)}
 ::-webkit-scrollbar-track{background:var(--bg)}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 
+/* Activity Feed */
+.activity-status{display:flex;align-items:center;gap:12px;padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:16px}
+.status-indicator{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.status-indicator.online{background:var(--green);box-shadow:0 0 8px rgba(16,185,129,.5)}
+.status-indicator.scanning{background:var(--blue);box-shadow:0 0 8px rgba(59,130,246,.5);animation:pulse 1s infinite}
+.status-indicator.paused{background:var(--yellow);box-shadow:0 0 8px rgba(245,158,11,.5)}
+.status-indicator.offline{background:var(--red);box-shadow:0 0 4px rgba(239,68,68,.3)}
+.status-indicator.trading{background:var(--green);box-shadow:0 0 12px rgba(16,185,129,.6);animation:pulse .8s infinite}
+.status-text{flex:1}
+.status-state{font-weight:700;font-size:15px}
+.status-msg{font-size:12px;color:var(--text2);margin-top:2px}
+.status-meta{font-size:11px;color:var(--text3);font-family:'JetBrains Mono'}
+.event-feed{max-height:500px;overflow-y:auto}
+.event-item{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(45,55,72,.4);font-size:13px;transition:background .2s}
+.event-item:hover{background:rgba(59,130,246,.04)}
+.event-time{font-family:'JetBrains Mono';font-size:11px;color:var(--text3);white-space:nowrap;min-width:56px}
+.event-icon{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.event-icon.scan{background:var(--blue-bg);color:var(--blue)}
+.event-icon.signal{background:var(--purple-bg);color:var(--purple)}
+.event-icon.trade{background:var(--green-bg);color:var(--green)}
+.event-icon.risk{background:var(--yellow-bg);color:var(--yellow)}
+.event-icon.regime{background:var(--orange-bg);color:var(--orange)}
+.event-icon.filter{background:var(--red-bg);color:var(--red)}
+.event-icon.error{background:var(--red-bg);color:var(--red)}
+.event-icon.system{background:var(--cyan-bg);color:var(--cyan)}
+.event-msg{flex:1;line-height:1.4}
+.event-level{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px}
+.event-level.blocked{background:var(--red)}
+.event-level.warning{background:var(--yellow)}
+.event-level.success{background:var(--green)}
+.event-level.info{background:var(--blue)}
+.event-level.error{background:var(--red)}
+.filter-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:var(--bg);border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--text2);margin:4px}
+.filter-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--yellow)}
+.no-events{text-align:center;padding:40px;color:var(--text3);font-size:13px}
+
 /* Loading */
 .loading{text-align:center;padding:40px;color:var(--text3)}
 .spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite}
@@ -462,9 +691,12 @@ tr:hover{background:rgba(59,130,246,.04)}
 <!-- Tabs -->
 <div class="tabs">
   <button class="tab active" data-tab="overview">📊 Overview</button>
+  <button class="tab" data-tab="hourly">⏰ Hourly Reports</button>
+  <button class="tab" data-tab="activity">🤖 Bot Activity</button>
   <button class="tab" data-tab="trades">📋 Trades</button>
   <button class="tab" data-tab="analytics">📈 Analytics</button>
   <button class="tab" data-tab="regime">🌐 Regime</button>
+  <button class="tab" data-tab="ai">🧠 AI Engine</button>
   <button class="tab" data-tab="config">⚙️ Config</button>
 </div>
 
@@ -501,6 +733,99 @@ tr:hover{background:rgba(59,130,246,.04)}
         <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>PnL $</th><th>PnL %</th><th>Hold</th></tr></thead>
         <tbody id="recentTrades"><tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">Loading...</td></tr></tbody>
       </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Hourly Reports -->
+<div class="tab-content" id="tab-hourly">
+  <!-- Summary Cards -->
+  <div class="stat-grid" id="hourlySummaryGrid">
+    <div class="stat"><div class="stat-label">Snapshots</div><div class="stat-value" id="hrCount">--</div><div class="stat-sub" id="hrRange">--</div></div>
+    <div class="stat"><div class="stat-label">Latest Balance</div><div class="stat-value" id="hrBalance">--</div><div class="stat-sub" id="hrMinMax">--</div></div>
+    <div class="stat"><div class="stat-label">Hourly Trades</div><div class="stat-value" id="hrTotalTrades">--</div><div class="stat-sub" id="hrTotalPnl">--</div></div>
+    <div class="stat"><div class="stat-label">Total Scans</div><div class="stat-value" id="hrScans">--</div><div class="stat-sub">Across all hours</div></div>
+  </div>
+
+  <!-- Balance Timeline Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📈 Balance Timeline (Hourly)</div>
+      <button onclick="captureNow()" style="background:var(--blue);color:#fff;border:none;padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600">📸 Capture Now</button>
+    </div>
+    <div class="card-body"><div class="chart-wrap"><canvas id="hourlyBalanceChart"></canvas></div></div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Hourly PnL Bars -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">💰 Hourly P&L</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="hourlyPnlChart"></canvas></div></div>
+    </div>
+    <!-- Hourly Trades -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Trades Per Hour</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="hourlyTradesChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- Hourly Table -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">📋 Hourly Snapshot History</div><div class="badge badge-blue" id="hrTableCount">--</div></div>
+    <div class="card-body" style="padding:0;overflow-x:auto">
+      <table>
+        <thead><tr><th>Hour (UTC)</th><th>Balance</th><th>Daily PnL</th><th>Hr Trades</th><th>Hr PnL</th><th>Positions</th><th>Unrealised</th><th>Regime</th><th>Scans</th></tr></thead>
+        <tbody id="hourlyTableBody"><tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: Bot Activity -->
+<div class="tab-content" id="tab-activity">
+  <!-- Bot Status -->
+  <div class="activity-status" id="botStatus">
+    <div class="status-indicator offline" id="statusDot"></div>
+    <div class="status-text">
+      <div class="status-state" id="statusState">OFFLINE</div>
+      <div class="status-msg" id="statusMsg">Loading...</div>
+    </div>
+    <div class="status-meta" id="statusMeta">--</div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Active Filters -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">🛡️ Active Filters & Rules</div><div class="badge badge-yellow" id="filterCount">--</div></div>
+      <div class="card-body" id="filtersBody"><div class="loading">Loading...</div></div>
+    </div>
+    <!-- Scan Stats -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">📡 Scan Statistics</div></div>
+      <div class="card-body" id="scanStatsBody"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- Why Not Trading -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🚫 Why Not Trading — Recent Skips & Blocks</div>
+      <div style="display:flex;gap:8px">
+        <select id="eventFilter" style="background:var(--bg);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:6px;font-size:12px">
+          <option value="all">All Events</option>
+          <option value="blocked">Blocked Only</option>
+          <option value="filter">Filter Skips</option>
+          <option value="risk">Risk Blocks</option>
+          <option value="signal">Signal Events</option>
+          <option value="regime">Regime Blocks</option>
+          <option value="trade">Trades</option>
+          <option value="scan">Scans</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div class="event-feed" id="eventFeed"><div class="no-events">Loading activity...</div></div>
     </div>
   </div>
 </div>
@@ -584,6 +909,92 @@ tr:hover{background:rgba(59,130,246,.04)}
 
 <!-- TAB: Config -->
 <div class="tab-content" id="tab-config">
+
+<!-- TAB: AI Engine -->
+<div class="tab-content" id="tab-ai">
+  <!-- Row 1: Module Health + Ensemble Status -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔌 AI Module Health</div></div>
+      <div class="card-body" id="aiModulesBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🧠 AI Ensemble Status</div></div>
+      <div class="card-body" id="aiStatusBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Row 2: Deep RL + Neural Networks -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🤖 Deep Reinforcement Learning</div></div>
+      <div class="card-body" id="aiDeepRLBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🧪 Neural Networks</div></div>
+      <div class="card-body" id="aiNeuralBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Row 3: Scalping + Meta-Controller -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">⚡ Scalping Strategies</div></div>
+      <div class="card-body" id="aiScalpingBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🎛️ Meta-Controller</div></div>
+      <div class="card-body" id="aiMetaBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Row 4: Sentiment + ML Predictor -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">😱 Market Sentiment</div></div>
+      <div class="card-body" id="aiSentimentBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 ML Predictor</div></div>
+      <div class="card-body" id="aiMLBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Row 5: RL Agent + GA -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🎯 RL Adaptive Agent</div></div>
+      <div class="card-body" id="aiRLBody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🧬 Genetic Optimizer</div></div>
+      <div class="card-body" id="aiGABody">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Row 6: Signal Impact -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">📈 AI Signal Impact</div></div>
+    <div class="card-body" id="aiSignalBody">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
   <div class="grid-2">
     <div class="card">
       <div class="card-header"><div class="card-title">⚙️ Bot Settings</div></div>
@@ -624,6 +1035,17 @@ const fmtPnl = (n, d=2) => n >= 0 ? '+$' + n.toFixed(d) : '-$' + Math.abs(n).toF
 const clr = n => n >= 0 ? 'green' : 'red';
 const holdTime = (o, c) => {
   try { const ms = new Date(c) - new Date(o); const m = Math.floor(ms/60000); return m < 60 ? m+'m' : Math.floor(m/60)+'h '+m%60+'m'; } catch(e) { return '--'; }
+};
+const timeAgo = (ts) => {
+  try {
+    const ms = Date.now() - new Date(ts).getTime();
+    const m = Math.floor(ms/60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m/60);
+    if (h < 24) return h + 'h ' + (m%60) + 'm ago';
+    return Math.floor(h/24) + 'd ago';
+  } catch(e) { return ''; }
 };
 
 // ── Chart Defaults ──
@@ -739,7 +1161,14 @@ async function update() {
     // Open positions
     const positions = data.open_positions || [];
     if (positions.length === 0) {
-      $('positionsBody').innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3)"><div style="font-size:32px;margin-bottom:8px;opacity:.4">📭</div>No open positions</div>';
+      let emptyMsg = '<div style="text-align:center;padding:20px;color:var(--text3)"><div style="font-size:28px;margin-bottom:6px;opacity:.4">📭</div>No open positions';
+      const lt = data.last_trade;
+      if (lt) {
+        const ago = lt.closed_at ? timeAgo(lt.closed_at) : '';
+        emptyMsg += `<div style="margin-top:10px;font-size:12px;color:var(--text3)">Last trade: <span style="font-weight:600;color:var(--text2)">${lt.symbol} ${lt.side}</span> <span class="${clr(lt.pnl)}">${fmtPnl(lt.pnl,4)}</span>${ago ? ' • '+ago : ''}</div>`;
+      }
+      emptyMsg += `<div style="margin-top:6px;font-size:11px;color:var(--text3)">${data.total_trades||0} total trades | ${data.today_trades||0} today</div></div>`;
+      $('positionsBody').innerHTML = emptyMsg;
     } else {
       $('positionsBody').innerHTML = positions.map(p => {
         const pnlPct = p.entry > 0 ? ((p.mark - p.entry) / p.entry * 100 * (p.side==='LONG'?1:-1)) : 0;
@@ -876,9 +1305,402 @@ async function update() {
   }
 }
 
+// ── Activity Feed ──
+const eventIcons = {scan:'📡',signal:'📊',trade:'✅',risk:'🛡️',regime:'🌐',filter:'🚫',error:'⚠️',system:'⚙️'};
+let activityFilter = 'all';
+
+$('eventFilter').addEventListener('change', e => {
+  activityFilter = e.target.value;
+  updateActivity();
+});
+
+async function updateActivity() {
+  try {
+    const r = await fetch('/api/activity');
+    const act = await r.json();
+    const status = act.status || {};
+    const events = act.events || [];
+
+    // Status indicator
+    const stateClass = (status.state||'OFFLINE').toLowerCase();
+    $('statusDot').className = 'status-indicator ' + stateClass;
+    $('statusState').textContent = status.state || 'OFFLINE';
+    $('statusState').className = 'status-state ' + ({ONLINE:'green',SCANNING:'blue',TRADING:'green',PAUSED:'yellow',OFFLINE:'red'}[status.state] || 'red');
+    $('statusMsg').textContent = status.message || 'No status available';
+
+    const since = status.since ? new Date(status.since) : null;
+    const scanCount = status.scan_count || 0;
+    const lastScan = status.last_scan_time ? new Date(status.last_scan_time).toLocaleTimeString('en-US',{hour12:false,timeZone:'UTC'}) : '--';
+    $('statusMeta').innerHTML = `Scans: ${scanCount} • Last scan: ${lastScan} UTC`;
+
+    // Active filters
+    const filters = status.active_filters || [];
+    $('filterCount').textContent = filters.length + ' active';
+    if (filters.length === 0) {
+      $('filtersBody').innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3)">No active filters reported yet.<br>Start the bot to see active rules.</div>';
+    } else {
+      $('filtersBody').innerHTML = filters.map(f => `<div class="filter-chip"><span class="dot"></span>${f}</div>`).join('');
+    }
+
+    // Scan stats
+    $('scanStatsBody').innerHTML = [
+      ['Bot State', status.state || 'OFFLINE'],
+      ['Total Scans', scanCount],
+      ['Pairs Scanned', status.pairs_scanned || 0],
+      ['Last Scan', lastScan + ' UTC'],
+      ['Status Since', since ? since.toLocaleTimeString('en-US',{hour12:false,timeZone:'UTC'})+' UTC' : '--'],
+    ].map(([l,v]) => `<div class="setting-row"><span class="setting-label">${l}</span><span class="setting-value">${v}</span></div>`).join('');
+
+    // Event feed
+    let filtered = events;
+    if (activityFilter === 'blocked') {
+      filtered = events.filter(e => e.level === 'blocked');
+    } else if (activityFilter !== 'all') {
+      filtered = events.filter(e => e.category === activityFilter);
+    }
+
+    // Show most recent first, limit to 100
+    filtered = filtered.slice().reverse().slice(0, 100);
+
+    if (filtered.length === 0) {
+      $('eventFeed').innerHTML = `<div class="no-events">
+        <div style="font-size:28px;margin-bottom:8px;opacity:.4">📭</div>
+        ${events.length === 0 ? 'No activity yet. Start the bot to see live updates.' : 'No events match the selected filter.'}
+      </div>`;
+    } else {
+      $('eventFeed').innerHTML = filtered.map(ev => {
+        const t = new Date(ev.timestamp);
+        const timeStr = t.toLocaleTimeString('en-US',{hour12:false,timeZone:'UTC'}).slice(0,5);
+        const icon = eventIcons[ev.category] || '•';
+        return `<div class="event-item">
+          <div class="event-time">${timeStr}</div>
+          <div class="event-icon ${ev.category||'system'}">${icon}</div>
+          <div class="event-msg"><span class="event-level ${ev.level||'info'}"></span>${ev.message}</div>
+        </div>`;
+      }).join('');
+    }
+
+  } catch(e) {
+    console.error('Activity update error:', e);
+  }
+}
+
 // ── Init ──
 update();
+updateActivity();
+updateAI();
+updateHourly();
 setInterval(update, 10000);
+setInterval(updateActivity, 5000);
+setInterval(updateAI, 15000);
+setInterval(updateHourly, 60000);
+
+// ── Hourly Reports Tab ──
+let hourlyBalChart = null, hourlyPnlBarChart = null, hourlyTradesBarChart = null;
+
+async function captureNow() {
+  try {
+    const r = await fetch('/api/hourly/capture');
+    const d = await r.json();
+    if (d.ok) { updateHourly(); }
+  } catch(e) { console.error('Capture error:', e); }
+}
+
+async function updateHourly() {
+  try {
+    const r = await fetch('/api/hourly?limit=48');
+    const d = await r.json();
+    const reports = d.reports || [];
+    const summary = d.summary || {};
+
+    // Summary cards
+    $('hrCount').textContent = summary.count || 0;
+    $('hrRange').textContent = summary.first && summary.last ? summary.first.slice(5) + ' - ' + summary.last.slice(5) : '--';
+    $('hrBalance').textContent = '$' + fmt(summary.latest_balance || 0);
+    $('hrMinMax').textContent = summary.min_balance ? 'Min: $' + fmt(summary.min_balance) + ' / Max: $' + fmt(summary.max_balance) : '--';
+    $('hrTotalTrades').textContent = summary.total_hour_trades || 0;
+    $('hrTotalPnl').innerHTML = '<span class="' + clr(summary.total_hour_pnl||0) + '">' + fmtPnl(summary.total_hour_pnl||0, 4) + '</span>';
+    $('hrScans').textContent = summary.total_scans || 0;
+    $('hrTableCount').textContent = reports.length + ' snapshots';
+
+    if (reports.length === 0) {
+      $('hourlyTableBody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">No hourly snapshots yet. The bot captures a snapshot every hour.</td></tr>';
+      return;
+    }
+
+    // Balance timeline chart
+    const labels = reports.map(r => r.hour ? r.hour.slice(5,13) : '');
+    const balData = reports.map(r => r.balance);
+    const ctx1 = $('hourlyBalanceChart').getContext('2d');
+    if (hourlyBalChart) hourlyBalChart.destroy();
+    const gradient = ctx1.createLinearGradient(0,0,0,280);
+    gradient.addColorStop(0,'rgba(59,130,246,.25)');
+    gradient.addColorStop(1,'rgba(59,130,246,0)');
+    hourlyBalChart = new Chart(ctx1, {
+      type:'line',
+      data:{labels, datasets:[{data:balData, borderColor:'#3b82f6', backgroundColor:gradient, fill:true, tension:0.3, pointRadius:3, pointBackgroundColor:'#3b82f6', pointHoverRadius:5, borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toFixed(2)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:10}}},y:{grid:{color:'#1a2235'}}}}
+    });
+
+    // Hourly PnL bar chart
+    const pnlData = reports.map(r => r.hour_pnl || 0);
+    const ctx2 = $('hourlyPnlChart').getContext('2d');
+    if (hourlyPnlBarChart) hourlyPnlBarChart.destroy();
+    hourlyPnlBarChart = new Chart(ctx2, {
+      type:'bar',
+      data:{labels, datasets:[{data:pnlData, backgroundColor:pnlData.map(v=>v>=0?'rgba(16,185,129,.7)':'rgba(239,68,68,.7)'), borderRadius:3, barPercentage:0.8}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.parsed.y.toFixed(4)}}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:10}}},y:{grid:{color:'#1a2235'}}}}
+    });
+
+    // Trades per hour bar chart
+    const trData = reports.map(r => r.hour_trades || 0);
+    const ctx3 = $('hourlyTradesChart').getContext('2d');
+    if (hourlyTradesBarChart) hourlyTradesBarChart.destroy();
+    hourlyTradesBarChart = new Chart(ctx3, {
+      type:'bar',
+      data:{labels, datasets:[{data:trData, backgroundColor:'rgba(139,92,246,.6)', borderRadius:3, barPercentage:0.8}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxRotation:45,font:{size:10}}},y:{grid:{color:'#1a2235'},ticks:{stepSize:1}}}}
+    });
+
+    // Table (most recent first)
+    const rev = reports.slice().reverse();
+    $('hourlyTableBody').innerHTML = rev.map(r => {
+      const dpnlCls = clr(r.daily_pnl||0);
+      const hpnlCls = clr(r.hour_pnl||0);
+      return '<tr>' +
+        '<td class="mono" style="font-size:11px">' + (r.hour||'').slice(5) + '</td>' +
+        '<td class="mono" style="font-weight:600">$' + fmt(r.balance) + '</td>' +
+        '<td class="mono ' + dpnlCls + '">' + fmtPnl(r.daily_pnl||0,4) + '</td>' +
+        '<td class="mono">' + (r.hour_trades||0) + '</td>' +
+        '<td class="mono ' + hpnlCls + '">' + fmtPnl(r.hour_pnl||0,4) + '</td>' +
+        '<td class="mono">' + (r.open_positions||0) + '</td>' +
+        '<td class="mono ' + clr(r.unrealised_pnl||0) + '">' + fmtPnl(r.unrealised_pnl||0,4) + '</td>' +
+        '<td><span class="badge badge-' + ({'BEAR':'red','BULL':'green','SIDEWAYS':'yellow','VOLATILE':'purple'}[r.regime]||'gray') + '">' + (r.regime||'--') + '</span></td>' +
+        '<td class="mono">' + (r.scans||0) + '</td>' +
+        '</tr>';
+    }).join('');
+
+  } catch(e) {
+    console.error('Hourly update error:', e);
+  }
+}
+
+// ── AI Engine Tab ──
+async function updateAI() {
+  try {
+    const res = await fetch('/api/ai');
+    const ai = await res.json();
+
+    if (!ai.enabled) {
+      $('aiModulesBody').innerHTML = '<div style="color:#ef4444;text-align:center;padding:20px;font-size:16px">AI modules not available<br><span style="font-size:12px;color:#94a3b8">Error: '+(ai.error||'unknown')+'</span></div>';
+      ['aiStatusBody','aiDeepRLBody','aiNeuralBody','aiScalpingBody','aiMetaBody','aiSentimentBody','aiMLBody','aiRLBody','aiGABody','aiSignalBody'].forEach(id => {
+        const el = $(id); if(el) el.innerHTML = '<div style="color:#475569;text-align:center;padding:12px">--</div>';
+      });
+      return;
+    }
+
+    // ── Module Health Grid ──
+    const mods = ai.modules || {};
+    const modGroups = [
+      {label:'Core', items:[
+        {name:'AIEnsembleStrategy', k:'AIEnsembleStrategy'},
+        {name:'FeatureEngine', k:'FeatureEngine'},
+        {name:'MLPredictor', k:'MLPredictor'},
+        {name:'AdaptiveAgent', k:'AdaptiveAgent'},
+      ]},
+      {label:'Advanced', items:[
+        {name:'GeneticOptimizer', k:'GeneticOptimizer'},
+        {name:'SentimentAnalyzer', k:'SentimentAnalyzer'},
+        {name:'MetaController', k:'MetaController'},
+      ]},
+      {label:'Deep RL', items:[
+        {name:'DQN Agent', k:'DQNAgent'},
+        {name:'PPO Agent', k:'PPOAgent'},
+      ]},
+      {label:'Neural Nets', items:[
+        {name:'LSTM Predictor', k:'LSTMPredictor'},
+        {name:'CNN Patterns', k:'CNNPredictor'},
+        {name:'MTF Ensemble', k:'MTFEnsemble'},
+      ]},
+      {label:'Scalping', items:[
+        {name:'Grid Scalper', k:'GridScalper'},
+        {name:'Market Maker', k:'MarketMaker'},
+        {name:'Momentum', k:'MomentumScalper'},
+        {name:'Mean Reversion', k:'MeanReversionScalper'},
+      ]},
+    ];
+    const totalMods = Object.keys(mods).length;
+    const loadedMods = Object.values(mods).filter(v=>v).length;
+    let modHtml = '<div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span style="color:#f0f0f0;font-weight:600">'+loadedMods+'/'+totalMods+' Loaded</span><span class="badge badge-'+(loadedMods===totalMods?'green':loadedMods>totalMods*0.6?'yellow':'red')+'">'+(loadedMods===totalMods?'ALL OK':loadedMods+' active')+'</span></div>';
+    modHtml += '<div style="display:flex;gap:3px;height:8px;border-radius:4px;overflow:hidden;margin-bottom:12px">';
+    Object.entries(mods).forEach(([k,v]) => { modHtml += '<div style="flex:1;background:'+(v?'#22c55e':'#ef4444')+'" title="'+k+': '+(v?'OK':'FAIL')+'"></div>'; });
+    modHtml += '</div>';
+    modGroups.forEach(g => {
+      modHtml += '<div style="margin-bottom:6px"><div style="color:#64748b;font-size:10px;font-weight:600;text-transform:uppercase;margin-bottom:3px">'+g.label+'</div>';
+      modHtml += '<div style="display:flex;flex-wrap:wrap;gap:4px">';
+      g.items.forEach(i => {
+        const ok = mods[i.k];
+        modHtml += '<span style="font-size:11px;padding:2px 8px;border-radius:4px;background:'+(ok?'rgba(34,197,94,.15)':'rgba(239,68,68,.15)')+';color:'+(ok?'#22c55e':'#ef4444')+'">'+( ok?'\\u2713':'\\u2717')+' '+i.name+'</span>';
+      });
+      modHtml += '</div></div>';
+    });
+    $('aiModulesBody').innerHTML = modHtml;
+
+    // ── Ensemble Status ──
+    $('aiStatusBody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">ML Predictor</td><td>${ai.ml_ready ? '<span class="badge badge-green">READY</span>' : '<span class="badge badge-yellow">TRAINING</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">RL Agent Outcomes</td><td style="color:#f0f0f0">${ai.rl_total_outcomes || 0}</td></tr>
+        <tr><td style="color:#94a3b8">RL Exploration Rate</td><td style="color:#f0f0f0">${((ai.rl_exploration_rate||0)*100).toFixed(1)}%</td></tr>
+        <tr><td style="color:#94a3b8">GA Best Fitness</td><td style="color:#f0f0f0">${ai.ga_best_fitness != null ? ai.ga_best_fitness : 'Not yet optimized'}</td></tr>
+        <tr><td style="color:#94a3b8">Signals Analyzed</td><td style="color:#f0f0f0">${ai.signals_analyzed || 0}</td></tr>
+      </table>
+      <div style="margin-top:12px;padding:8px;background:#1a2235;border-radius:6px;font-size:11px;color:#94a3b8">
+        <b style="color:#f0f0f0">How it works:</b> Rule-based signals (55%) are blended with ML predictions (25%), sentiment (10%), and RL agent approval (10%). AI can boost, reduce, or veto signals.
+      </div>`;
+
+    // ── Deep RL ──
+    const drl = ai.deep_rl || {};
+    const dqn = drl.dqn || {};
+    const ppo = drl.ppo || {};
+    $('aiDeepRLBody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">DQN Agent</td><td>${dqn.available ? '<span class="badge badge-green">Available</span>' : '<span class="badge badge-red">Not Loaded</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">DQN Trained</td><td>${dqn.trained ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-yellow">No</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">PPO Agent</td><td>${ppo.available ? '<span class="badge badge-green">Available</span>' : '<span class="badge badge-red">Not Loaded</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">PPO Trained</td><td>${ppo.trained ? '<span class="badge badge-green">Yes</span>' : '<span class="badge badge-yellow">No</span>'}</td></tr>
+      </table>
+      <div style="margin-top:12px;padding:8px;background:#1a2235;border-radius:6px;font-size:11px;color:#94a3b8">
+        <b style="color:#f0f0f0">Deep RL:</b> DQN uses experience replay for discrete actions. PPO uses actor-critic with clipped objectives for continuous position sizing.
+      </div>`;
+
+    // ── Neural Networks ──
+    const nn = ai.neural || {};
+    $('aiNeuralBody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">LSTM Price Predictor</td><td>${nn.lstm ? '<span class="badge badge-green">Available</span>' : '<span class="badge badge-red">Not Loaded</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">CNN Pattern Detector</td><td>${nn.cnn ? '<span class="badge badge-green">Available</span>' : '<span class="badge badge-red">Not Loaded</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">MTF Ensemble</td><td>${nn.mtf_ensemble ? '<span class="badge badge-green">Available</span>' : '<span class="badge badge-red">Not Loaded</span>'}</td></tr>
+      </table>
+      <div style="margin-top:12px;padding:8px;background:#1a2235;border-radius:6px;font-size:11px;color:#94a3b8">
+        <b style="color:#f0f0f0">Neural Networks:</b> LSTM captures temporal dependencies, CNN detects chart patterns, MTF ensemble combines multi-timeframe predictions with attention weighting.
+      </div>`;
+
+    // ── Scalping Strategies ──
+    const sc = ai.scalping || {};
+    $('aiScalpingBody').innerHTML = `
+      <div style="margin-bottom:8px;display:flex;justify-content:space-between"><span style="color:#94a3b8">Active Strategies</span><span style="color:#f0f0f0;font-weight:600">${sc.count||0}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        ${(sc.available||[]).map(s => '<span style="padding:4px 10px;border-radius:6px;background:#1a2235;color:#a78bfa;font-size:12px;font-weight:500">' + s + '</span>').join('')}
+        ${(sc.available||[]).length===0 ? '<span style="color:#475569;font-size:12px">None loaded</span>':''}
+      </div>
+      <div style="padding:8px;background:#1a2235;border-radius:6px;font-size:11px;color:#94a3b8">
+        <b style="color:#f0f0f0">Scalping:</b> Grid places laddered orders, MarketMaker captures spread, Momentum rides short bursts, MeanReversion fades extremes.
+      </div>`;
+
+    // ── Meta-Controller ──
+    const mc = ai.meta_controller || {};
+    $('aiMetaBody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">Status</td><td>${mc.available ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-red">Not Loaded</span>'}</td></tr>
+        <tr><td style="color:#94a3b8">Role</td><td style="color:#f0f0f0">Regime-Aware Orchestrator</td></tr>
+      </table>
+      <div style="margin-top:12px;padding:8px;background:#1a2235;border-radius:6px;font-size:11px;color:#94a3b8">
+        <b style="color:#f0f0f0">Meta-Controller:</b> Dynamically selects and weights sub-strategies based on detected market regime (trend/range/volatile). Allocates capital across strategy ensemble.
+      </div>`;
+
+    // ── Sentiment ──
+    if (ai.sentiment) {
+      const s = ai.sentiment;
+      const fg = s.fear_greed_index || 50;
+      const barColor = fg < 25 ? '#ef4444' : fg < 45 ? '#f59e0b' : fg < 55 ? '#94a3b8' : fg < 75 ? '#22c55e' : '#10b981';
+      $('aiSentimentBody').innerHTML = `
+        <div style="text-align:center;margin-bottom:12px">
+          <div style="font-size:36px;font-weight:700;color:${barColor}">${fg}</div>
+          <div style="color:#94a3b8">${s.label || 'Unknown'}</div>
+        </div>
+        <div style="background:#1a2235;border-radius:8px;height:10px;margin-bottom:12px;overflow:hidden">
+          <div style="width:${fg}%;height:10px;background:${barColor};border-radius:8px;transition:width 0.5s"></div>
+        </div>
+        <table>
+          <tr><td style="color:#94a3b8">Score</td><td style="color:#f0f0f0">${(s.score||0).toFixed(3)}</td></tr>
+          <tr><td style="color:#94a3b8">Long/Short Ratio</td><td style="color:#f0f0f0">${(s.long_short_ratio||1).toFixed(2)}</td></tr>
+          ${Object.entries(s.signals||{}).map(([k,v]) => '<tr><td style="color:#94a3b8">'+k+'</td><td><span class="badge badge-'+(v==='bullish'?'green':v==='bearish'?'red':'yellow')+'">'+v+'</span></td></tr>').join('')}
+        </table>`;
+    } else {
+      $('aiSentimentBody').innerHTML = '<div style="color:#94a3b8;text-align:center;padding:16px">No sentiment data yet<br><span style="font-size:11px;color:#475569">Will populate on first trading cycle</span></div>';
+    }
+
+    // ── ML Predictor ──
+    $('aiMLBody').innerHTML = ai.ml_ready ? `
+      <table>
+        <tr><td style="color:#94a3b8">Status</td><td><span class="badge badge-green">Active</span></td></tr>
+        <tr><td style="color:#94a3b8">Models</td><td style="color:#f0f0f0">${(ai.ml_models||[]).join(', ') || 'N/A'}</td></tr>
+        ${Object.entries(ai.ml_weights||{}).map(([k,v]) => '<tr><td style="color:#94a3b8">'+k+' weight</td><td style="color:#f0f0f0">'+v+'</td></tr>').join('')}
+        <tr><td style="color:#94a3b8">Predictions Made</td><td style="color:#f0f0f0">${ai.ml_predictions||0}</td></tr>
+      </table>` : `
+      <div style="text-align:center;padding:16px">
+        <div style="color:#f59e0b;font-size:18px;margin-bottom:8px">Awaiting Data</div>
+        <div style="color:#94a3b8;font-size:12px">ML models (XGBoost + LightGBM + MLP) will auto-train<br>when 200+ candles of data are available</div>
+      </div>`;
+
+    // ── RL Agent ──
+    const rl = ai.rl_report || {};
+    const contexts = Object.entries(rl);
+    $('aiRLBody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">Total Outcomes</td><td style="color:#f0f0f0">${ai.rl_total_outcomes||0}</td></tr>
+        <tr><td style="color:#94a3b8">Exploration</td><td style="color:#f0f0f0">${((ai.rl_exploration_rate||0.3)*100).toFixed(1)}%</td></tr>
+        <tr><td style="color:#94a3b8">RL Decisions</td><td style="color:#f0f0f0">${ai.rl_decisions||0}</td></tr>
+      </table>
+      ${contexts.length > 0 ? `
+        <div style="margin-top:12px;color:#94a3b8;font-weight:600;font-size:12px">Context Performance (Top 5)</div>
+        <table style="margin-top:4px">
+          <thead><tr><th style="text-align:left">Context</th><th>Win Rate</th><th>Obs</th></tr></thead>
+          <tbody>
+            ${contexts.slice(0,5).map(([ctx, info]) => `
+              <tr>
+                <td style="color:#94a3b8;font-size:11px">${ctx.length>24?ctx.substring(0,24)+'...':ctx}</td>
+                <td style="color:#f0f0f0">${typeof info==='object'&&info.win_rate!=null?(info.win_rate*100).toFixed(0)+'%':'--'}</td>
+                <td style="color:#f0f0f0">${typeof info==='object'?info.observations||'--':'--'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : '<div style="margin-top:8px;color:#94a3b8;font-size:12px">No context data yet -- trades needed to build RL memory</div>'}`;
+
+    // ── GA Optimizer ──
+    $('aiGABody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">Best Fitness</td><td style="color:#f0f0f0">${ai.ga_best_fitness != null ? ai.ga_best_fitness : 'N/A'}</td></tr>
+        <tr><td style="color:#94a3b8">Status</td><td>${ai.ga_best_fitness != null ? '<span class="badge badge-green">Optimized</span>' : '<span class="badge badge-yellow">Pending</span>'}</td></tr>
+      </table>
+      <div style="margin-top:12px;padding:8px;background:#1a2235;border-radius:6px;font-size:11px;color:#94a3b8">
+        GA evolves strategy parameters (signal threshold, RSI levels, SL/TP %, EMA periods) every 6 hours using historical data with rolling window validation.
+      </div>`;
+
+    // ── Signal Impact ──
+    $('aiSignalBody').innerHTML = `
+      <table>
+        <tr><td style="color:#94a3b8">Signals Analyzed</td><td style="color:#f0f0f0">${ai.signals_analyzed||0}</td></tr>
+        <tr><td style="color:#94a3b8">Modified by AI</td><td style="color:#f59e0b">${ai.signals_modified||0}</td></tr>
+        <tr><td style="color:#94a3b8">Boosted</td><td style="color:#22c55e">${ai.signals_boosted||0}</td></tr>
+        <tr><td style="color:#94a3b8">Vetoed</td><td style="color:#ef4444">${ai.signals_vetoed||0}</td></tr>
+      </table>
+      ${ai.signals_analyzed > 0 ? `
+        <div style="margin-top:12px">
+          <div style="display:flex;gap:4px;height:24px;border-radius:6px;overflow:hidden">
+            <div style="flex:${Math.max(ai.signals_boosted||0,1)};background:#22c55e" title="Boosted"></div>
+            <div style="flex:${Math.max((ai.signals_analyzed||0)-(ai.signals_modified||0)-(ai.signals_vetoed||0),1)};background:#334155" title="Unchanged"></div>
+            <div style="flex:${Math.max(ai.signals_vetoed||0,1)};background:#ef4444" title="Vetoed"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#94a3b8">
+            <span>Boosted</span><span>Unchanged</span><span>Vetoed</span>
+          </div>
+        </div>` : '<div style="margin-top:8px;color:#475569;font-size:12px;text-align:center">No signals processed yet -- waiting for first trade cycle</div>'}`
+  ;
+  } catch(e) {
+    console.error('AI update error:', e);
+  }
+}
 </script>
 </body>
 </html>'''

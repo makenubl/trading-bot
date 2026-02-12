@@ -9,13 +9,40 @@ from typing import List, Optional
 # =============================================================================
 # These pairs will be actively traded if dynamic discovery fails
 TRADING_PAIRS = [
-    "BTCUSDT",
-    "ETHUSDT", 
-    "SOLUSDT",
-    "DOGEUSDT",
-    "PEPEUSDT",
-    "SHIBUSDT",
-    "FLOKIUSDT",
+    # === TIER 1: HOT TRENDING (Coinbase/CryptoRank top movers + massive volume) ===
+    "BERAUSDT",       # Berachain: +47% 24h, $1.5B vol — CryptoRank #1 trending
+    "ASTERUSDT",      # Aster: +12.5%, $308M vol — CryptoRank top gainer, DeFi
+    "MEUSDT",         # Magic Eden: +44%, $99M vol — Coinbase top mover, NFT
+    "TNSRUSDT",       # Tensor: +28%, $90M vol — Coinbase/CryptoRank gainer
+    "DYMUSDT",        # Dymension: +25%, $67M vol — CryptoRank gainer, Chain
+    "PIPPINUSDT",     # Pippin: +7%, $641M vol — massive vol newcomer
+    "MOVEUSDT",       # Movement: +19%, $35M vol — CryptoRank gainer, Chain
+    "GRASSUSDT",      # Grass: +20%, $20M vol — CryptoRank gainer
+    # === TIER 2: STRONG MOMENTUM + HIGH LIQUIDITY ===
+    "HYPEUSDT",       # Hyperliquid: +6%, $379M vol — PROVEN winner in live trading
+    "ZECUSDT",        # Zcash: +3%, $480M vol — high vol, active
+    "SOLUSDT",        # Solana: +0.6%, $2.5B vol — highest altcoin volume
+    "DOGEUSDT",       # Dogecoin: +3%, $464M vol — massive volume
+    "TRUMPUSDT",      # Trump: +6%, $68M vol — political meme momentum
+    "WLDUSDT",        # World: +7%, $62M vol — Worldcoin narrative
+    "SUSDT",          # Sonic: +16%, $30M vol — CryptoRank gainer
+    "FILUSDT",        # Filecoin: +5%, $90M vol — solid volume
+    "TAOUSDT",        # Bittensor: +7%, $78M vol — AI narrative
+    "LINEAUSDT",      # Linea: +12%, $91M vol — CryptoRank trending
+    # === TIER 3: SOLID MID-CAPS ===
+    "PENGUUSDT",      # Pudgy Penguins: +8%, $46M vol
+    "HBARUSDT",       # Hedera: +7%, $44M vol — HBAR strong 7d
+    "ATOMUSDT",       # Cosmos: +6%, $34M vol
+    "TONUSDT",        # Toncoin: +4%, $30M vol
+    "ONDOUSDT",       # Ondo Finance: +6%, $29M vol — RWA narrative
+    "JUPUSDT",        # Jupiter: +3%, $23M vol — Solana DeFi
+    "ICPUSDT",        # Internet Computer: +5%, $28M vol
+    "PUMPUSDT",       # pump.fun: +4%, $69M vol
+    "SAGAUSDT",       # Saga: +17%, $17M vol — CryptoRank gainer
+    "IPUSDT",         # Story Protocol: -0.5%, $21M vol — new narrative
+    # === TIER 4: CLASSIC ALTS WITH VOLUME ===
+    "BCHUSDT",        # Bitcoin Cash: $144M vol
+    "DASHUSDT",       # Dash: +2%, $49M vol
 ]
 
 # Enable dynamic pair discovery
@@ -23,7 +50,7 @@ DYNAMIC_PAIRS_ENABLED = True
 
 # Pairs to never trade (problematic or delisted)
 BLACKLISTED_PAIRS = [
-    "1000SHIBUSDT",  # -84.2% (31% WR)
+    # \"1000SHIBUSDT\",  # v3.3.0: removed from blacklist, re-added to trading pairs
     "STXUSDT",       # -128.0% (26% WR)
     "LINKUSDT",      # -48.3% (31% WR)
     "ADAUSDT",       # -16.0% (32% WR)
@@ -52,12 +79,20 @@ BLACKLISTED_PAIRS = [
     "OPUSDT",        # 8.6% WR, -$3.84 over 70 trades (worst coin)
     "AAVEUSDT",      # 10.0% WR, -$2.44 over 40 trades
     "TRXUSDT",       # 8.0% WR, -$1.47 over 25 trades
-    "1000BONKUSDT",  # 13.0% WR, -$1.65 over 69 trades
+    # \"1000BONKUSDT\",  # v3.3.0: removed from blacklist to allow more pairs
     # v2.7.0 — 1-year optimization (365d backtest, 17 configs tested)
     "DOTUSDT",       # 10.5% WR, -$7.54 over 365d — structural loser, removing = +$54 PnL, -5.7% DD
     "NEARUSDT",      # 11.0% WR, -$2.24 over 365d — marginal loser, removing = +$50 PnL
     # v3.1.1 — 6-month IS backtest with maker fees (test_improvements.py, 19 configs)
     "WIFUSDT",       # 13.6% WR, -$7.67 over 522 IS trades — worst coin, removing = IS PF 1.01→1.09
+    # v4.0.0 — Live trade analysis (Feb 11 2026): 0% win rate coins
+    "1000BONKUSDT",  # 0/6 wins (0% WR), -$0.31 PnL — noisy meme coin
+    "1000PEPEUSDT",  # 0/3 wins (0% WR), -$0.03 PnL — noisy meme coin
+    "XRPUSDT",       # 0/4 wins (0% WR), -$0.19 PnL — consistently stops out
+    # v5.0.1 — Coinbase/CryptoRank research cleanup (Feb 12 2026)
+    "1000SHIBUSDT",  # No edge, meme bleed
+    "1000FLOKIUSDT", # No edge, meme bleed
+    "FHEUSDT",       # -60% crash, extreme volatility risk
 ]
 
 # =============================================================================
@@ -66,66 +101,66 @@ BLACKLISTED_PAIRS = [
 PAIR_CONFIG = {
     "BTCUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.5,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 2,
         "qty_precision": 3,
     },
     "ETHUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.5,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 2,
         "qty_precision": 3,
     },
     "SOLUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.5,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 3,
         "qty_precision": 0,
     },
     "DOGEUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.0,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 5,
         "qty_precision": 0,
     },
-    "PEPEUSDT": {
+    "1000PEPEUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.0,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
-        "price_precision": 8,
+        "price_precision": 7,
         "qty_precision": 0,
     },
-    "SHIBUSDT": {
+    "1000SHIBUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.0,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
-        "price_precision": 8,
+        "price_precision": 6,
         "qty_precision": 0,
     },
     "WIFUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.0,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 4,
         "qty_precision": 1,
     },
-    "FLOKIUSDT": {
+    "1000FLOKIUSDT": {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.0,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
-        "price_precision": 8,
+        "price_precision": 5,
         "qty_precision": 0,
     },
 }
@@ -135,8 +170,8 @@ def get_pair_config(symbol: str) -> dict:
     """Get configuration for a specific pair"""
     default_config = {
         "enabled": True,
-        "leverage": 5,
-        "risk_per_trade": 1.5,
+        "leverage": 10,
+        "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 2,
         "qty_precision": 3,

@@ -20,8 +20,17 @@ class BinanceExchange:
         self.api_key = settings.BINANCE_API_KEY
         self.api_secret = settings.BINANCE_API_SECRET
         
-        # Initialize client
+        # Initialize client with server time sync to avoid timestamp errors
         self.client = Client(self.api_key, self.api_secret)
+        
+        # Sync time with Binance server to fix timestamp drift
+        try:
+            server_time = self.client.get_server_time()
+            local_time = int(time.time() * 1000)
+            self.client.timestamp_offset = server_time['serverTime'] - local_time
+            logger.info(f"Time offset with Binance server: {self.client.timestamp_offset}ms")
+        except Exception as e:
+            logger.warning(f"Could not sync server time: {e}")
         
         # Cache for exchange info
         self._exchange_info = None
@@ -281,33 +290,38 @@ class BinanceExchange:
         quantity: float,
         stop_price: float
     ) -> Optional[Dict]:
-        """Place a stop-loss order using closePosition to avoid qty mismatch"""
+        """Place a stop-loss order using quantity-based reduceOnly (most reliable)"""
         try:
             order = self.client.futures_create_order(
                 symbol=symbol,
                 side=side,
                 type='STOP_MARKET',
+                quantity=quantity,
                 stopPrice=stop_price,
-                closePosition=True,
-                workingType='MARK_PRICE',
-                priceProtect=True
+                reduceOnly=True,
+                workingType='MARK_PRICE'
             )
-            logger.info(f"Stop-loss placed: {side} {symbol} @ {stop_price} (closePosition)")
+            logger.info(f"Stop-loss placed: {side} {symbol} @ {stop_price} qty={quantity} (reduceOnly)")
             return order
         except BinanceAPIException as e:
-            # Fallback to quantity-based if closePosition not supported
-            if 'closePosition' in str(e) or 'parameter' in str(e).lower():
-                logger.warning(f"closePosition failed for {symbol}, using quantity-based SL")
-                order = self.client.futures_create_order(
-                    symbol=symbol,
-                    side=side,
-                    type='STOP_MARKET',
-                    quantity=quantity,
-                    stopPrice=stop_price,
-                    reduceOnly=True,
-                    workingType='MARK_PRICE'
-                )
-                return order
+            # Fallback to closePosition if quantity-based fails
+            if 'reduceOnly' in str(e) or 'quantity' in str(e).lower() or 'notional' in str(e).lower():
+                logger.warning(f"reduceOnly SL failed for {symbol}, trying closePosition")
+                try:
+                    order = self.client.futures_create_order(
+                        symbol=symbol,
+                        side=side,
+                        type='STOP_MARKET',
+                        stopPrice=stop_price,
+                        closePosition=True,
+                        workingType='MARK_PRICE',
+                        priceProtect=True
+                    )
+                    logger.info(f"Stop-loss placed: {side} {symbol} @ {stop_price} (closePosition fallback)")
+                    return order
+                except Exception as e2:
+                    logger.error(f"Both SL methods failed for {symbol}: {e2}")
+                    raise
             logger.error(f"Error placing stop-loss: {e}")
             raise
     
@@ -318,55 +332,79 @@ class BinanceExchange:
         quantity: float,
         take_profit_price: float
     ) -> Optional[Dict]:
-        """Place a take-profit order using closePosition to avoid qty mismatch"""
+        """Place a take-profit order using quantity-based reduceOnly (most reliable)"""
         try:
             order = self.client.futures_create_order(
                 symbol=symbol,
                 side=side,
                 type='TAKE_PROFIT_MARKET',
+                quantity=quantity,
                 stopPrice=take_profit_price,
-                closePosition=True,
-                workingType='MARK_PRICE',
-                priceProtect=True
+                reduceOnly=True,
+                workingType='MARK_PRICE'
             )
-            logger.info(f"Take-profit placed: {side} {symbol} @ {take_profit_price} (closePosition)")
+            logger.info(f"Take-profit placed: {side} {symbol} @ {take_profit_price} qty={quantity} (reduceOnly)")
             return order
         except BinanceAPIException as e:
-            # Fallback to quantity-based if closePosition not supported
-            if 'closePosition' in str(e) or 'parameter' in str(e).lower():
-                logger.warning(f"closePosition failed for {symbol}, using quantity-based TP")
-                order = self.client.futures_create_order(
-                    symbol=symbol,
-                    side=side,
-                    type='TAKE_PROFIT_MARKET',
-                    quantity=quantity,
-                    stopPrice=take_profit_price,
-                    reduceOnly=True,
-                    workingType='MARK_PRICE'
-                )
-                return order
+            # Fallback to closePosition if quantity-based fails
+            if 'reduceOnly' in str(e) or 'quantity' in str(e).lower() or 'notional' in str(e).lower():
+                logger.warning(f"reduceOnly TP failed for {symbol}, trying closePosition")
+                try:
+                    order = self.client.futures_create_order(
+                        symbol=symbol,
+                        side=side,
+                        type='TAKE_PROFIT_MARKET',
+                        stopPrice=take_profit_price,
+                        closePosition=True,
+                        workingType='MARK_PRICE',
+                        priceProtect=True
+                    )
+                    logger.info(f"Take-profit placed: {side} {symbol} @ {take_profit_price} (closePosition fallback)")
+                    return order
+                except Exception as e2:
+                    logger.error(f"Both TP methods failed for {symbol}: {e2}")
+                    raise
             logger.error(f"Error placing take-profit: {e}")
             raise
     
-    def cancel_order(self, symbol: str, order_id: int) -> bool:
-        """Cancel a specific order"""
+    def cancel_order(self, symbol: str, order_id: int, is_algo: bool = False) -> bool:
+        """Cancel a specific order (regular or algo)"""
         try:
+            if is_algo:
+                return self.cancel_algo_order(symbol, order_id)
             self.client.futures_cancel_order(symbol=symbol, orderId=order_id)
             logger.info(f"Order {order_id} cancelled for {symbol}")
             return True
         except BinanceAPIException as e:
+            # If regular cancel fails, try as algo order
+            if 'Unknown order' in str(e) or '-2011' in str(e):
+                logger.debug(f"Regular cancel failed for {order_id}, trying algo cancel")
+                return self.cancel_algo_order(symbol, order_id)
             logger.error(f"Error cancelling order: {e}")
             return False
     
     def cancel_all_orders(self, symbol: str) -> bool:
-        """Cancel all open orders for a symbol"""
+        """Cancel all open orders for a symbol (regular + algo)"""
+        success = True
         try:
             self.client.futures_cancel_all_open_orders(symbol=symbol)
-            logger.info(f"All orders cancelled for {symbol}")
-            return True
+            logger.info(f"All regular orders cancelled for {symbol}")
         except BinanceAPIException as e:
-            logger.error(f"Error cancelling all orders: {e}")
-            return False
+            logger.error(f"Error cancelling regular orders: {e}")
+            success = False
+        
+        # Also cancel algo/conditional orders
+        try:
+            algo_orders = self.get_algo_orders(symbol=symbol)
+            for o in algo_orders:
+                algo_id = o.get('algoId')
+                if algo_id:
+                    self.cancel_algo_order(symbol, algo_id)
+        except Exception as e:
+            logger.error(f"Error cancelling algo orders for {symbol}: {e}")
+            success = False
+        
+        return success
     
     def get_open_orders(self, symbol: Optional[str] = None, include_algo: bool = True) -> List[Dict]:
         """Get all open orders including conditional/algo orders (SL/TP)"""
@@ -398,7 +436,8 @@ class BinanceExchange:
         
         try:
             base_url = "https://fapi.binance.com"
-            timestamp = int(time.time() * 1000)
+            # Use client's timestamp offset for correct server time
+            timestamp = int(time.time() * 1000) + getattr(self.client, 'timestamp_offset', 0)
             
             if symbol:
                 query_string = f"symbol={symbol}&timestamp={timestamp}"
@@ -410,24 +449,32 @@ class BinanceExchange:
             url = f"{base_url}/fapi/v1/openAlgoOrders?{query_string}&signature={signature}"
             
             response = requests.get(url, headers=headers, timeout=10)
-            algo_orders = response.json()
+            data = response.json()
             
-            if isinstance(algo_orders, list):
-                normalized = []
-                for o in algo_orders:
-                    normalized.append({
-                        'orderId': o.get('algoId'),
-                        'algoId': o.get('algoId'),
-                        'symbol': o.get('symbol'),
-                        'type': o.get('orderType'),
-                        'side': o.get('side'),
-                        'stopPrice': o.get('triggerPrice'),
-                        'origQty': o.get('quantity'),
-                        'status': o.get('algoStatus'),
-                        'isAlgoOrder': True,
-                    })
-                return normalized
-            return []
+            # Handle both list and dict (error) responses
+            if isinstance(data, dict) and 'orders' in data:
+                algo_orders = data['orders']
+            elif isinstance(data, list):
+                algo_orders = data
+            else:
+                if isinstance(data, dict) and 'code' in data:
+                    logger.debug(f"Algo orders response: {data}")
+                return []
+            
+            normalized = []
+            for o in algo_orders:
+                normalized.append({
+                    'orderId': o.get('algoId'),
+                    'algoId': o.get('algoId'),
+                    'symbol': o.get('symbol'),
+                    'type': o.get('orderType'),
+                    'side': o.get('side'),
+                    'stopPrice': o.get('triggerPrice'),
+                    'origQty': o.get('quantity'),
+                    'status': o.get('algoStatus'),
+                    'isAlgoOrder': True,
+                })
+            return normalized
         except Exception as e:
             logger.error(f"Error fetching algo orders: {e}")
             return []
@@ -440,14 +487,19 @@ class BinanceExchange:
         
         try:
             base_url = "https://fapi.binance.com"
-            timestamp = int(time.time() * 1000)
+            timestamp = int(time.time() * 1000) + getattr(self.client, 'timestamp_offset', 0)
             query_string = f"symbol={symbol}&algoId={algo_id}&timestamp={timestamp}"
             signature = hmac.new(self.api_secret.encode(), query_string.encode(), hashlib.sha256).hexdigest()
             headers = {'X-MBX-APIKEY': self.api_key}
             url = f"{base_url}/fapi/v1/algoOrder?{query_string}&signature={signature}"
             
             response = requests.delete(url, headers=headers, timeout=10)
-            return response.status_code == 200
+            if response.status_code == 200:
+                logger.info(f"Algo order {algo_id} cancelled for {symbol}")
+                return True
+            else:
+                logger.warning(f"Algo cancel response {response.status_code}: {response.text}")
+                return False
         except Exception as e:
             logger.error(f"Error canceling algo order: {e}")
             return False

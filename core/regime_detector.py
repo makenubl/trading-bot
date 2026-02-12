@@ -244,10 +244,13 @@ class RegimeDetector:
         size_multiplier = 1.0
         
         if regime == MarketRegime.BEAR:
-            # Our bread and butter — full short mode
-            allow_longs = False
+            # v5.1: Allow BOTH directions in BEAR — let Master Engine's
+            # 7-layer pipeline (MTF + Quality + AI) decide per-coin direction.
+            # BTC bearish != all altcoins bearish. Blocking all longs killed
+            # profitable altcoin long signals (HBAR, ONDO, DOGE, HYPE).
+            allow_longs = True
             allow_shorts = True
-            size_multiplier = 1.0
+            size_multiplier = 0.7  # Slightly reduced size for counter-trend longs
             
         elif regime == MarketRegime.BULL:
             # Bull market — shorts are dangerous
@@ -270,14 +273,14 @@ class RegimeDetector:
                 size_multiplier = 0.3  # 30% size — counter-trend is risky
             
         elif regime == MarketRegime.SIDEWAYS:
-            # Mixed — short at full size (v2.8.0: Round 3 confirmed +$27.61, no DD increase)
-            allow_longs = False
+            # v5.1: Allow both directions — Master Engine decides per-coin
+            allow_longs = True
             allow_shorts = True
-            size_multiplier = 1.0  # Full size — sideways shorts are profitable
+            size_multiplier = 0.8  # Slightly reduced in sideways
             
         elif regime == MarketRegime.VOLATILE:
-            # High volatility — trade with caution
-            allow_longs = False
+            # High volatility — trade both directions with caution
+            allow_longs = True
             allow_shorts = True
             size_multiplier = 0.5  # Half size during extreme vol
         

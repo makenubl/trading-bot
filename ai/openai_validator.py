@@ -4,7 +4,12 @@ Uses GPT to double-check trading signals before execution
 """
 import json
 from typing import Optional, Dict
-from openai import OpenAI
+try:
+    from openai import OpenAI
+    HAS_OPENAI = True
+except ImportError:
+    HAS_OPENAI = False
+    OpenAI = None
 
 from config import settings
 from strategies import TradingSignal, SignalType
@@ -20,13 +25,15 @@ class AISignalValidator:
     """
     
     def __init__(self):
-        self.enabled = bool(settings.OPENAI_API_KEY)
+        self.enabled = bool(settings.OPENAI_API_KEY) and HAS_OPENAI
         self.client = None
         self.model = settings.OPENAI_MODEL
         
         if self.enabled:
             self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
             logger.info(f"AI Validator initialized with model: {self.model}")
+        elif not HAS_OPENAI:
+            logger.warning("AI Validator disabled - openai package not installed")
         else:
             logger.warning("AI Validator disabled - no OpenAI API key")
     

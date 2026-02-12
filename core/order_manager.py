@@ -10,6 +10,7 @@ from strategies import TradingSignal, SignalType
 from risk import RiskManager
 from config import settings, pairs
 from utils.logger import get_logger
+from utils.activity_logger import log_trade_skip
 
 logger = get_logger(__name__)
 
@@ -43,15 +44,15 @@ class OrderManager:
         can_open, reason = self.risk_manager.can_open_position(symbol)
         if not can_open:
             logger.warning(f"Cannot open position for {symbol}: {reason}")
+            log_trade_skip(symbol, f"Risk check failed: {reason}", category="risk")
             return None
         
-        # Regime direction gate — block trades that conflict with current regime
-        if self.regime_detector and getattr(settings, 'REGIME_DETECTION_ENABLED', False):
-            direction = "LONG" if signal.signal_type == SignalType.LONG else "SHORT"
-            allowed, regime_reason = self.regime_detector.should_allow_trade(direction)
-            if not allowed:
-                logger.info(f"Regime blocked {direction} on {symbol}: {regime_reason}")
-                return None
+        # v5.1: Regime direction gating REMOVED from order_manager.
+        # The Master Engine's 7-layer pipeline already handles regime checks
+        # (Layer 1: Regime, Layer 3: MTF, Layer 5: AI). Having a SECOND regime
+        # block here caused double-filtering: Master Engine approved HBAR LONG
+        # with 0.74 agreement, then order_manager blocked it anyway.
+        # Trust the pipeline — if Master Engine approved it, execute it.
         
         # Get pair config
         pair_config = pairs.get_pair_config(symbol)
@@ -70,7 +71,7 @@ class OrderManager:
             regime_multiplier = self.regime_detector.get_position_size_multiplier()
             if regime_multiplier < 1.0:
                 quantity *= regime_multiplier
-                logger.info(f"{symbol}: Regime size adj {regime_multiplier:.0%} → qty={quantity}")
+                logger.info(f"{symbol}: Regime size adj {regime_multiplier:.0%} -> qty={quantity}")
         
         # Get actual precision from exchange (not hardcoded config)
         symbol_precision = self.exchange.get_symbol_precision(symbol)
@@ -94,6 +95,7 @@ class OrderManager:
         available_balance = self.risk_manager.current_capital
         if min_margin_needed > available_balance * 0.95:
             logger.warning(f"Cannot afford {symbol}: min margin ${min_margin_needed:.2f} > balance ${available_balance:.2f}")
+            log_trade_skip(symbol, f"Cannot afford: need ${min_margin_needed:.2f}, have ${available_balance:.2f}", category="risk")
             return None
         
         # Validate minimum notional - Binance requires $5 minimum notional
@@ -119,6 +121,7 @@ class OrderManager:
         margin_required = notional / leverage
         if margin_required > available_balance * 0.95:
             logger.warning(f"Cannot afford {symbol}: need ${margin_required:.2f} margin, have ${available_balance:.2f}")
+            log_trade_skip(symbol, f"Cannot afford: need ${margin_required:.2f} margin, have ${available_balance:.2f}", category="risk")
             return None
         
         # Determine order side
@@ -408,11 +411,12 @@ class OrderManager:
             return False
         
         try:
-            # Cancel existing stop loss
+            # Cancel existing stop loss (both regular and algo)
             orders = self.exchange.get_open_orders(symbol)
             for order in orders:
                 if order.get('type') == 'STOP_MARKET':
-                    self.exchange.cancel_order(symbol, order['orderId'])
+                    is_algo = order.get('isAlgoOrder', False)
+                    self.exchange.cancel_order(symbol, order['orderId'], is_algo=is_algo)
             
             # Place new stop loss
             close_side = "SELL" if position['side'] == 'LONG' else "BUY"
@@ -451,7 +455,8 @@ class OrderManager:
                         if profit_pct >= settings.TRAILING_STOP_ACTIVATION_PCT:
                             # Trail stop up
                             new_stop = current_price * (1 - settings.TRAILING_STOP_CALLBACK_PCT / 100)
-                            if new_stop > current_stop:
+                            # Only update if new stop is meaningfully higher (>0.15% difference)
+                            if new_stop > current_stop and abs(new_stop - current_stop) / current_stop > 0.0015:
                                 self.update_stop_loss(symbol, new_stop)
                     
                     else:  # SHORT
@@ -459,7 +464,8 @@ class OrderManager:
                         if profit_pct >= settings.TRAILING_STOP_ACTIVATION_PCT:
                             # Trail stop down
                             new_stop = current_price * (1 + settings.TRAILING_STOP_CALLBACK_PCT / 100)
-                            if new_stop < current_stop:
+                            # Only update if new stop is meaningfully lower (>0.15% difference)
+                            if new_stop < current_stop and abs(current_stop - new_stop) / current_stop > 0.0015:
                                 self.update_stop_loss(symbol, new_stop)
                                 
             except Exception as e:
@@ -703,21 +709,25 @@ class OrderManager:
                     sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
                     tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
                     if side == 'SHORT':
-                        stop_loss = round(entry_price * (1 + sl_pct), 4)
-                        take_profit = round(entry_price * (1 - tp_pct), 4)
+                        stop_loss = entry_price * (1 + sl_pct)
+                        take_profit = entry_price * (1 - tp_pct)
                     else:
-                        stop_loss = round(entry_price * (1 - sl_pct), 4)
-                        take_profit = round(entry_price * (1 + tp_pct), 4)
+                        stop_loss = entry_price * (1 - sl_pct)
+                        take_profit = entry_price * (1 + tp_pct)
                 
                 if stop_loss <= 0 or take_profit <= 0:
                     sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
                     tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
                     if side == 'SHORT':
-                        stop_loss = round(entry_price * (1 + sl_pct), 4)
-                        take_profit = round(entry_price * (1 - tp_pct), 4)
+                        stop_loss = entry_price * (1 + sl_pct)
+                        take_profit = entry_price * (1 - tp_pct)
                     else:
-                        stop_loss = round(entry_price * (1 - sl_pct), 4)
-                        take_profit = round(entry_price * (1 + tp_pct), 4)
+                        stop_loss = entry_price * (1 - sl_pct)
+                        take_profit = entry_price * (1 + tp_pct)
+                
+                # Round to exchange precision
+                stop_loss = self.exchange.round_price(symbol, stop_loss)
+                take_profit = self.exchange.round_price(symbol, take_profit)
                 
                 close_side = 'SELL' if side == 'LONG' else 'BUY'
                 

@@ -158,17 +158,22 @@ class RiskManager:
         Returns:
             (can_trade: bool, reason: str)
         """
-        # Check daily loss limit
+        # Check daily loss limit (percentage)
         if self.daily_stats.pnl_pct <= -settings.DAILY_LOSS_LIMIT_PCT:
             return False, f"Daily loss limit reached ({self.daily_stats.pnl_pct:.2f}%)"
+        
+        # Check daily loss limit (absolute USD) — hard stop at $5 loss
+        daily_loss_usd = getattr(settings, 'DAILY_LOSS_LIMIT_USD', 5.0)
+        if self.daily_stats.realized_pnl < 0 and abs(self.daily_stats.realized_pnl) >= daily_loss_usd:
+            return False, f"Daily USD loss limit reached (${self.daily_stats.realized_pnl:.2f} / -${daily_loss_usd})"
         
         # Check max open positions
         if len(self.open_positions) >= settings.MAX_OPEN_POSITIONS:
             return False, f"Max open positions reached ({len(self.open_positions)})"
         
-        # Check max daily trades
-        max_daily = getattr(settings, 'MAX_DAILY_TRADES', 50)
-        if self.daily_stats.trades_count >= max_daily:
+        # Max daily trades — only enforce if set (None = unlimited)
+        max_daily = getattr(settings, 'MAX_DAILY_TRADES', None)
+        if max_daily is not None and self.daily_stats.trades_count >= max_daily:
             return False, f"Max daily trades reached ({self.daily_stats.trades_count}/{max_daily})"
         
         # Check bad trading hours (skip hours with <35% historical win rate)
