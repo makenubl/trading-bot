@@ -24,18 +24,21 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 # OPENAI / GPT CONFIGURATION
 # =============================================================================
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.2")
 
 # GPT Strategy-specific settings
 GPT_STRATEGY_MODEL = os.getenv("GPT_STRATEGY_MODEL", "")       # Override model for strategy (empty = use OPENAI_MODEL)
 GPT_STRATEGY_TEMPERATURE = float(os.getenv("GPT_STRATEGY_TEMPERATURE", 0.2))
-GPT_STRATEGY_MAX_TOKENS = int(os.getenv("GPT_STRATEGY_MAX_TOKENS", 1200))
-GPT_STRATEGY_COOLDOWN = int(os.getenv("GPT_STRATEGY_COOLDOWN", 10))  # Min seconds between GPT calls
+GPT_STRATEGY_MAX_TOKENS = int(os.getenv("GPT_STRATEGY_MAX_TOKENS", 1200))       # For non-reasoning models
+GPT_REASONING_MAX_TOKENS = int(os.getenv("GPT_REASONING_MAX_TOKENS", 4096))    # For reasoning models (gpt-5-*, o-series) — needs 4096+ for reasoning+output
+GPT_STRATEGY_COOLDOWN = int(os.getenv("GPT_STRATEGY_COOLDOWN", 300))  # Min seconds between GPT calls (5 min default)
 GPT_PRE_FILTER_MIN = int(os.getenv("GPT_PRE_FILTER_MIN", 2))   # Min pre-filter conditions to call GPT
 GPT_MIN_CONFIDENCE = float(os.getenv("GPT_MIN_CONFIDENCE", 0.60))  # Min GPT confidence to take a trade
 GPT_SL_ATR_MULT = float(os.getenv("GPT_SL_ATR_MULT", 1.5))    # Default SL when GPT doesn't specify
 GPT_TP_ATR_MULT = float(os.getenv("GPT_TP_ATR_MULT", 2.5))    # Default TP when GPT doesn't specify
-GPT_UNIVERSE = [s.strip().upper() for s in os.getenv("GPT_UNIVERSE", "ONDOUSDT,XRPUSDT,IMXUSDT,FILUSDT,DOGEUSDT,LDOUSDT,SOLUSDT,MANAUSDT").split(",") if s.strip()]
+GPT_CONDITIONAL_EXPIRY = int(os.getenv("GPT_CONDITIONAL_EXPIRY", 3600))  # Conditional trade expiry (1 hour)
+GPT_CONDITIONAL_DRIFT = float(os.getenv("GPT_CONDITIONAL_DRIFT", 0.02))  # Max price drift before discarding conditional (2%)
+# GPT_UNIVERSE removed — v2.2.0 uses CORE_UNIVERSE (~75 coins) defined in gpt_strategy.py + dynamic scanner
 
 # =============================================================================
 # TRADING CONFIGURATION

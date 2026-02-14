@@ -167,7 +167,28 @@ def get_active_pairs() -> list:
         return list(getattr(settings, "V5_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
     if strategy_name in {"v4_plus", "v4+", "v4", "momentum_short_v4"}:
         return list(getattr(settings, "V4_PLUS_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
-    
+
+    # GPT strategy: merge CORE_UNIVERSE + dynamic scanner movers
+    if strategy_name in {"gpt", "ai_gpt", "gpt_strategy", "ai"}:
+        try:
+            from strategies.gpt_strategy import GPTStrategy
+            core = list(GPTStrategy.CORE_UNIVERSE)
+        except Exception:
+            core = []
+        # Add dynamic scanner movers on top
+        if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
+            try:
+                from strategies.dynamic_scanner import get_recommended_pairs
+                dynamic = get_recommended_pairs(_exchange_ref)
+                if dynamic:
+                    for p in dynamic:
+                        if p not in core:
+                            core.append(p)
+            except Exception:
+                pass
+        # Filter blacklist
+        return [p for p in core if p not in BLACKLISTED_PAIRS]
+
     # Try dynamic pairs first (top movers)
     if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
         try:
