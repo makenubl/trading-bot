@@ -336,9 +336,9 @@ class GPTStrategyV23(BaseStrategy):
             logger.info(f"[{symbol}]   {i}. {r}")
 
         # ── STEP 2: Rate-limit ──────────────────────────────────────────
-        if not self._client:
-            logger.warning(f"[{symbol}] STEP 2: No OpenAI API key — cannot call GPT")
-            return self._neutral_signal(df, symbol, ["No OpenAI key"])
+        if not self._client and not self._anthropic_client:
+            logger.warning(f"[{symbol}] STEP 2: No AI client available — cannot call GPT/Claude")
+            return self._neutral_signal(df, symbol, ["No AI client"])
 
         now = time.time()
         if now - self._last_gpt_call < GPT_COOLDOWN_SECONDS:
