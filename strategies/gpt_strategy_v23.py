@@ -35,6 +35,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 from openai import OpenAI
+from anthropic import Anthropic
 
 from config import settings
 from indicators import TechnicalIndicators
@@ -152,6 +153,8 @@ class GPTStrategyV23(BaseStrategy):
         self.exchange = exchange
         self.indicators = TechnicalIndicators()
         self._client: Optional[OpenAI] = None
+        self._anthropic_client: Optional[Anthropic] = None
+        self._ai_provider = getattr(settings, 'AI_PROVIDER', 'openai').lower()
         self._last_gpt_call: float = 0
         self._gpt_call_count: int = 0
         self._gpt_errors: int = 0
@@ -164,21 +167,37 @@ class GPTStrategyV23(BaseStrategy):
         self._market_direction_cache_time: float = 0
         self._market_direction_cache_seconds = int(getattr(settings, 'GPT_MARKET_DIRECTION_CACHE_SECONDS', 3600))
 
-        api_key = getattr(settings, 'OPENAI_API_KEY', '') or ''
-        if api_key:
-            self._client = OpenAI(api_key=api_key)
-            logger.info(f"{'='*60}")
-            logger.info(f"GPTStrategy: OpenAI client CONNECTED")
-            logger.info(f"  Model      : {GPT_MODEL}")
-            logger.info(f"  Reasoning  : {'YES — using max_completion_tokens=' + str(GPT_REASONING_TOKENS) if IS_REASONING_MODEL else 'NO — standard model'}")
-            if not IS_REASONING_MODEL:
-                logger.info(f"  Temperature: {GPT_TEMPERATURE}")
-                logger.info(f"  Max tokens : {GPT_MAX_TOKENS}")
-            logger.info(f"  Cooldown   : {GPT_COOLDOWN_SECONDS}s between calls")
-            logger.info(f"  API key    : {api_key[:12]}...{api_key[-4:]}")
-            logger.info(f"{'='*60}")
+        # Initialize AI client based on provider
+        if self._ai_provider == 'anthropic':
+            api_key = getattr(settings, 'ANTHROPIC_API_KEY', '') or ''
+            if api_key:
+                self._anthropic_client = Anthropic(api_key=api_key)
+                model = getattr(settings, 'ANTHROPIC_MODEL', 'claude-opus-4-6')
+                logger.info(f"{'='*60}")
+                logger.info(f"GPTStrategy: Anthropic (Claude) client CONNECTED")
+                logger.info(f"  Model      : {model}")
+                logger.info(f"  Max tokens : {GPT_REASONING_TOKENS}")
+                logger.info(f"  Cooldown   : {GPT_COOLDOWN_SECONDS}s between calls")
+                logger.info(f"  API key    : {api_key[:12]}...{api_key[-4:]}")
+                logger.info(f"{'='*60}")
+            else:
+                logger.warning("GPTStrategy: No ANTHROPIC_API_KEY — will return NEUTRAL for all")
         else:
-            logger.warning("GPTStrategy: No OPENAI_API_KEY — will return NEUTRAL for all")
+            api_key = getattr(settings, 'OPENAI_API_KEY', '') or ''
+            if api_key:
+                self._client = OpenAI(api_key=api_key)
+                logger.info(f"{'='*60}")
+                logger.info(f"GPTStrategy: OpenAI client CONNECTED")
+                logger.info(f"  Model      : {GPT_MODEL}")
+                logger.info(f"  Reasoning  : {'YES — using max_completion_tokens=' + str(GPT_REASONING_TOKENS) if IS_REASONING_MODEL else 'NO — standard model'}")
+                if not IS_REASONING_MODEL:
+                    logger.info(f"  Temperature: {GPT_TEMPERATURE}")
+                    logger.info(f"  Max tokens : {GPT_MAX_TOKENS}")
+                logger.info(f"  Cooldown   : {GPT_COOLDOWN_SECONDS}s between calls")
+                logger.info(f"  API key    : {api_key[:12]}...{api_key[-4:]}")
+                logger.info(f"{'='*60}")
+            else:
+                logger.warning("GPTStrategy: No OPENAI_API_KEY — will return NEUTRAL for all")
 
         logger.info(
             f"Initialized {self.get_name()} v{self.STRATEGY_VERSION} "
@@ -188,7 +207,8 @@ class GPTStrategyV23(BaseStrategy):
         logger.info(f"  Core coins: {', '.join(self.CORE_UNIVERSE[:15])}... +{len(self.CORE_UNIVERSE)-15} more")
 
     def get_name(self) -> str:
-        return "GPT AI Strategy v2.3.0"
+        provider = "Claude" if self._ai_provider == "anthropic" else "GPT"
+        return f"{provider} AI Strategy v2.3.0"
 
     def _detect_market_direction(self) -> dict:
         """
@@ -747,86 +767,123 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
 - ALWAYS respond with valid JSON only. No text outside the JSON object."""
 
     def _call_gpt(self, context: str, symbol: str) -> Dict:
-        if not self._client:
+        if not self._client and not self._anthropic_client:
             return {"decision": "HOLD", "confidence": 0, "reasoning": "No API key"}
 
-        # Build API kwargs based on model type
-        kwargs = dict(
-            model=GPT_MODEL,
-            messages=[
-                {"role": "system", "content": self._get_system_prompt()},
-                {"role": "user", "content": context},
-            ],
-        )
-
-        if IS_REASONING_MODEL:
-            # Reasoning models (gpt-5-*, o-series):
-            #   - Use max_completion_tokens (NOT max_tokens)
-            #   - Need 4096+ tokens (reasoning tokens are hidden but consume budget)
-            #   - Do NOT support temperature or response_format
-            kwargs['max_completion_tokens'] = GPT_REASONING_TOKENS
+        # Use Anthropic Claude
+        if self._ai_provider == 'anthropic' and self._anthropic_client:
+            model = getattr(settings, 'ANTHROPIC_MODEL', 'claude-opus-4-6')
             logger.info(
-                f"[{symbol}] Sending to REASONING model {GPT_MODEL} "
-                f"| max_completion_tokens={GPT_REASONING_TOKENS}"
+                f"[{symbol}] Sending to Claude {model} "
+                f"| max_tokens={GPT_REASONING_TOKENS}"
             )
+
+            response = self._anthropic_client.messages.create(
+                model=model,
+                max_tokens=GPT_REASONING_TOKENS,
+                system=self._get_system_prompt(),
+                messages=[
+                    {"role": "user", "content": context}
+                ]
+            )
+
+            raw = response.content[0].text if response.content else ""
+
+            # Log token usage for Claude
+            if hasattr(response, 'usage'):
+                usage = response.usage
+                logger.info(
+                    f"[{symbol}] Token usage: "
+                    f"input={usage.input_tokens}, "
+                    f"output={usage.output_tokens}"
+                )
+                # Claude Opus 4.6 pricing: $15/MTok input, $75/MTok output
+                cost_in = (usage.input_tokens / 1_000_000) * 15.0
+                cost_out = (usage.output_tokens / 1_000_000) * 75.0
+                logger.info(
+                    f"[{symbol}] Estimated cost: "
+                    f"${cost_in + cost_out:.6f} "
+                    f"(in=${cost_in:.6f}, out=${cost_out:.6f})"
+                )
+
+        # Use OpenAI
         else:
-            # Non-reasoning models (gpt-4.1-*):
-            #   - Use max_tokens, temperature, response_format normally
-            kwargs['temperature'] = GPT_TEMPERATURE
-            kwargs['max_tokens'] = GPT_MAX_TOKENS
-            kwargs['response_format'] = {"type": "json_object"}
-            logger.info(
-                f"[{symbol}] Sending to model {GPT_MODEL} "
-                f"| temp={GPT_TEMPERATURE} | max_tokens={GPT_MAX_TOKENS}"
+            # Build API kwargs based on model type
+            kwargs = dict(
+                model=GPT_MODEL,
+                messages=[
+                    {"role": "system", "content": self._get_system_prompt()},
+                    {"role": "user", "content": context},
+                ],
             )
 
-        response = self._client.chat.completions.create(**kwargs)
+            if IS_REASONING_MODEL:
+                # Reasoning models (gpt-5-*, o-series):
+                #   - Use max_completion_tokens (NOT max_tokens)
+                #   - Need 4096+ tokens (reasoning tokens are hidden but consume budget)
+                #   - Do NOT support temperature or response_format
+                kwargs['max_completion_tokens'] = GPT_REASONING_TOKENS
+                logger.info(
+                    f"[{symbol}] Sending to REASONING model {GPT_MODEL} "
+                    f"| max_completion_tokens={GPT_REASONING_TOKENS}"
+                )
+            else:
+                # Non-reasoning models (gpt-4.1-*):
+                #   - Use max_tokens, temperature, response_format normally
+                kwargs['temperature'] = GPT_TEMPERATURE
+                kwargs['max_tokens'] = GPT_MAX_TOKENS
+                kwargs['response_format'] = {"type": "json_object"}
+                logger.info(
+                    f"[{symbol}] Sending to model {GPT_MODEL} "
+                    f"| temp={GPT_TEMPERATURE} | max_tokens={GPT_MAX_TOKENS}"
+                )
 
-        raw = response.choices[0].message.content
+            response = self._client.chat.completions.create(**kwargs)
+            raw = response.choices[0].message.content
 
-        # Handle empty content (reasoning model used all tokens for thinking)
-        if not raw or not raw.strip():
-            reasoning_tokens = 0
-            if hasattr(response.usage, 'completion_tokens_details') and response.usage.completion_tokens_details:
-                details = response.usage.completion_tokens_details
-                if hasattr(details, 'reasoning_tokens'):
-                    reasoning_tokens = details.reasoning_tokens or 0
-            logger.warning(
-                f"[{symbol}] GPT returned EMPTY content! "
-                f"(reasoning tokens used: {reasoning_tokens}/{GPT_REASONING_TOKENS}) "
-                f"— model spent all budget on hidden reasoning. "
-                f"Increase GPT_REASONING_MAX_TOKENS or use a non-reasoning model."
-            )
-            return {"decision": "HOLD", "confidence": 0, "reasoning": "Model returned empty (reasoning budget exhausted)"}
+            # Handle empty content (reasoning model used all tokens for thinking)
+            if not raw or not raw.strip():
+                reasoning_tokens = 0
+                if hasattr(response.usage, 'completion_tokens_details') and response.usage.completion_tokens_details:
+                    details = response.usage.completion_tokens_details
+                    if hasattr(details, 'reasoning_tokens'):
+                        reasoning_tokens = details.reasoning_tokens or 0
+                logger.warning(
+                    f"[{symbol}] GPT returned EMPTY content! "
+                    f"(reasoning tokens used: {reasoning_tokens}/{GPT_REASONING_TOKENS}) "
+                    f"— model spent all budget on hidden reasoning. "
+                    f"Increase GPT_REASONING_MAX_TOKENS or use a non-reasoning model."
+                )
+                return {"decision": "HOLD", "confidence": 0, "reasoning": "Model returned empty (reasoning budget exhausted)"}
 
-        # Log token usage & cost
-        usage = response.usage
-        if usage:
-            reasoning_tokens = 0
-            if hasattr(usage, 'completion_tokens_details') and usage.completion_tokens_details:
-                details = usage.completion_tokens_details
-                if hasattr(details, 'reasoning_tokens'):
-                    reasoning_tokens = details.reasoning_tokens or 0
-            visible_tokens = usage.completion_tokens - reasoning_tokens
+            # Log token usage & cost
+            usage = response.usage
+            if usage:
+                reasoning_tokens = 0
+                if hasattr(usage, 'completion_tokens_details') and usage.completion_tokens_details:
+                    details = usage.completion_tokens_details
+                    if hasattr(details, 'reasoning_tokens'):
+                        reasoning_tokens = details.reasoning_tokens or 0
+                visible_tokens = usage.completion_tokens - reasoning_tokens
 
-            logger.info(
-                f"[{symbol}] Token usage: "
-                f"input={usage.prompt_tokens}, "
-                f"output={usage.completion_tokens} "
-                f"(reasoning={reasoning_tokens}, visible={visible_tokens}), "
-                f"total={usage.total_tokens}"
-            )
-            # Use actual model pricing
-            price_in, price_out = MODEL_PRICING.get(GPT_MODEL, (0.40, 1.60))
-            cost_in = (usage.prompt_tokens / 1_000_000) * price_in
-            cost_out = (usage.completion_tokens / 1_000_000) * price_out
-            logger.info(
-                f"[{symbol}] Estimated cost: "
-                f"${cost_in + cost_out:.6f} "
-                f"(in=${cost_in:.6f}, out=${cost_out:.6f})"
-            )
+                logger.info(
+                    f"[{symbol}] Token usage: "
+                    f"input={usage.prompt_tokens}, "
+                    f"output={usage.completion_tokens} "
+                    f"(reasoning={reasoning_tokens}, visible={visible_tokens}), "
+                    f"total={usage.total_tokens}"
+                )
+                # Use actual model pricing
+                price_in, price_out = MODEL_PRICING.get(GPT_MODEL, (0.40, 1.60))
+                cost_in = (usage.prompt_tokens / 1_000_000) * price_in
+                cost_out = (usage.completion_tokens / 1_000_000) * price_out
+                logger.info(
+                    f"[{symbol}] Estimated cost: "
+                    f"${cost_in + cost_out:.6f} "
+                    f"(in=${cost_in:.6f}, out=${cost_out:.6f})"
+                )
 
-        # Log raw GPT response
+        # Log raw AI response (works for both OpenAI and Claude)
         logger.info(f"[{symbol}] ┌──── GPT RAW RESPONSE ────")
         for line in raw.strip().split('\n'):
             logger.info(f"[{symbol}] │ {line}")

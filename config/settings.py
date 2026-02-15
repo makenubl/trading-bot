@@ -21,10 +21,18 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
 # =============================================================================
-# OPENAI / GPT CONFIGURATION
+# AI PROVIDER CONFIGURATION
 # =============================================================================
+# AI_PROVIDER: "openai" or "anthropic"
+AI_PROVIDER = os.getenv("AI_PROVIDER", "openai").lower()
+
+# OpenAI Configuration
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.2")
+
+# Anthropic Configuration
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-4-6")
 
 # GPT Strategy-specific settings
 GPT_STRATEGY_MODEL = os.getenv("GPT_STRATEGY_MODEL", "")       # Override model for strategy (empty = use OPENAI_MODEL)
