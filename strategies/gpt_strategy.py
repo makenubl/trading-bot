@@ -109,7 +109,7 @@ class GPTStrategy(BaseStrategy):
     - Funding rate (current + predicted + direction)
     """
 
-    STRATEGY_VERSION = "2.2.1"  # Enhanced: Market structure (BOS/CHoCH), liquidity zones, HTF bias
+    STRATEGY_VERSION = "2.2.2"  # Multi-Timeframe: Added 4h candle analysis per symbol for true HTF confluence
 
     # ── CORE UNIVERSE: always scanned every cycle ──────────────────────
     # Comprehensive list: majors, L1/L2, meme, AI, DeFi, new listings,
@@ -163,6 +163,11 @@ class GPTStrategy(BaseStrategy):
         self._market_direction_cache: Optional[dict] = None
         self._market_direction_cache_time: float = 0
         self._market_direction_cache_seconds = 3600  # 1 hour
+
+        # 4h HTF data caching (15-min TTL per symbol)
+        self._htf_cache: Dict[str, dict] = {}  # symbol -> 4h analysis
+        self._htf_cache_time: Dict[str, float] = {}  # symbol -> timestamp
+        self._htf_cache_seconds = 900  # 15 minutes
 
         api_key = getattr(settings, 'OPENAI_API_KEY', '') or ''
         if api_key:
@@ -254,6 +259,130 @@ class GPTStrategy(BaseStrategy):
         except Exception as e:
             logger.error(f"Error detecting market direction: {e}")
             return {'direction': 'NEUTRAL', 'confidence': 0.5, 'btc_trend': 0.0, 'btc_price': 0}
+
+    def _get_htf_analysis(self, symbol: str) -> dict:
+        """
+        Fetch and analyze 4h candles for the specific symbol.
+        Returns: {'trend': 'BULLISH'|'BEARISH'|'NEUTRAL', 'rsi_4h': float, 'macd_4h': str,
+                  'support_4h': float, 'resistance_4h': float, 'volume_trend': str, 'last_5_candles': str}
+        Cached for 15 minutes per symbol.
+        """
+        now = time.time()
+
+        # Check cache
+        if symbol in self._htf_cache and symbol in self._htf_cache_time:
+            if now - self._htf_cache_time[symbol] < self._htf_cache_seconds:
+                return self._htf_cache[symbol]
+
+        try:
+            # Fetch 4h candles (last 50 = ~8 days)
+            df_4h = self.exchange.get_klines(symbol, '4h', limit=50)
+
+            if df_4h is None or len(df_4h) < 20:
+                return {
+                    'trend': 'NEUTRAL', 'rsi_4h': 50, 'macd_4h': 'neutral',
+                    'support_4h': 0, 'resistance_4h': 0, 'volume_trend': 'neutral',
+                    'last_5_candles': 'insufficient data'
+                }
+
+            # Add technical indicators
+            df_4h = TechnicalIndicators.add_all_indicators(df_4h)
+            latest_4h = df_4h.iloc[-1]
+            prev_4h = df_4h.iloc[-2] if len(df_4h) >= 2 else latest_4h
+
+            # Current price
+            current_price = float(latest_4h['close'])
+
+            # Calculate EMAs for trend
+            close_prices = df_4h['close'].tolist()
+
+            def calc_ema(prices, period):
+                if len(prices) < period:
+                    return sum(prices) / len(prices)
+                multiplier = 2 / (period + 1)
+                ema = sum(prices[:period]) / period
+                for price in prices[period:]:
+                    ema = (price * multiplier) + (ema * (1 - multiplier))
+                return ema
+
+            ema20_4h = calc_ema(close_prices, min(20, len(close_prices)))
+            ema50_4h = calc_ema(close_prices, min(50, len(close_prices)))
+
+            # Determine 4h trend
+            if current_price > ema20_4h > ema50_4h:
+                trend_4h = 'BULLISH'
+            elif current_price < ema20_4h < ema50_4h:
+                trend_4h = 'BEARISH'
+            else:
+                trend_4h = 'NEUTRAL'
+
+            # RSI on 4h
+            rsi_4h = float(latest_4h.get('rsi', 50))
+
+            # MACD on 4h
+            macd_hist_4h = float(latest_4h.get('macd_hist', 0))
+            macd_prev_4h = float(prev_4h.get('macd_hist', 0))
+
+            if macd_hist_4h > 0 and macd_hist_4h > macd_prev_4h:
+                macd_4h = 'bullish and expanding'
+            elif macd_hist_4h > 0 and macd_hist_4h < macd_prev_4h:
+                macd_4h = 'bullish but weakening'
+            elif macd_hist_4h < 0 and macd_hist_4h < macd_prev_4h:
+                macd_4h = 'bearish and expanding'
+            elif macd_hist_4h < 0 and macd_hist_4h > macd_prev_4h:
+                macd_4h = 'bearish but weakening'
+            else:
+                macd_4h = 'neutral'
+
+            # Support/Resistance from 4h swing levels (last 20 candles = ~3 days)
+            highs_4h = df_4h['high'].tail(20)
+            lows_4h = df_4h['low'].tail(20)
+            resistance_4h = float(highs_4h.max())
+            support_4h = float(lows_4h.min())
+
+            # Volume trend on 4h
+            vol_ratio_4h = float(latest_4h.get('volume_ratio', 1.0))
+            if vol_ratio_4h >= 1.3:
+                volume_trend = 'high (strong conviction)'
+            elif vol_ratio_4h <= 0.7:
+                volume_trend = 'low (weak conviction)'
+            else:
+                volume_trend = 'average'
+
+            # Last 5 4h candles for GPT to see structure
+            last_5_4h = df_4h.tail(5)
+            candles_4h = []
+            for _, row in last_5_4h.iterrows():
+                o, h, l, c = float(row['open']), float(row['high']), float(row['low']), float(row['close'])
+                pct_change = ((c - o) / o * 100)
+                candles_4h.append(f"O:{o:.4f} H:{h:.4f} L:{l:.4f} C:{c:.4f} ({pct_change:+.2f}%)")
+
+            result = {
+                'trend': trend_4h,
+                'rsi_4h': rsi_4h,
+                'macd_4h': macd_4h,
+                'support_4h': support_4h,
+                'resistance_4h': resistance_4h,
+                'volume_trend': volume_trend,
+                'ema20_4h': ema20_4h,
+                'ema50_4h': ema50_4h,
+                'last_5_candles': '\n   '.join(candles_4h),
+                'current_vs_ema20': ((current_price - ema20_4h) / ema20_4h * 100),
+            }
+
+            # Cache result
+            self._htf_cache[symbol] = result
+            self._htf_cache_time[symbol] = now
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error getting 4h analysis for {symbol}: {e}")
+            return {
+                'trend': 'NEUTRAL', 'rsi_4h': 50, 'macd_4h': 'neutral',
+                'support_4h': 0, 'resistance_4h': 0, 'volume_trend': 'neutral',
+                'last_5_candles': 'error fetching data'
+            }
 
     # ────────────────────────────────────────────────────────────────────
     # MAIN PIPELINE
@@ -687,6 +816,24 @@ class GPTStrategy(BaseStrategy):
 - Interpretation: {'Bullish market environment' if market_dir['direction'] == 'BULLISH' else 'Bearish market environment' if market_dir['direction'] == 'BEARISH' else 'Neutral/choppy market'}
 """
 
+        # Add 4h analysis for THIS specific symbol
+        htf = self._get_htf_analysis(symbol)
+        context += f"""
+### {symbol} — 4h Higher Timeframe Analysis
+- 4h Trend: {htf['trend']} (EMA20: ${htf['ema20_4h']:.4f}, EMA50: ${htf['ema50_4h']:.4f})
+- Price vs 4h EMA20: {htf['current_vs_ema20']:+.2f}%
+- 4h RSI: {htf['rsi_4h']:.1f}
+- 4h MACD: {htf['macd_4h']}
+- 4h Volume: {htf['volume_trend']}
+- 4h Key Levels: Support ${htf['support_4h']:.4f} | Resistance ${htf['resistance_4h']:.4f}
+- Last 5 4h Candles:
+   {htf['last_5_candles']}
+
+**Multi-Timeframe Confluence Check:**
+- BTC Macro: {market_dir['direction']} | {symbol} 4h: {htf['trend']} | 15m Setup: {pf.bias}
+- Alignment: {'✓ STRONG' if (market_dir['direction'] == 'BULLISH' and htf['trend'] == 'BULLISH' and pf.bias == 'LONG') or (market_dir['direction'] == 'BEARISH' and htf['trend'] == 'BEARISH' and pf.bias == 'SHORT') else '⚠ MIXED - counter-trend trade requires stronger confluence'}
+"""
+
         # Add current open positions
         from risk.risk_manager import RiskManager
         try:
@@ -743,11 +890,12 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
    - Recent highs/lows are provided - use these as key decision points
 
    **HIGHER TIMEFRAME BIAS (HTF Context)**
-   - Market Direction (BTC 4h): Tells you the macro trend - trading WITH it has higher win rate
-   - BULLISH HTF: Favor longs on 15m pullbacks, be cautious with shorts
-   - BEARISH HTF: Favor shorts on 15m rallies, be cautious with longs
-   - NEUTRAL HTF: Trust 15m structure more, both directions acceptable
-   - Counter-HTF trades need MUCH stronger confluence (3+ confirming signals)
+   - You are provided BOTH: BTC 4h macro direction AND this symbol's 4h candles/indicators
+   - Symbol 4h Trend: Most important - if 4h is BULLISH, favor 15m long setups; if BEARISH, favor 15m short setups
+   - Multi-Timeframe Alignment: BTC macro + Symbol 4h + 15m setup all aligned = HIGHEST probability
+   - 4h Support/Resistance: Use these as your primary SL/TP levels (more reliable than 15m levels)
+   - 4h RSI & MACD: If 4h momentum confirms 15m setup = strong confluence
+   - Counter-4h trades: If 15m signal OPPOSES 4h trend, you need EXCEPTIONAL confluence (CHoCH + liquidity sweep + 3+ indicators + high volume)
 
    **TECHNICAL INDICATORS (Confirmation Layer)**
    a) Moving Average alignment: MA7/MA25/MA99 crossovers are KEY signals
@@ -780,9 +928,10 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
    - Trust your analysis - if you see a high-probability setup, take it
 
 6. **Decision Framework** (Use this mental model, but trust your judgment):
-   - WITH HTF trend + BOS + MA alignment + volume = Strongest setups (60%+ confidence)
-   - AGAINST HTF trend needs: CHoCH + liquidity sweep + 3+ indicator confluence (50-60% confidence)
-   - Choppy/ranging: Wait for clear breakout above resistance or breakdown below support
+   - PERFECT ALIGNMENT: BTC bullish + 4h bullish + 15m long setup + BOS + volume = 70%+ confidence (BEST trades)
+   - GOOD ALIGNMENT: 4h trend + 15m setup same direction + MA confluence + volume = 60%+ confidence
+   - MIXED: 4h bullish but 15m short signal (or vice versa) = Needs CHoCH + liquidity sweep + 3+ indicators (50-60% max)
+   - CHOPPY: 4h neutral/ranging + 15m unclear = HOLD until clear breakout of 4h support/resistance
 
 7. If indicators conflict or the setup is marginal, respond with HOLD and specify trigger conditions.
 
@@ -801,12 +950,14 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
 
 ## IMPORTANT REMINDERS
 - BE SELECTIVE. High-probability setups only. When in doubt, HOLD.
-- Structure > Indicators. If market structure is unclear (choppy, no clear BOS/CHoCH), wait.
+- **4h Trend is King**: If 4h trend opposes your 15m signal, you need EXCEPTIONAL confluence to take the trade.
+- **Use 4h Levels**: Prefer 4h support/resistance for SL/TP placement over 15m levels (more reliable, less noise).
+- Structure > Indicators. If 4h structure is unclear (choppy, no clear trend), wait for clarity.
 - Volume MUST confirm moves (>= 1.3x preferred). Low volume breakouts = fakeouts.
-- HTF alignment gives you edge, but strong counter-HTF setups (liquidity sweeps + CHoCH) can work.
-- Stop-loss placement: Below recent swing low (longs) or above recent swing high (shorts).
-- Take-profit: Target next liquidity zone (resistance for longs, support for shorts).
-- Consider funding: Negative funding + bearish setup = extra conviction; Positive funding + bullish = extra conviction.
+- **Multi-TF Confluence = Best Trades**: BTC + 4h + 15m all aligned = highest win rate setups.
+- Stop-loss: Below 4h swing low (longs) or above 4h swing high (shorts) when possible.
+- Take-profit: Target 4h resistance (longs) or 4h support (shorts) for primary TP.
+- Consider funding: Negative funding + bearish 4h + bearish 15m = triple conviction short.
 - ALWAYS respond with valid JSON only. No text outside the JSON object."""
 
     def _call_gpt(self, context: str, symbol: str) -> Dict:
