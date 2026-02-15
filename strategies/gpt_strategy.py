@@ -159,6 +159,11 @@ class GPTStrategy(BaseStrategy):
         self._conditionals_triggered: int = 0
         self._conditionals_expired: int = 0
 
+        # Market direction caching (1-hour TTL)
+        self._market_direction_cache: Optional[dict] = None
+        self._market_direction_cache_time: float = 0
+        self._market_direction_cache_seconds = 3600  # 1 hour
+
         api_key = getattr(settings, 'OPENAI_API_KEY', '') or ''
         if api_key:
             self._client = OpenAI(api_key=api_key)
@@ -184,6 +189,71 @@ class GPTStrategy(BaseStrategy):
 
     def get_name(self) -> str:
         return "GPT AI Strategy"
+
+    def _detect_market_direction(self) -> dict:
+        """
+        Detect overall market direction using BTC as proxy.
+        Returns: {'direction': 'BULLISH'|'BEARISH'|'NEUTRAL', 'confidence': 0.0-1.0, 'btc_trend': float}
+        Cached for 1 hour to minimize API calls.
+        """
+        # Check cache
+        now = time.time()
+        if self._market_direction_cache and (now - self._market_direction_cache_time < self._market_direction_cache_seconds):
+            return self._market_direction_cache
+
+        try:
+            # Fetch BTC 4h candles (last 50 = ~8 days)
+            btc_df = self.exchange.get_klines('BTCUSDT', '4h', limit=50)
+
+            if btc_df is None or len(btc_df) < 20:
+                return {'direction': 'NEUTRAL', 'confidence': 0.5, 'btc_trend': 0.0, 'btc_price': 0}
+
+            # Extract close prices and calculate EMAs
+            close_prices = btc_df['close'].tolist()
+            current_price = close_prices[-1]
+
+            def calc_ema(prices, period):
+                if len(prices) < period:
+                    return sum(prices) / len(prices)
+                multiplier = 2 / (period + 1)
+                ema = sum(prices[:period]) / period
+                for price in prices[period:]:
+                    ema = (price * multiplier) + (ema * (1 - multiplier))
+                return ema
+
+            ema50 = calc_ema(close_prices, min(50, len(close_prices)))
+            ema200 = calc_ema(close_prices, min(200, len(close_prices))) if len(close_prices) >= 20 else ema50
+
+            # Determine direction
+            if ema50 > ema200 and current_price > ema50:
+                direction = 'BULLISH'
+                confidence = min(((current_price - ema200) / ema200) * 10, 1.0)
+            elif ema50 < ema200 and current_price < ema50:
+                direction = 'BEARISH'
+                confidence = min(((ema200 - current_price) / ema200) * 10, 1.0)
+            else:
+                direction = 'NEUTRAL'
+                confidence = 0.5
+
+            btc_trend = (ema50 - ema200) / ema200
+
+            result = {
+                'direction': direction,
+                'confidence': confidence,
+                'btc_trend': btc_trend,
+                'btc_price': current_price,
+                'ema50': ema50,
+                'ema200': ema200,
+            }
+
+            # Cache result
+            self._market_direction_cache = result
+            self._market_direction_cache_time = now
+            return result
+
+        except Exception as e:
+            logger.error(f"Error detecting market direction: {e}")
+            return {'direction': 'NEUTRAL', 'confidence': 0.5, 'btc_trend': 0.0, 'btc_price': 0}
 
     # ────────────────────────────────────────────────────────────────────
     # MAIN PIPELINE
@@ -605,10 +675,48 @@ class GPTStrategy(BaseStrategy):
 
 ### Last 15 Candles (15m O H L C V)
 {chr(10).join(candles)}
+"""
 
+        # Add market direction
+        market_dir = self._detect_market_direction()
+        context += f"""
+### Market Direction (BTC 4h Analysis)
+- Direction: {market_dir['direction']} (confidence: {market_dir['confidence']:.0%})
+- BTC Price: ${market_dir['btc_price']:,.2f}
+- BTC Trend: {market_dir['btc_trend']:+.2%} (EMA50 vs EMA200)
+- Interpretation: {'Bullish market environment' if market_dir['direction'] == 'BULLISH' else 'Bearish market environment' if market_dir['direction'] == 'BEARISH' else 'Neutral/choppy market'}
+"""
+
+        # Add current open positions
+        from risk.risk_manager import RiskManager
+        try:
+            rm = RiskManager(getattr(settings, 'STARTING_CAPITAL', 50))
+            open_positions = rm.open_positions
+
+            if open_positions:
+                context += f"\n### Current Open Positions ({len(open_positions)} active)\n"
+                for sym, pos in open_positions.items():
+                    current_price = self.exchange.get_current_price(sym) if sym != symbol else price
+                    pnl_pct = ((current_price - pos['entry_price']) / pos['entry_price'] * 100) * (1 if pos['side'] == 'LONG' else -1)
+
+                    context += f"""- {sym}: {pos['side']} | Entry: ${pos['entry_price']:.4f} | Current: ${current_price:.4f} | PnL: {pnl_pct:+.2f}%
+  SL: ${pos['stop_loss']:.4f} | TP: ${pos['take_profit']:.4f} | Size: {pos['quantity']}
+"""
+            else:
+                context += "\n### Current Open Positions\n- None (portfolio empty)\n"
+        except Exception as e:
+            logger.warning(f"Could not fetch open positions: {e}")
+            context += "\n### Current Open Positions\n- Unable to fetch\n"
+
+        context += f"""
 ### Trading Parameters
 - Leverage: {settings.LEVERAGE}x | Risk: {settings.RISK_PER_TRADE}% | TF: {settings.PRIMARY_TIMEFRAME}
+
+### Decision Authority
+YOU have the FINAL decision-making authority. The market direction and open positions are provided as CONTEXT ONLY.
+You must make your own independent analysis and decision. Do NOT blindly follow market direction - if you see a strong counter-trend setup with proper risk management, you can take it.
 """
+
         return context
 
     def _get_system_prompt(self) -> str:
@@ -634,8 +742,12 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
    i) Funding rate: positive = crowded longs; negative = crowded shorts
    j) Price vs VWAP: above = bullish bias; below = bearish bias
    k) Candle patterns: engulfing, doji, hammers from OHLCV data
-5. If indicators conflict or the setup is marginal, respond with HOLD.
-6. For HOLD, specify exact trigger conditions that would change your mind.
+   l) Market Direction (BTC 4h): Provided as CONTEXT - consider but NOT mandatory
+   m) Open Positions: Portfolio awareness - make independent decisions per setup
+5. YOU HAVE FINAL DECISION AUTHORITY. Market direction and open positions are context only.
+   You CAN take counter-trend trades if you identify strong setups with proper risk management.
+6. If indicators conflict or the setup is marginal, respond with HOLD.
+7. For HOLD, specify exact trigger conditions that would change your mind.
 
 ## RESPONSE FORMAT (strict JSON)
 {
@@ -651,6 +763,7 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
 }
 
 ## IMPORTANT
+- YOU MAKE THE FINAL CALL. Market direction is context, not a command. Trust your analysis.
 - Be CONSERVATIVE. Only high-confidence setups.
 - MA crossovers with volume confirmation are your strongest signals.
 - All three MA layers aligning + MACD + RSI = highest conviction.
@@ -658,6 +771,7 @@ You analyse ALL available technical data and make precise BUY/SELL/HOLD decision
 - Against-trend trades need MUCH stronger confluence.
 - Negative funding + bearish setup = extra conviction for shorts.
 - Positive funding + bullish setup = extra conviction for longs.
+- Consider open positions but don't let them bias your analysis of new setups.
 - ALWAYS respond with valid JSON only. No text outside the JSON object."""
 
     def _call_gpt(self, context: str, symbol: str) -> Dict:
