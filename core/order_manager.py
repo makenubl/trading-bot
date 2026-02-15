@@ -44,7 +44,44 @@ class OrderManager:
         if not can_open:
             logger.warning(f"Cannot open position for {symbol}: {reason}")
             return None
-        
+
+        # v2.3.0: Check for opposing position on same symbol
+        position = self.risk_manager.get_position(symbol)
+        if position:
+            signal_side = 'LONG' if signal.signal_type == SignalType.LONG else 'SHORT'
+            position_side = position['side']
+
+            if position_side != signal_side:
+                # OPPOSING POSITION DETECTED
+                logger.warning(f"⚠️  {symbol}: Opposing position detected!")
+                logger.warning(f"    Existing: {position_side} @ ${position['entry_price']:.4f}")
+                logger.warning(f"    New Signal: {signal_side} @ ${signal.entry_price:.4f}")
+                logger.warning(f"    Signal Strength: {signal.strength:.2f}")
+
+                # Close & Replace logic for strong signals
+                opposing_signal_threshold = getattr(settings, 'GPT_OPPOSING_SIGNAL_MIN_STRENGTH', 0.65)
+                if signal.strength >= opposing_signal_threshold:
+                    logger.info(f"🔄 Closing {position_side} to open {signal_side} (strength {signal.strength:.2f})")
+
+                    # Close existing position
+                    close_result = self.close_position(symbol, reason=f"opposing_signal_{signal_side}_str{signal.strength:.2f}")
+
+                    if close_result:
+                        pnl = close_result.get('pnl', 0)
+                        logger.info(f"✅ Closed opposite position. PnL: ${pnl:+.2f}")
+                        # Continue to open new position (don't return)
+                    else:
+                        logger.error(f"❌ Failed to close opposing position — aborting new trade for safety")
+                        return None
+                else:
+                    # Weak signal - skip to avoid whipsaw
+                    logger.info(f"⏭️  Skipping weak opposing signal (strength {signal.strength:.2f} < {opposing_signal_threshold})")
+                    return None
+            else:
+                # Same direction position already exists (shouldn't reach here due to can_open_position check)
+                logger.debug(f"Already holding {signal_side} in {symbol}, skipping")
+                return None
+
         # Regime direction gate — block trades that conflict with current regime
         if self.regime_detector and getattr(settings, 'REGIME_DETECTION_ENABLED', False):
             direction = "LONG" if signal.signal_type == SignalType.LONG else "SHORT"

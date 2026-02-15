@@ -8,3 +8,4 @@ from .strategy import (
     SignalType,
 )
 from .gpt_strategy import GPTStrategy
+from .gpt_strategy_v23 import GPTStrategyV23

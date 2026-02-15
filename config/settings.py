@@ -38,6 +38,12 @@ GPT_SL_ATR_MULT = float(os.getenv("GPT_SL_ATR_MULT", 1.5))    # Default SL when 
 GPT_TP_ATR_MULT = float(os.getenv("GPT_TP_ATR_MULT", 2.5))    # Default TP when GPT doesn't specify
 GPT_CONDITIONAL_EXPIRY = int(os.getenv("GPT_CONDITIONAL_EXPIRY", 3600))  # Conditional trade expiry (1 hour)
 GPT_CONDITIONAL_DRIFT = float(os.getenv("GPT_CONDITIONAL_DRIFT", 0.02))  # Max price drift before discarding conditional (2%)
+
+# GPT Strategy v2.3.0 - Market Direction Awareness
+GPT_MARKET_DIRECTION_ENABLED = bool(os.getenv("GPT_MARKET_DIRECTION_ENABLED", "True"))
+GPT_OPPOSING_SIGNAL_MIN_STRENGTH = float(os.getenv("GPT_OPPOSING_SIGNAL_MIN_STRENGTH", "0.65"))
+GPT_MARKET_DIRECTION_CACHE_SECONDS = int(os.getenv("GPT_MARKET_DIRECTION_CACHE_SECONDS", "3600"))  # Refresh every hour
+
 # GPT_UNIVERSE removed — v2.2.0 uses CORE_UNIVERSE (~75 coins) defined in gpt_strategy.py + dynamic scanner
 
 # =============================================================================
@@ -105,7 +111,8 @@ BREAKEVEN_BUFFER_PCT = 0.1  # Small buffer above entry for breakeven (unused whe
 #   - "momentum_short_v5" (best-tested 69d profile)
 #   - "volatility_atr"  (alternative strategy family)
 #   - "v4_plus"          (backtest-proven momentum short)
-#   - "gpt"              (GPT AI-powered strategy)
+#   - "gpt"              (GPT AI-powered strategy v2.2.0)
+#   - "gpt_v23"          (GPT AI-powered strategy v2.3.0 - market direction-aware)
 ACTIVE_STRATEGY = os.getenv("ACTIVE_STRATEGY", "gpt").strip().lower()
 
 # EMA settings
