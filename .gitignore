@@ -50,3 +50,7 @@ Thumbs.db
 1.2
 65
 75
+
+# Runtime data files
+data/risk_state.json
+data/trading_bot.db
