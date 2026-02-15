@@ -237,8 +237,9 @@ REGIME_BULL_ACTION = 'pause'      # What to do in bull markets:
 SHORTS_ONLY_MODE = False  # v3.3.0 tune: allow both LONG and SHORT when regime detection is disabled
 
 # Trading Hours Filter (UTC) - Skip hours with negative PnL (90-day confirmed)
+# REMOVED: Allow 24/7 trading for Claude bot testing
 TRADING_HOURS_ENABLED = True
-BAD_TRADING_HOURS = [0, 3, 4, 8, 9, 10, 11, 12, 13, 14, 18, 20, 21]  # v4+: added 11,12,13 (OOS PF 1.34→1.67)
+BAD_TRADING_HOURS = []  # Empty = trade 24/7 (was: [0, 3, 4, 8, 9, 10, 11, 12, 13, 14, 18, 20, 21])
 
 # Day of Week Filter (UTC) — v3.1.0: DISABLED (backtest showed no edge from blocking 4/7 days)
 # Was blocking Mon/Wed/Fri/Sun = missing 57% of trading opportunities for zero benefit
