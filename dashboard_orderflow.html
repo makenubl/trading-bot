@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Flow Strategy Monitor - $10 Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f1e;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #1a1a2e;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card.positive {
+            border-left-color: #10b981;
+        }
+
+        .stat-card.negative {
+            border-left-color: #ef4444;
+        }
+
+        .stat-card .label {
+            font-size: 0.85em;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .stat-card .subtext {
+            font-size: 0.9em;
+            opacity: 0.6;
+            margin-top: 5px;
+        }
+
+        .section {
+            background: #1a1a2e;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .badge.running {
+            background: #10b981;
+            color: white;
+        }
+
+        .badge.stopped {
+            background: #ef4444;
+            color: white;
+        }
+
+        .badge.win {
+            background: #10b981;
+        }
+
+        .badge.loss {
+            background: #ef4444;
+        }
+
+        .badge.generated {
+            background: #3b82f6;
+        }
+
+        .badge.rejected {
+            background: #f59e0b;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            background: #0f0f1e;
+            font-weight: 600;
+            border-bottom: 2px solid #667eea;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #2a2a3e;
+        }
+
+        tr:hover {
+            background: #2a2a3e;
+        }
+
+        .positive-text {
+            color: #10b981;
+        }
+
+        .negative-text {
+            color: #ef4444;
+        }
+
+        .signal-card {
+            background: #2a2a3e;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .signal-card.generated {
+            border-left-color: #3b82f6;
+        }
+
+        .signal-card.rejected {
+            border-left-color: #f59e0b;
+        }
+
+        .signal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .signal-reasons {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 8px;
+        }
+
+        .signal-reasons div {
+            margin: 4px 0;
+            padding-left: 20px;
+        }
+
+        .log-container {
+            background: #0f0f1e;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+
+        .log-line {
+            margin: 2px 0;
+            white-space: pre-wrap;
+        }
+
+        .log-line.info {
+            color: #3b82f6;
+        }
+
+        .log-line.warning {
+            color: #f59e0b;
+        }
+
+        .log-line.error {
+            color: #ef4444;
+        }
+
+        .log-line.success {
+            color: #10b981;
+        }
+
+        .refresh-indicator {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #2a2a3e;
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            opacity: 0.6;
+        }
+
+        .spinner {
+            border: 3px solid #2a2a3e;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 30px;
+            opacity: 0.5;
+            font-style: italic;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert.warning {
+            background: #f59e0b22;
+            border: 1px solid #f59e0b;
+            color: #fbbf24;
+        }
+
+        .alert.danger {
+            background: #ef444422;
+            border: 1px solid #ef4444;
+            color: #f87171;
+        }
+
+        .alert.success {
+            background: #10b98122;
+            border: 1px solid #10b981;
+            color: #34d399;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎯 Order Flow Strategy Monitor</h1>
+            <div class="subtitle">$10 Live Test • Target: 75%+ Win Rate • Real-time Monitoring</div>
+        </div>
+
+        <!-- Bot Status Alert -->
+        <div id="statusAlert"></div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card" id="capitalCard">
+                <div class="label">Current Capital</div>
+                <div class="value" id="capital">$10.00</div>
+                <div class="subtext" id="capitalSub">Starting capital</div>
+            </div>
+
+            <div class="stat-card" id="pnlCard">
+                <div class="label">Total P&L</div>
+                <div class="value" id="pnl">$0.00</div>
+                <div class="subtext" id="pnlSub">0.0%</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="label">Trades</div>
+                <div class="value" id="totalTrades">0</div>
+                <div class="subtext" id="tradesSubtext">0W / 0L</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="label">Win Rate</div>
+                <div class="value" id="winRate">0%</div>
+                <div class="subtext" id="winRateTarget">Target: 75%+</div>
+            </div>
+        </div>
+
+        <!-- Open Positions -->
+        <div class="section">
+            <div class="section-title">
+                📊 Open Positions
+                <span class="badge" id="positionCount">0</span>
+            </div>
+            <div id="openPositions"></div>
+        </div>
+
+        <!-- Recent Signals -->
+        <div class="section">
+            <div class="section-title">
+                🎯 Signal Analysis (Last 20)
+                <span class="refresh-indicator">Updates every 5s</span>
+            </div>
+            <div id="signalAnalysis"></div>
+        </div>
+
+        <!-- Recent Trades -->
+        <div class="section">
+            <div class="section-title">📈 Recent Trades (Last 10)</div>
+            <div id="recentTrades"></div>
+        </div>
+
+        <!-- Live Logs -->
+        <div class="section">
+            <div class="section-title">📝 Live Logs (Last 50 lines)</div>
+            <div class="log-container" id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5003';
+        let lastUpdate = null;
+
+        // Fetch and update dashboard
+        async function updateDashboard() {
+            try {
+                // Fetch status
+                const statusRes = await fetch(`${API_URL}/api/orderflow/status`);
+                const status = await statusRes.json();
+
+                if (status.success) {
+                    updateStats(status);
+                    updateOpenPositions(status.open_positions);
+                    updateRecentTrades(status.recent_trades);
+                    updateBotStatus(status.bot);
+                }
+
+                // Fetch signals
+                const signalsRes = await fetch(`${API_URL}/api/orderflow/signals`);
+                const signals = await signalsRes.json();
+
+                if (signals.success) {
+                    updateSignalAnalysis(signals.signals);
+                }
+
+                // Fetch logs
+                const logsRes = await fetch(`${API_URL}/api/orderflow/logs?lines=50`);
+                const logs = await logsRes.json();
+
+                if (logs.success) {
+                    updateLogs(logs.logs);
+                }
+
+                lastUpdate = new Date();
+
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                showError('Failed to connect to API server. Make sure api_server_orderflow.py is running on port 5003.');
+            }
+        }
+
+        function updateStats(status) {
+            const { capital, trades } = status;
+
+            // Capital
+            document.getElementById('capital').textContent = `$${capital.current.toFixed(2)}`;
+            document.getElementById('capitalSub').textContent = `Initial: $${capital.initial.toFixed(2)}`;
+
+            // P&L
+            const pnl = capital.pnl;
+            const pnlPct = capital.pnl_pct;
+            document.getElementById('pnl').textContent = `$${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}`;
+            document.getElementById('pnlSub').textContent = `${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%`;
+
+            const pnlCard = document.getElementById('pnlCard');
+            if (pnl > 0) {
+                pnlCard.classList.add('positive');
+                pnlCard.classList.remove('negative');
+            } else if (pnl < 0) {
+                pnlCard.classList.add('negative');
+                pnlCard.classList.remove('positive');
+            }
+
+            // Check risk limits
+            const remaining = capital.remaining_risk;
+            if (remaining <= 0.5) {
+                showAlert('danger', `⚠️ RISK LIMIT APPROACHING! Only $${remaining.toFixed(2)} remaining before auto-stop.`);
+            } else if (remaining <= 1.0) {
+                showAlert('warning', `⚠️ Risk buffer: $${remaining.toFixed(2)} remaining of $2.00 max daily loss.`);
+            }
+
+            // Trades
+            document.getElementById('totalTrades').textContent = trades.total_trades;
+            document.getElementById('tradesSubtext').textContent = `${trades.wins}W / ${trades.losses}L`;
+
+            // Win Rate
+            const winRate = trades.win_rate;
+            document.getElementById('winRate').textContent = `${winRate.toFixed(1)}%`;
+
+            if (trades.total_trades >= 10) {
+                if (winRate >= 75) {
+                    document.getElementById('winRateTarget').textContent = '✅ Target met!';
+                    showAlert('success', `🎉 Win rate target achieved: ${winRate.toFixed(1)}% ≥ 75%`);
+                } else {
+                    document.getElementById('winRateTarget').textContent = `⚠️ Below target (${(75 - winRate).toFixed(1)}%)`;
+                }
+            } else {
+                document.getElementById('winRateTarget').textContent = `Target: 75% (${trades.total_trades}/10 trades)`;
+            }
+        }
+
+        function updateBotStatus(bot) {
+            const statusAlert = document.getElementById('statusAlert');
+
+            if (bot.running) {
+                statusAlert.innerHTML = `
+                    <div class="alert success">
+                        ✅ Bot is running (PID: ${bot.pid}) • Strategy: ${bot.strategy}
+                    </div>
+                `;
+            } else {
+                statusAlert.innerHTML = `
+                    <div class="alert danger">
+                        ⚠️ Bot is NOT running • Start with: ./start_orderflow_test.sh
+                    </div>
+                `;
+            }
+        }
+
+        function updateOpenPositions(positions) {
+            const container = document.getElementById('openPositions');
+            document.getElementById('positionCount').textContent = positions.length;
+
+            if (positions.length === 0) {
+                container.innerHTML = '<div class="no-data">No open positions</div>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Symbol</th><th>Side</th><th>Entry</th><th>Stop Loss</th><th>Take Profit</th><th>Value</th><th>Opened</th></tr></thead><tbody>';
+
+            positions.forEach(pos => {
+                html += `
+                    <tr>
+                        <td><strong>${pos.symbol}</strong></td>
+                        <td><span class="badge ${pos.side === 'LONG' ? 'win' : 'loss'}">${pos.side}</span></td>
+                        <td>$${pos.entry_price.toFixed(4)}</td>
+                        <td>${pos.stop_loss ? '$' + pos.stop_loss.toFixed(4) : 'N/A'}</td>
+                        <td>${pos.take_profit ? '$' + pos.take_profit.toFixed(4) : 'N/A'}</td>
+                        <td>$${pos.value.toFixed(2)}</td>
+                        <td>${new Date(pos.entry_time).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function updateRecentTrades(trades) {
+            const container = document.getElementById('recentTrades');
+
+            if (trades.length === 0) {
+                container.innerHTML = '<div class="no-data">No trades yet</div>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>P&L</th><th>Duration</th><th>Closed</th><th>Reason</th></tr></thead><tbody>';
+
+            trades.forEach(trade => {
+                const pnlClass = trade.pnl > 0 ? 'positive-text' : 'negative-text';
+
+                html += `
+                    <tr>
+                        <td><strong>${trade.symbol}</strong></td>
+                        <td><span class="badge ${trade.result === 'win' ? 'win' : 'loss'}">${trade.side}</span></td>
+                        <td>$${trade.entry_price.toFixed(4)}</td>
+                        <td>$${trade.exit_price.toFixed(4)}</td>
+                        <td class="${pnlClass}"><strong>$${trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)}</strong> (${trade.pnl_pct >= 0 ? '+' : ''}${trade.pnl_pct.toFixed(2)}%)</td>
+                        <td>${trade.duration_hours.toFixed(1)}h</td>
+                        <td>${new Date(trade.exit_time).toLocaleString()}</td>
+                        <td>${trade.exit_reason}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function updateSignalAnalysis(signals) {
+            const container = document.getElementById('signalAnalysis');
+
+            if (signals.length === 0) {
+                container.innerHTML = '<div class="no-data">No signals analyzed yet</div>';
+                return;
+            }
+
+            let html = '';
+
+            signals.reverse().forEach(signal => {
+                if (signal.type === 'generated') {
+                    html += `
+                        <div class="signal-card generated">
+                            <div class="signal-header">
+                                <div>
+                                    <span class="badge generated">SIGNAL GENERATED</span>
+                                    <strong>${signal.symbol}</strong> • ${signal.direction}
+                                </div>
+                                <div>
+                                    ${signal.timestamp}
+                                </div>
+                            </div>
+                            <div>
+                                Confidence: <strong>${signal.confidence}%</strong> •
+                                Confluences: <strong>${signal.confluences}</strong>
+                            </div>
+                            <div class="signal-reasons">
+                                ${signal.reasons.map(r => `<div>✅ ${r}</div>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="signal-card rejected">
+                            <div class="signal-header">
+                                <div>
+                                    <span class="badge rejected">REJECTED</span>
+                                    <strong>${signal.symbol}</strong>
+                                </div>
+                                <div>
+                                    ${signal.timestamp}
+                                </div>
+                            </div>
+                            <div class="signal-reasons">
+                                <div>❌ ${signal.reason}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            container.innerHTML = html;
+        }
+
+        function updateLogs(logs) {
+            const container = document.getElementById('logs');
+
+            if (logs.length === 0) {
+                container.innerHTML = '<div class="no-data">No logs available</div>';
+                return;
+            }
+
+            let html = '';
+
+            logs.forEach(line => {
+                let className = 'log-line';
+
+                if (line.includes('ERROR')) className += ' error';
+                else if (line.includes('WARNING')) className += ' warning';
+                else if (line.includes('INFO')) className += ' info';
+                else if (line.includes('✅')) className += ' success';
+
+                html += `<div class="${className}">${escapeHtml(line)}</div>`;
+            });
+
+            container.innerHTML = html;
+
+            // Auto-scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showAlert(type, message) {
+            // Only show most recent alert
+            const statusAlert = document.getElementById('statusAlert');
+            if (!statusAlert.innerHTML.includes(message)) {
+                const existingAlert = statusAlert.querySelector('.alert.' + type);
+                if (existingAlert) {
+                    existingAlert.textContent = message;
+                }
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('statusAlert').innerHTML = `
+                <div class="alert danger">
+                    ❌ ${message}
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initial load
+        updateDashboard();
+
+        // Update every 5 seconds
+        setInterval(updateDashboard, 5000);
+    </script>
+</body>
+</html>

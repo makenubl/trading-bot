@@ -26,25 +26,147 @@ class OrderManager:
     def set_regime_detector(self, regime_detector):
         """Set regime detector for direction gating"""
         self.regime_detector = regime_detector
-    
+
+    def _check_directional_conviction(self, signal_direction: str, signal_strength: float) -> tuple[bool, str]:
+        """
+        Check if we should allow this trade based on directional conviction.
+
+        Market moves in ONE direction at a time. This prevents taking simultaneous
+        LONG + SHORT positions that hedge each other out.
+
+        Logic:
+        1. Check all existing open positions
+        2. If we have positions in one direction → only allow that direction
+        3. If we have no positions → use market direction (BTC 4h trend) to decide
+        4. Strong opposing signals (>= 0.70) can override if no positions exist yet
+
+        Returns:
+            (allowed: bool, reason: str)
+        """
+        # Get all open positions
+        all_positions = self.risk_manager.get_all_positions()
+
+        if not all_positions:
+            # No positions open → use market direction as guide
+            # Try to detect BTC market direction
+            try:
+                btc_df = self.exchange.get_klines('BTCUSDT', '4h', limit=50)
+                if btc_df is not None and len(btc_df) >= 20:
+                    close_prices = btc_df['close'].tolist()
+                    current_price = close_prices[-1]
+
+                    # Calculate EMAs
+                    def calc_ema(prices, period):
+                        if len(prices) < period:
+                            return sum(prices) / len(prices)
+                        multiplier = 2 / (period + 1)
+                        ema = sum(prices[:period]) / period
+                        for price in prices[period:]:
+                            ema = (price * multiplier) + (ema * (1 - multiplier))
+                        return ema
+
+                    ema50 = calc_ema(close_prices, min(50, len(close_prices)))
+                    ema200 = calc_ema(close_prices, min(200, len(close_prices))) if len(close_prices) >= 20 else ema50
+
+                    # Determine market direction
+                    if ema50 > ema200 and current_price > ema50:
+                        market_direction = 'BULLISH'
+                    elif ema50 < ema200 and current_price < ema50:
+                        market_direction = 'BEARISH'
+                    else:
+                        market_direction = 'NEUTRAL'
+
+                    # Allow trade if it aligns with market, or if signal is very strong
+                    if market_direction == 'NEUTRAL' or signal_strength >= 0.70:
+                        logger.info(f"✅ No positions open, market {market_direction} → allowing {signal_direction} (strength {signal_strength:.0%})")
+                        return True, f"No positions, market {market_direction}, allowing {signal_direction}"
+
+                    aligned = (market_direction == 'BULLISH' and signal_direction == 'LONG') or \
+                             (market_direction == 'BEARISH' and signal_direction == 'SHORT')
+
+                    if aligned:
+                        logger.info(f"✅ No positions, market {market_direction} → {signal_direction} ALIGNED")
+                        return True, f"Market {market_direction} aligns with {signal_direction}"
+                    else:
+                        logger.info(f"⚠️  No positions, but market {market_direction} opposes {signal_direction} (strength {signal_strength:.0%})")
+                        if signal_strength < 0.65:
+                            return False, f"Market {market_direction} opposes {signal_direction}, signal too weak ({signal_strength:.0%} < 65%)"
+                        else:
+                            logger.info(f"   Strong signal ({signal_strength:.0%}) → allowing counter-trend trade")
+                            return True, f"Strong signal ({signal_strength:.0%}) overrides market direction"
+
+            except Exception as e:
+                logger.debug(f"Could not check market direction: {e}")
+                # If we can't check market direction and no positions, allow trade
+                return True, "No positions, market direction unknown, allowing trade"
+
+            # Fallback: allow if no positions and couldn't determine market direction
+            return True, "No positions open, allowing trade"
+
+        # We have open positions → check their direction
+        position_directions = set()
+        long_count = 0
+        short_count = 0
+
+        for pos in all_positions:
+            side = pos.get('side', '')
+            if side == 'LONG':
+                position_directions.add('LONG')
+                long_count += 1
+            elif side == 'SHORT':
+                position_directions.add('SHORT')
+                short_count += 1
+
+        # If all positions are in one direction, only allow that direction
+        if len(position_directions) == 1:
+            existing_direction = list(position_directions)[0]
+
+            if signal_direction == existing_direction:
+                logger.info(f"✅ All {long_count + short_count} positions are {existing_direction} → allowing {signal_direction}")
+                return True, f"Aligned with existing {existing_direction} positions"
+            else:
+                logger.warning(f"🚫 All {long_count + short_count} positions are {existing_direction}, blocking opposing {signal_direction}")
+                logger.warning(f"   Reason: Market moves in ONE direction - avoid hedging LONG vs SHORT")
+                return False, f"All positions are {existing_direction}, blocking opposing {signal_direction} to prevent hedging"
+
+        # Mixed directions (should be rare with this system)
+        logger.warning(f"⚠️  MIXED positions detected: {long_count} LONG, {short_count} SHORT")
+        logger.warning(f"   This shouldn't happen with directional conviction enabled!")
+        logger.warning(f"   Allowing {signal_direction} but consider closing opposing positions")
+        return True, f"Mixed positions detected ({long_count}L/{short_count}S), allowing {signal_direction}"
+
     def execute_signal(self, signal: TradingSignal) -> Optional[dict]:
         """
         Execute a trading signal
-        
+
         Args:
             signal: TradingSignal to execute
-        
+
         Returns:
             Order result dict or None if execution failed
         """
         symbol = signal.symbol
-        
+
         # Check if we can open position
         can_open, reason = self.risk_manager.can_open_position(symbol)
         if not can_open:
             logger.warning(f"Cannot open position for {symbol}: {reason}")
             return None
-        
+
+        # ═══════════════════════════════════════════════════════════════════════
+        # DIRECTIONAL CONVICTION CHECK — CRITICAL FOR PROFITABILITY
+        # Market moves in ONE direction at a time. Taking simultaneous LONG + SHORT
+        # creates hedging effect where profits cancel out losses.
+        # Solution: Only allow positions in ONE direction per market cycle.
+        # ═══════════════════════════════════════════════════════════════════════
+        if getattr(settings, 'DIRECTIONAL_CONVICTION_ENABLED', True):
+            signal_direction = "LONG" if signal.signal_type == SignalType.LONG else "SHORT"
+            allowed, conviction_reason = self._check_directional_conviction(signal_direction, signal.strength)
+            if not allowed:
+                logger.warning(f"🚫 DIRECTIONAL CONVICTION blocked {signal_direction} on {symbol}")
+                logger.warning(f"   {conviction_reason}")
+                return None
+
         # Regime direction gate — block trades that conflict with current regime
         if self.regime_detector and getattr(settings, 'REGIME_DETECTION_ENABLED', False):
             direction = "LONG" if signal.signal_type == SignalType.LONG else "SHORT"

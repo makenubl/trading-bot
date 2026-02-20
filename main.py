@@ -19,6 +19,9 @@ from core import BinanceExchange, RegimeDetector
 from core.order_manager import OrderManager
 from risk import RiskManager
 from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strategy, V4PlusMomentumStrategy, VolatilityATRStrategy, GPTStrategy, SignalType
+from strategies.orderflow_strategy import OrderFlowStrategy
+from strategies.hybrid_orderflow_gpt import HybridOrderFlowGPT
+from strategies.gpt_technical_hybrid import GPTTechnicalHybrid
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
 
@@ -69,6 +72,12 @@ class TradingBot:
             return VolatilityATRStrategy(self.exchange)
         if strategy_name in {"gpt", "ai_gpt", "gpt_strategy", "ai"}:
             return GPTStrategy(self.exchange)
+        if strategy_name in {"orderflow", "order_flow", "of", "microstructure"}:
+            return OrderFlowStrategy(self.exchange)
+        if strategy_name in {"hybrid_of", "orderflow_gpt"}:
+            return HybridOrderFlowGPT(self.exchange)
+        if strategy_name in {"hybrid", "tech_gpt", "gpt_tech", "gpt_hybrid"}:
+            return GPTTechnicalHybrid(self.exchange)
 
         logger.warning(
             f"Unknown ACTIVE_STRATEGY='{strategy_name}', "
@@ -113,8 +122,9 @@ class TradingBot:
                 return False
             
             # Initialize components
-            capital = min(balance, settings.STARTING_CAPITAL)
-            logger.info(f"Using capital: ${capital:.2f}")
+            # Use actual balance from Binance (not capped by STARTING_CAPITAL)
+            capital = balance
+            logger.info(f"Using capital: ${capital:.2f} (actual Binance balance, not capped)")
             
             self.risk_manager = RiskManager(capital)
             self.order_manager = OrderManager(self.exchange, self.risk_manager)
@@ -166,7 +176,30 @@ class TradingBot:
                 leverage = pair_config.get('leverage', settings.LEVERAGE)
                 self.exchange.set_leverage(symbol, leverage)
                 logger.info(f"Set {symbol} leverage to {leverage}x")
-            
+
+            # Start WebSocket streams for Order Flow strategies
+            if hasattr(self.strategy, 'start_websocket_streams'):
+                import asyncio
+                import threading
+
+                def start_websocket_loop():
+                    """Start WebSocket streams in background thread with asyncio event loop"""
+                    loop = asyncio.new_event_loop()
+                    asyncio.set_event_loop(loop)
+                    try:
+                        # Create the WebSocket streams task
+                        loop.create_task(self.strategy.start_websocket_streams(active_pairs))
+                        # Run the event loop forever to keep WebSockets alive
+                        loop.run_forever()
+                    except Exception as e:
+                        logger.error(f"WebSocket stream error: {e}")
+                    finally:
+                        loop.close()
+
+                ws_thread = threading.Thread(target=start_websocket_loop, daemon=True, name="WebSocket-OrderFlow")
+                ws_thread.start()
+                logger.info(f"✅ Started WebSocket streams for {len(active_pairs)} pairs (Order Book, Trades, Liquidations)")
+
             # Sync existing positions
             self.order_manager.sync_positions()
             
@@ -180,8 +213,12 @@ class TradingBot:
             logger.error(f"Initialization failed: {e}")
             return False
     
-    def analyze_pair(self, symbol: str) -> Optional[dict]:
-        """Analyze a trading pair and execute if signal is valid"""
+    def analyze_pair_for_signal(self, symbol: str):
+        """
+        Analyze a trading pair and return signal WITHOUT executing.
+        Used for batch-level aggregation (v2.3.0).
+        Returns: (symbol, signal) tuple or None
+        """
         try:
             # Get candle data for multiple timeframes
             df_primary = self.exchange.get_klines(
@@ -190,7 +227,93 @@ class TradingBot:
             df_higher = self.exchange.get_klines(
                 symbol, settings.HIGHER_TIMEFRAME, settings.CANDLE_LIMIT
             )
-            
+
+            # Add indicators
+            df_primary = TechnicalIndicators.add_all_indicators(df_primary)
+            df_higher = TechnicalIndicators.add_all_indicators(df_higher)
+
+            # Validate data quality - skip coins with invalid indicators
+            latest = df_primary.iloc[-1]
+            rsi = latest.get('rsi', 50)
+            volume_ratio = latest.get('volume_ratio', 1.0)
+
+            # Check for bad data: RSI exactly 100 or 0 means no price movement data
+            # NaN volume_ratio means no volume history
+            if rsi == 100.0 or rsi == 0.0 or (isinstance(volume_ratio, float) and math.isnan(volume_ratio)):
+                logger.warning(f"Skipping {symbol}: insufficient data (rsi={rsi}, vol_ratio={volume_ratio})")
+                return None
+
+            # Get funding rate
+            funding = self.exchange.get_funding_rate(symbol)
+
+            # Generate signal
+            signal = self.strategy.analyze(
+                df_primary,
+                symbol,
+                funding_rate=funding['current_rate'],
+                predicted_funding=funding['predicted_rate']
+            )
+
+            # v3.0.0: Skip shorts when funding rate is negative (crowded shorts filter)
+            if (signal and signal.signal_type.name == 'SHORT'
+                and settings.FUNDING_SKIP_SHORTS_ENABLED
+                and funding['current_rate'] is not None
+                and funding['current_rate'] < settings.FUNDING_SKIP_SHORTS_THRESHOLD):
+                logger.info(f"v3.0.0 SKIP {symbol}: SHORT blocked — funding rate {funding['current_rate']*100:.4f}% < {settings.FUNDING_SKIP_SHORTS_THRESHOLD*100:.2f}% (crowded shorts)")
+                return None
+
+            if not signal:
+                return None
+
+            # Log signal
+            self.trade_logger.log_signal(
+                symbol,
+                signal.signal_type.name,
+                signal.strength,
+                signal.reasons
+            )
+
+            # Check if signal is valid
+            if not signal.is_valid:
+                return None
+
+            # Validate against higher timeframe
+            if not self.strategy.validate_signal(signal, df_higher):
+                return None
+
+            # Check if we already have a position
+            existing_position = self.risk_manager.get_position(symbol)
+            if existing_position:
+                logger.debug(f"Already have position in {symbol}, skipping")
+                return None
+
+            # Also check exchange positions (catch untracked)
+            try:
+                for pos in self.exchange.get_positions():
+                    if pos['symbol'] == symbol:
+                        logger.info(f"Position exists on exchange for {symbol}, skipping")
+                        return None
+            except:
+                pass
+
+            # Return signal without executing
+            return (symbol, signal)
+
+        except Exception as e:
+            logger.error(f"Error analyzing {symbol}: {e}")
+            return None
+
+    def analyze_pair(self, symbol: str) -> Optional[dict]:
+        """Analyze a trading pair and execute if signal is valid (legacy mode)"""
+        try:
+            # Get candle data for multiple timeframes
+            df_primary = self.exchange.get_klines(
+                symbol, settings.PRIMARY_TIMEFRAME, settings.CANDLE_LIMIT
+            )
+            df_higher = self.exchange.get_klines(
+                symbol, settings.HIGHER_TIMEFRAME, settings.CANDLE_LIMIT
+            )
+
             # Add indicators
             df_primary = TechnicalIndicators.add_all_indicators(df_primary)
             df_higher = TechnicalIndicators.add_all_indicators(df_higher)
@@ -199,16 +322,16 @@ class TradingBot:
             latest = df_primary.iloc[-1]
             rsi = latest.get('rsi', 50)
             volume_ratio = latest.get('volume_ratio', 1.0)
-            
+
             # Check for bad data: RSI exactly 100 or 0 means no price movement data
             # NaN volume_ratio means no volume history
             if rsi == 100.0 or rsi == 0.0 or (isinstance(volume_ratio, float) and math.isnan(volume_ratio)):
                 logger.warning(f"Skipping {symbol}: insufficient data (rsi={rsi}, vol_ratio={volume_ratio})")
                 return None
-            
+
             # Get funding rate
             funding = self.exchange.get_funding_rate(symbol)
-            
+
             # Generate signal
             signal = self.strategy.analyze(
                 df_primary,
@@ -216,18 +339,18 @@ class TradingBot:
                 funding_rate=funding['current_rate'],
                 predicted_funding=funding['predicted_rate']
             )
-            
+
             # v3.0.0: Skip shorts when funding rate is negative (crowded shorts filter)
-            if (signal and signal.signal_type.name == 'SHORT' 
+            if (signal and signal.signal_type.name == 'SHORT'
                 and settings.FUNDING_SKIP_SHORTS_ENABLED
                 and funding['current_rate'] is not None
                 and funding['current_rate'] < settings.FUNDING_SKIP_SHORTS_THRESHOLD):
                 logger.info(f"v3.0.0 SKIP {symbol}: SHORT blocked — funding rate {funding['current_rate']*100:.4f}% < {settings.FUNDING_SKIP_SHORTS_THRESHOLD*100:.2f}% (crowded shorts)")
                 return None
-            
+
             if not signal:
                 return None
-            
+
             # Log signal
             self.trade_logger.log_signal(
                 symbol,
@@ -235,15 +358,15 @@ class TradingBot:
                 signal.strength,
                 signal.reasons
             )
-            
+
             # Check if signal is valid
             if not signal.is_valid:
                 return None
-            
+
             # Validate against higher timeframe
             if not self.strategy.validate_signal(signal, df_higher):
                 return None
-            
+
             # THREAD-SAFE: Use lock to prevent duplicate trades in parallel
             with self.analysis_lock:
                 # Check if we already have a position
@@ -255,7 +378,7 @@ class TradingBot:
                         return None
                     logger.debug(f"Already have position in {symbol}, skipping")
                     return None
-                
+
                 # Also check exchange positions (catch untracked)
                 # v3.1.0: sync_positions now adopts orphaned positions, so if we find
                 # an untracked position here it means sync hasn't run yet — just skip
@@ -266,10 +389,10 @@ class TradingBot:
                             return None
                 except:
                     pass
-                
+
                 # Execute the trade (inside lock)
                 result = self.order_manager.execute_signal(signal)
-            
+
             if result:
                 # Send notification
                 self.notifier.send_trade_opened(
@@ -281,7 +404,7 @@ class TradingBot:
                     take_profit=result['take_profit'],
                     leverage=result['leverage']
                 )
-                
+
                 self.trade_logger.log_trade(
                     symbol=symbol,
                     action="OPEN",
@@ -290,9 +413,9 @@ class TradingBot:
                     price=result['entry_price'],
                     reason=", ".join(signal.reasons[:3])
                 )
-            
+
             return result
-            
+
         except Exception as e:
             logger.error(f"Error analyzing {symbol}: {e}")
             return None
@@ -322,8 +445,11 @@ class TradingBot:
                 logger.error(f"Position monitor error: {e}")
                 time.sleep(5)
     
-    def analyze_pair_safe(self, symbol: str) -> Optional[dict]:
-        """Thread-safe wrapper for analyze_pair"""
+    def _analyze_for_batch(self, symbol: str):
+        """
+        Thread-safe wrapper for batch signal collection.
+        Returns (symbol, signal) tuple or None.
+        """
         try:
             # Skip if recently analyzed
             last_time = self.last_analysis_time.get(symbol)
@@ -331,7 +457,23 @@ class TradingBot:
                 elapsed = (datetime.now() - last_time).total_seconds()
                 if elapsed < 25:  # Slightly less than loop interval
                     return None
-            
+
+            self.last_analysis_time[symbol] = datetime.now()
+            return self.analyze_pair_for_signal(symbol)
+        except Exception as e:
+            logger.error(f"Error in batch analysis of {symbol}: {e}")
+            return None
+
+    def analyze_pair_safe(self, symbol: str) -> Optional[dict]:
+        """Thread-safe wrapper for analyze_pair (legacy immediate execution)"""
+        try:
+            # Skip if recently analyzed
+            last_time = self.last_analysis_time.get(symbol)
+            if last_time:
+                elapsed = (datetime.now() - last_time).total_seconds()
+                if elapsed < 25:  # Slightly less than loop interval
+                    return None
+
             self.last_analysis_time[symbol] = datetime.now()
             return self.analyze_pair(symbol)
         except Exception as e:
@@ -430,36 +572,135 @@ class TradingBot:
                 scan_count += 1
                 if scan_count % 3 == 1:
                     logger.info(f"Parallel scanning {len(active_pairs)} pairs...")
-                
+
                 # PARALLEL ANALYSIS - analyze all coins simultaneously
                 start_time = time.time()
                 results = []
-                
-                # Use ThreadPoolExecutor for parallel execution
-                with ThreadPoolExecutor(max_workers=10) as executor:
-                    # Submit all analysis tasks
-                    future_to_symbol = {
-                        executor.submit(self.analyze_pair_safe, symbol): symbol 
-                        for symbol in active_pairs
-                    }
-                    
-                    # Collect results as they complete
-                    for future in as_completed(future_to_symbol):
-                        symbol = future_to_symbol[future]
-                        try:
-                            result = future.result()
-                            if result:
-                                results.append((symbol, result))
-                        except Exception as e:
-                            logger.error(f"Analysis failed for {symbol}: {e}")
-                
+
+                # v2.3.0: BATCH-LEVEL SIGNAL AGGREGATION
+                if getattr(settings, 'BATCH_AGGREGATION_ENABLED', True):
+                    # PHASE 1: Collect all signals WITHOUT executing
+                    signals = []
+
+                    with ThreadPoolExecutor(max_workers=10) as executor:
+                        # Submit all analysis tasks
+                        future_to_symbol = {
+                            executor.submit(self._analyze_for_batch, symbol): symbol
+                            for symbol in active_pairs
+                        }
+
+                        # Collect signals as they complete
+                        for future in as_completed(future_to_symbol):
+                            symbol = future_to_symbol[future]
+                            try:
+                                result = future.result()
+                                if result:
+                                    signals.append(result)  # (symbol, signal) tuple
+                            except Exception as e:
+                                logger.error(f"Analysis failed for {symbol}: {e}")
+
+                    # PHASE 2: Aggregate by direction
+                    if signals:
+                        longs = [(sym, sig) for sym, sig in signals if sig.signal_type == SignalType.LONG]
+                        shorts = [(sym, sig) for sym, sig in signals if sig.signal_type == SignalType.SHORT]
+
+                        # PHASE 3: Calculate average strength per direction
+                        long_avg = sum(sig.strength for _, sig in longs) / len(longs) if longs else 0
+                        short_avg = sum(sig.strength for _, sig in shorts) / len(shorts) if shorts else 0
+
+                        min_diff = getattr(settings, 'MIN_DIRECTION_STRENGTH_DIFF', 0.03)
+                        min_strength = getattr(settings, 'MIN_BATCH_AVG_STRENGTH', 0.60)
+
+                        logger.info(f"📊 Batch Aggregation: {len(longs)} LONGs (avg {long_avg:.1%}) vs {len(shorts)} SHORTs (avg {short_avg:.1%})")
+
+                        # PHASE 4: Execute ONLY winning direction
+                        if long_avg > short_avg + min_diff and long_avg >= min_strength and longs:
+                            logger.info(f"✅ Taking {len(longs)} LONGs (winning direction: {long_avg:.1%} vs {short_avg:.1%})")
+                            for symbol, signal in longs:
+                                with self.analysis_lock:
+                                    result = self.order_manager.execute_signal(signal)
+                                    if result:
+                                        results.append((symbol, result))
+                                        # Send notification
+                                        self.notifier.send_trade_opened(
+                                            symbol=symbol,
+                                            side=result['side'],
+                                            quantity=result['quantity'],
+                                            entry_price=result['entry_price'],
+                                            stop_loss=result['stop_loss'],
+                                            take_profit=result['take_profit'],
+                                            leverage=result['leverage']
+                                        )
+                                        self.trade_logger.log_trade(
+                                            symbol=symbol,
+                                            action="OPEN",
+                                            side=result['side'],
+                                            quantity=result['quantity'],
+                                            price=result['entry_price'],
+                                            reason=", ".join(signal.reasons[:3])
+                                        )
+
+                        elif short_avg > long_avg + min_diff and short_avg >= min_strength and shorts:
+                            logger.info(f"✅ Taking {len(shorts)} SHORTs (winning direction: {short_avg:.1%} vs {long_avg:.1%})")
+                            for symbol, signal in shorts:
+                                with self.analysis_lock:
+                                    result = self.order_manager.execute_signal(signal)
+                                    if result:
+                                        results.append((symbol, result))
+                                        # Send notification
+                                        self.notifier.send_trade_opened(
+                                            symbol=symbol,
+                                            side=result['side'],
+                                            quantity=result['quantity'],
+                                            entry_price=result['entry_price'],
+                                            stop_loss=result['stop_loss'],
+                                            take_profit=result['take_profit'],
+                                            leverage=result['leverage']
+                                        )
+                                        self.trade_logger.log_trade(
+                                            symbol=symbol,
+                                            action="OPEN",
+                                            side=result['side'],
+                                            quantity=result['quantity'],
+                                            price=result['entry_price'],
+                                            reason=", ".join(signal.reasons[:3])
+                                        )
+
+                        else:
+                            diff = abs(long_avg - short_avg)
+                            if diff < min_diff:
+                                logger.info(f"⏸️  Skipping cycle: no clear edge (diff {diff:.1%} < {min_diff:.1%})")
+                            elif max(long_avg, short_avg) < min_strength:
+                                logger.info(f"⏸️  Skipping cycle: weak signals (max {max(long_avg, short_avg):.1%} < {min_strength:.1%})")
+                            else:
+                                logger.info(f"⏸️  Skipping cycle: no valid signals")
+
+                else:
+                    # LEGACY MODE: Immediate execution (no batch aggregation)
+                    with ThreadPoolExecutor(max_workers=10) as executor:
+                        # Submit all analysis tasks
+                        future_to_symbol = {
+                            executor.submit(self.analyze_pair_safe, symbol): symbol
+                            for symbol in active_pairs
+                        }
+
+                        # Collect results as they complete
+                        for future in as_completed(future_to_symbol):
+                            symbol = future_to_symbol[future]
+                            try:
+                                result = future.result()
+                                if result:
+                                    results.append((symbol, result))
+                            except Exception as e:
+                                logger.error(f"Analysis failed for {symbol}: {e}")
+
                 elapsed = time.time() - start_time
-                
+
                 # Log results
                 if results:
                     for symbol, result in results:
                         logger.info(f"Trade executed for {symbol}")
-                
+
                 if scan_count % 3 == 1:
                     logger.info(f"Scanned {len(active_pairs)} pairs in {elapsed:.1f}s")
                 

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Bot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #10b981;
+            color: white;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: bold;
+        }
+
+        .positive {
+            color: #10b981;
+        }
+
+        .negative {
+            color: #ef4444;
+        }
+
+        .trade-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f9fafb;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .trade-item.win {
+            border-left: 4px solid #10b981;
+        }
+
+        .trade-item.loss {
+            border-left: 4px solid #ef4444;
+        }
+
+        .links {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .links h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .link-button {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .link-button:hover {
+            background: #5568d3;
+        }
+
+        .refresh-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            float: right;
+        }
+
+        .refresh-btn:hover {
+            background: #059669;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Trading Bot Dashboard v1.1</h1>
+            <span class="status" id="status">⚡ RUNNING</span>
+            <button class="refresh-btn" onclick="location.reload()">🔄 Refresh</button>
+            <p style="color: #666; margin-top: 10px;">Last updated: <span id="lastUpdate">Loading...</span></p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>💰 Account Status</h2>
+                <div class="stat">
+                    <span class="stat-label">Current Balance</span>
+                    <span class="stat-value" id="balance">$0.00</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Today's P&L</span>
+                    <span class="stat-value" id="todayPnl">$0.00</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">All-Time P&L</span>
+                    <span class="stat-value" id="totalPnl">$0.00</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📈 Today's Performance</h2>
+                <div class="stat">
+                    <span class="stat-label">Trades</span>
+                    <span class="stat-value" id="todayTrades">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Wins</span>
+                    <span class="stat-value positive" id="todayWins">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Losses</span>
+                    <span class="stat-value negative" id="todayLosses">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Win Rate</span>
+                    <span class="stat-value" id="todayWinRate">0%</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📊 All-Time Stats</h2>
+                <div class="stat">
+                    <span class="stat-label">Total Trades</span>
+                    <span class="stat-value" id="totalTrades">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Total Wins</span>
+                    <span class="stat-value positive" id="totalWins">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Total Losses</span>
+                    <span class="stat-value negative" id="totalLosses">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Overall Win Rate</span>
+                    <span class="stat-value" id="totalWinRate">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>📋 Last 10 Trades</h2>
+            <div id="trades">Loading trades...</div>
+        </div>
+
+        <div class="links">
+            <h2>🔗 Quick Links</h2>
+            <a href="https://www.binance.com/en/futures/BTCUSDT" target="_blank" class="link-button">📊 Binance Futures</a>
+            <a href="https://www.binance.com/en/my/wallet/account/futures" target="_blank" class="link-button">💰 Futures Wallet</a>
+            <a href="https://www.binance.com/en/my/orders/futures/openorder" target="_blank" class="link-button">📝 Open Orders</a>
+            <a href="https://www.binance.com/en/my/orders/futures/trade-history" target="_blank" class="link-button">📈 Trade History</a>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            try {
+                const response = await fetch('file:///Users/ubl/trading-bot/data/risk_state.json');
+                const data = await response.json();
+
+                // Update last update time
+                document.getElementById('lastUpdate').textContent = new Date(data.last_updated).toLocaleString();
+
+                // Update account status
+                document.getElementById('balance').textContent = `$${data.current_capital.toFixed(2)}`;
+                document.getElementById('todayPnl').textContent = `$${data.daily_realized_pnl.toFixed(2)}`;
+                document.getElementById('todayPnl').className = 'stat-value ' + (data.daily_realized_pnl >= 0 ? 'positive' : 'negative');
+
+                // Calculate all-time P&L
+                const totalPnl = data.trade_history.reduce((sum, trade) => sum + trade.pnl, 0);
+                document.getElementById('totalPnl').textContent = `$${totalPnl.toFixed(2)}`;
+                document.getElementById('totalPnl').className = 'stat-value ' + (totalPnl >= 0 ? 'positive' : 'negative');
+
+                // Update today's performance
+                document.getElementById('todayTrades').textContent = data.daily_trades_count;
+                document.getElementById('todayWins').textContent = data.daily_wins;
+                document.getElementById('todayLosses').textContent = data.daily_losses;
+                const todayWinRate = data.daily_trades_count > 0 ? (data.daily_wins / data.daily_trades_count * 100).toFixed(1) : 0;
+                document.getElementById('todayWinRate').textContent = `${todayWinRate}%`;
+
+                // Update all-time stats
+                const totalTrades = data.trade_history.length;
+                const totalWins = data.trade_history.filter(t => t.pnl > 0).length;
+                const totalLosses = data.trade_history.filter(t => t.pnl < 0).length;
+                const totalWinRate = totalTrades > 0 ? (totalWins / totalTrades * 100).toFixed(1) : 0;
+
+                document.getElementById('totalTrades').textContent = totalTrades;
+                document.getElementById('totalWins').textContent = totalWins;
+                document.getElementById('totalLosses').textContent = totalLosses;
+                document.getElementById('totalWinRate').textContent = `${totalWinRate}%`;
+
+                // Update last 10 trades
+                const last10 = data.trade_history.slice(-10).reverse();
+                const tradesHtml = last10.map((trade, i) => {
+                    const isWin = trade.pnl > 0;
+                    return `
+                        <div class="trade-item ${isWin ? 'win' : 'loss'}">
+                            <strong>${trade.symbol}</strong> ${trade.side}
+                            <span style="float: right;">
+                                <strong class="${isWin ? 'positive' : 'negative'}">$${trade.pnl.toFixed(2)}</strong>
+                                (${trade.pnl_pct.toFixed(1)}%)
+                                ${isWin ? '✅' : '❌'}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('trades').innerHTML = tradesHtml;
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('status').textContent = '⚠️ ERROR';
+                document.getElementById('status').style.background = '#ef4444';
+                document.getElementById('trades').innerHTML = `
+                    <p style="color: #ef4444;">
+                        ⚠️ Could not load data. Please open this file with a local server or refresh the page.
+                    </p>
+                    <p style="margin-top: 10px; color: #666; font-size: 14px;">
+                        💡 View data manually: <code>cat /Users/ubl/trading-bot/data/risk_state.json</code>
+                    </p>
+                `;
+            }
+        }
+
+        // Load data on page load
+        loadData();
+
+        // Auto-refresh every 30 seconds
+        setInterval(loadData, 30000);
+    </script>
+</body>
+</html>

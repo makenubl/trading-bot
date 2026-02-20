@@ -40,6 +40,13 @@ GPT_CONDITIONAL_EXPIRY = int(os.getenv("GPT_CONDITIONAL_EXPIRY", 3600))  # Condi
 GPT_CONDITIONAL_DRIFT = float(os.getenv("GPT_CONDITIONAL_DRIFT", 0.02))  # Max price drift before discarding conditional (2%)
 # GPT_UNIVERSE removed — v2.2.0 uses CORE_UNIVERSE (~75 coins) defined in gpt_strategy.py + dynamic scanner
 
+# GPT Fallback Configuration
+GPT_REQUIRED = os.getenv("GPT_REQUIRED", "True").lower() in ("true", "1", "yes")  # If False, fallback to Order Flow when GPT fails
+GPT_FALLBACK_MIN_CONFIDENCE = float(os.getenv("GPT_FALLBACK_MIN_CONFIDENCE", 70))  # Auto-approve if confidence >= this when GPT unavailable
+
+# Market Signals Configuration (v1.1)
+USE_MARKET_SIGNALS = os.getenv("USE_MARKET_SIGNALS", "True").lower() in ("true", "1", "yes")  # Enable Binance market signals (funding, OI, ratios)
+
 # =============================================================================
 # TRADING CONFIGURATION
 # =============================================================================
@@ -95,6 +102,29 @@ DYNAMIC_SL_TIERS = [
 # Breakeven protection
 BREAKEVEN_ACTIVATION_PCT = 99.0  # DISABLED — v2.5.0 OPTIMAL: BE chokes winners (was 2.0%, 43% trades exit at $0). Set to 99% = never triggers
 BREAKEVEN_BUFFER_PCT = 0.1  # Small buffer above entry for breakeven (unused when BE disabled)
+
+# =============================================================================
+# DIRECTIONAL CONVICTION - v2.2.3 Critical Enhancement
+# =============================================================================
+# Market moves in ONE direction at a time. Taking simultaneous LONG + SHORT
+# positions creates hedging effect where profits cancel out losses.
+# This system ensures all positions move in the same direction.
+DIRECTIONAL_CONVICTION_ENABLED = bool(os.getenv("DIRECTIONAL_CONVICTION_ENABLED", "True"))
+
+# =============================================================================
+# BATCH-LEVEL SIGNAL AGGREGATION - v2.3.0
+# =============================================================================
+# Collect all signals from a scan cycle, compare directions, execute only
+# the highest-probability direction. Prevents timing-dependent hedging where
+# first GPT response wins regardless of strength.
+BATCH_AGGREGATION_ENABLED = bool(os.getenv("BATCH_AGGREGATION_ENABLED", "True"))
+
+# Minimum strength difference required to execute (5% = 0.05)
+# If LONGs avg 70% and SHORTs avg 68%, difference is 2% < 5% → skip cycle
+MIN_DIRECTION_STRENGTH_DIFF = float(os.getenv("MIN_DIRECTION_STRENGTH_DIFF", "0.03"))
+
+# Minimum average strength to execute any direction (reject weak batches)
+MIN_BATCH_AVG_STRENGTH = float(os.getenv("MIN_BATCH_AVG_STRENGTH", "0.60"))
 
 # =============================================================================
 # STRATEGY PARAMETERS

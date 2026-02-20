@@ -394,6 +394,10 @@ class RiskManager:
     def get_position(self, symbol: str) -> Optional[dict]:
         """Get open position for symbol"""
         return self.open_positions.get(symbol)
+
+    def get_all_positions(self) -> list[dict]:
+        """Get all open positions"""
+        return list(self.open_positions.values())
     
     # =========================================================================
     # STOP LOSS / TAKE PROFIT MANAGEMENT

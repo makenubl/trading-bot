@@ -10,17 +10,52 @@ from . import settings
 # =============================================================================
 # These pairs will be actively traded if dynamic discovery fails
 TRADING_PAIRS = [
+    # Major coins (keep these)
     "BTCUSDT",
-    "ETHUSDT", 
+    "ETHUSDT",
     "SOLUSDT",
     "DOGEUSDT",
-    "PEPEUSDT",
-    "SHIBUSDT",
-    "FLOKIUSDT",
+
+    # V4+ Universe (proven profitable, backtest-validated)
+    "XRPUSDT",     # V4/V5 universe, strong performer
+    "LINKUSDT",    # V4/V5 universe, removed from blacklist (+1.18% OOS)
+    "AVAXUSDT",    # V4+ universe, removed from blacklist (+1.38% OOS)
+    "FILUSDT",     # V4 universe
+    "IMXUSDT",     # V4+ universe
+    "ONDOUSDT",    # V4+ universe
+    "LDOUSDT",     # V4+ universe
+    "MANAUSDT",    # V4+ universe
+
+    # Expanded universe (30+ coins) - high volume, liquid
+    "UNIUSDT",     # DeFi blue chip
+    "ATOMUSDT",    # Cosmos ecosystem
+    "XLMUSDT",     # Stellar
+    "ETCUSDT",     # Ethereum Classic
+    "VETUSDT",     # VeChain supply chain
+    "ICPUSDT",     # Internet Computer
+    "ALGOUSDT",    # Algorand
+    "QNTUSDT",     # Quant
+    "HBARUSDT",    # Hedera
+    "EGLDUSDT",    # MultiversX (Elrond)
+    "SANDUSDT",    # Sandbox metaverse
+    "AXSUSDT",     # Axie Infinity gaming
+    "THETAUSDT",   # Theta streaming
+    "FTMUSDT",     # Fantom
+    "XTZUSDT",     # Tezos
+    "EOSUSDT",     # EOS
+    "ARUSDT",      # Arweave storage
+    "GRTUSDT",     # The Graph indexing
+    "FLOWUSDT",    # Flow blockchain
+    "RUNEUSDT",    # THORChain
+
+    # Invalid symbols (don't exist on Binance Futures)
+    # "PEPEUSDT",    # Invalid symbol
+    # "SHIBUSDT",    # Invalid symbol
+    # "FLOKIUSDT",   # Invalid symbol
 ]
 
 # Enable dynamic pair discovery
-DYNAMIC_PAIRS_ENABLED = True
+DYNAMIC_PAIRS_ENABLED = False  # DISABLED - dynamic was selecting junk coins
 
 # Pairs to never trade (problematic or delisted)
 BLACKLISTED_PAIRS = [
@@ -31,8 +66,8 @@ BLACKLISTED_PAIRS = [
     "INJUSDT",       # -8.0% (33% WR)
     "TIAUSDT",       # -4.0% (33% WR)
     "SENTUSDT",      # -4.0% (33% WR)
-    "BTCUSDT",
-    "ETHUSDT",
+    # "BTCUSDT",     # REMOVED - needed for hybrid strategy
+    # "ETHUSDT",     # REMOVED - needed for hybrid strategy
     "LUNAUSDT",
     "USTCUSDT",
     # Added from performance analysis (Feb 2026)
@@ -129,6 +164,232 @@ PAIR_CONFIG = {
         "price_precision": 8,
         "qty_precision": 0,
     },
+    # V4+ Universe additions
+    "XRPUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "LINKUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "AVAXUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 2,
+        "qty_precision": 2,
+    },
+    "FILUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "IMXUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "ONDOUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "LDOUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "MANAUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    # Expanded universe coins
+    "UNIUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "ATOMUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "XLMUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 5,
+        "qty_precision": 0,
+    },
+    "ETCUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "VETUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 6,
+        "qty_precision": 0,
+    },
+    "ICPUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "ALGOUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "QNTUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 2,
+        "qty_precision": 2,
+    },
+    "HBARUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 5,
+        "qty_precision": 0,
+    },
+    "EGLDUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 2,
+        "qty_precision": 2,
+    },
+    "SANDUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "AXSUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "THETAUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "FTMUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "XTZUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "EOSUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "ARUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 3,
+        "qty_precision": 2,
+    },
+    "GRTUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 5,
+        "qty_precision": 0,
+    },
+    "FLOWUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
+    "RUNEUSDT": {
+        "enabled": True,
+        "leverage": 15,
+        "risk_per_trade": 1.5,
+        "min_notional": 5,
+        "price_precision": 4,
+        "qty_precision": 1,
+    },
 }
 
 
@@ -189,7 +450,17 @@ def get_active_pairs() -> list:
         # Filter blacklist
         return [p for p in core if p not in BLACKLISTED_PAIRS]
 
-    # Try dynamic pairs first (top movers)
+    # HYBRID_OF / ORDERFLOW strategies: Use static TRADING_PAIRS only (no dynamic)
+    # These strategies need consistent WebSocket connections, dynamic pairs would break them
+    if strategy_name in {"hybrid_of", "orderflow_gpt", "orderflow", "order_flow", "of", "microstructure"}:
+        active = []
+        for pair in TRADING_PAIRS:
+            config = get_pair_config(pair)
+            if config.get("enabled", True) and pair not in BLACKLISTED_PAIRS:
+                active.append(pair)
+        return active
+
+    # Try dynamic pairs first (top movers) - only for non-OrderFlow strategies
     if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
         try:
             from strategies.dynamic_scanner import get_recommended_pairs
@@ -199,7 +470,7 @@ def get_active_pairs() -> list:
                 return [p for p in dynamic if p not in BLACKLISTED_PAIRS]
         except Exception as e:
             pass
-    
+
     # Fallback to static pairs
     active = []
     for pair in TRADING_PAIRS:
