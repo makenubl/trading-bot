@@ -26,6 +26,7 @@ Flow:
 import asyncio
 import json
 import logging
+import time
 from typing import Dict, List, Optional
 from datetime import datetime
 import pandas as pd
@@ -75,6 +76,8 @@ class HybridOrderFlowGPT(OrderFlowStrategy):
         self._gpt_call_count = 0
         self._gpt_confirmations = 0
         self._gpt_rejections = 0
+        self._gpt_quota_exhausted = False  # Track OpenAI quota status
+        self._gpt_quota_logged_at = 0  # Avoid spamming quota warnings
 
         # Initialize market signals module
         self.market_signals = get_market_signals()
@@ -327,6 +330,17 @@ class HybridOrderFlowGPT(OrderFlowStrategy):
         """
 
         try:
+            # Skip GPT if quota is known to be exhausted (check every 5 minutes)
+            if self._gpt_quota_exhausted:
+                now = time.time()
+                if now - self._gpt_quota_logged_at < 300:  # 5 min cooldown
+                    # Silently fall through to fallback logic
+                    raise RuntimeError(f"OpenAI quota exhausted (cooldown active, retry in {int(300 - (now - self._gpt_quota_logged_at))}s)")
+                else:
+                    # Reset and retry after cooldown
+                    self._gpt_quota_exhausted = False
+                    logger.info(f"[{symbol}] GPT quota cooldown expired, retrying...")
+
             # Check volatility status to pass to GPT
             is_expanding = self._check_volatility_expansion(df)
             volatility_status = "expanding" if is_expanding else "consolidating"
@@ -404,7 +418,19 @@ APPROVE if:
             }
 
         except Exception as e:
-            logger.error(f"[{symbol}] GPT call failed: {e}")
+            error_str = str(e)
+            
+            # Detect OpenAI quota exhaustion to avoid spamming the same error
+            if 'insufficient_quota' in error_str or 'exceeded your current quota' in error_str:
+                if not self._gpt_quota_exhausted:
+                    logger.error(f"[{symbol}] OpenAI API quota exhausted! Switching to Order Flow fallback for 5 minutes.")
+                    logger.error(f"[{symbol}] ACTION REQUIRED: Top up your OpenAI billing at https://platform.openai.com/account/billing")
+                    self._gpt_quota_exhausted = True
+                    self._gpt_quota_logged_at = time.time()
+                # Don't log the same error every 30 seconds
+            elif 'cooldown active' not in error_str:
+                logger.error(f"[{symbol}] GPT call failed: {e}")
+            
             logger.warning(f"[{symbol}] ⚠️  GPT unavailable → Evaluating Order Flow fallback criteria")
 
             # SMART FALLBACK LOGIC (Always evaluate, regardless of GPT_REQUIRED)

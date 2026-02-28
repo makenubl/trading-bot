@@ -22,6 +22,7 @@ from strategies import BaseStrategy, MultiFactorStrategy, MomentumShortV5Strateg
 from strategies.orderflow_strategy import OrderFlowStrategy
 from strategies.hybrid_orderflow_gpt import HybridOrderFlowGPT
 from strategies.gpt_technical_hybrid import GPTTechnicalHybrid
+from strategies.optimized_short_strategy import OptimizedShortStrategy
 from indicators import TechnicalIndicators
 from utils import get_logger, TelegramNotifier, TradeLogger
 
@@ -78,6 +79,8 @@ class TradingBot:
             return HybridOrderFlowGPT(self.exchange)
         if strategy_name in {"hybrid", "tech_gpt", "gpt_tech", "gpt_hybrid"}:
             return GPTTechnicalHybrid(self.exchange)
+        if strategy_name in {"optimized_short", "short_bias", "optimized"}:
+            return OptimizedShortStrategy(self.exchange)
 
         logger.warning(
             f"Unknown ACTIVE_STRATEGY='{strategy_name}', "
@@ -174,8 +177,11 @@ class TradingBot:
             for symbol in active_pairs:
                 pair_config = pairs.get_pair_config(symbol)
                 leverage = pair_config.get('leverage', settings.LEVERAGE)
-                self.exchange.set_leverage(symbol, leverage)
-                logger.info(f"Set {symbol} leverage to {leverage}x")
+                success = self.exchange.set_leverage(symbol, leverage)
+                if success:
+                    logger.info(f"Set {symbol} leverage to {leverage}x")
+                else:
+                    logger.warning(f"Failed to set {symbol} leverage to {leverage}x (may not support this leverage)")
 
             # Start WebSocket streams for Order Flow strategies
             if hasattr(self.strategy, 'start_websocket_streams'):
@@ -293,8 +299,8 @@ class TradingBot:
                     if pos['symbol'] == symbol:
                         logger.info(f"Position exists on exchange for {symbol}, skipping")
                         return None
-            except:
-                pass
+            except Exception as ex:
+                logger.debug(f"Could not check exchange positions for {symbol}: {ex}")
 
             # Return signal without executing
             return (symbol, signal)
@@ -387,8 +393,8 @@ class TradingBot:
                         if pos['symbol'] == symbol:
                             logger.info(f"Position exists on exchange for {symbol} (will be adopted by sync), skipping new signal")
                             return None
-                except:
-                    pass
+                except Exception as ex:
+                    logger.debug(f"Could not check exchange positions for {symbol}: {ex}")
 
                 # Execute the trade (inside lock)
                 result = self.order_manager.execute_signal(signal)
@@ -423,6 +429,7 @@ class TradingBot:
     def position_monitor(self):
         """Dedicated thread for monitoring positions - runs every 5 seconds"""
         logger.info("Position monitor started")
+        tpsl_check_counter = 0
         while self.running and self.position_monitor_running:
             try:
                 # Sync positions (check if SL/TP hit)
@@ -439,6 +446,12 @@ class TradingBot:
 
                 # Enforce max-hold timeout
                 self.order_manager.check_max_hold_time()
+
+                # Every 6th iteration (~30s): verify all positions have TP/SL orders
+                tpsl_check_counter += 1
+                if tpsl_check_counter >= 6:
+                    tpsl_check_counter = 0
+                    self.order_manager.verify_and_fix_tpsl()
                 
                 time.sleep(5)  # Check every 5 seconds
             except Exception as e:

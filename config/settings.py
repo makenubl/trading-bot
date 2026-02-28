@@ -264,9 +264,9 @@ BAD_TRADING_DAYS = []  # v3.1.0: removed all day filters (COMBO_B winner uses no
 # Cooldown between trades on same pair
 TRADE_COOLDOWN_MINUTES = 30  # v4.0.0: 30 min cooldown (was 60, allows more re-entries on good setups)
 
-# Max trades per day (set to 0 to disable global cap)
+# Max trades per day (set to 0 to disable)
 MAX_DAILY_TRADES = int(os.getenv("MAX_DAILY_TRADES", 0))
-MAX_TRADES_PER_SYMBOL_PER_DAY = int(os.getenv("MAX_TRADES_PER_SYMBOL_PER_DAY", 1))
+MAX_TRADES_PER_SYMBOL_PER_DAY = int(os.getenv("MAX_TRADES_PER_SYMBOL_PER_DAY", 0))
 
 # Time-based exit parity with backtest profile (96 x 15m = 24h)
 MAX_HOLD_ENABLED = os.getenv("MAX_HOLD_ENABLED", "1").strip().lower() in {"1", "true", "yes", "on"}

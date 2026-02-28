@@ -1,0 +1,21 @@
+[Unit]
+Description=Trading Bot Web Dashboard
+After=network.target trading-bot.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/trading-bot
+ExecStart=/opt/trading-bot/venv/bin/python dashboard_pro.py
+Restart=always
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

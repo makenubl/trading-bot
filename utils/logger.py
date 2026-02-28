@@ -3,11 +3,30 @@ Logging Configuration
 """
 import logging
 import os
+import time
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 import colorlog
 
 from config import settings
+
+
+class SafeRotatingFileHandler(RotatingFileHandler):
+    """RotatingFileHandler that handles Windows file-lock errors gracefully.
+
+    On Windows, if another process (e.g. the dashboard) has the log file open,
+    os.rename() during rotation raises PermissionError.  This subclass catches
+    that error and simply continues writing to the current file instead of
+    crashing or spamming tracebacks.
+    """
+
+    def doRollover(self):
+        try:
+            super().doRollover()
+        except PermissionError:
+            # Another process holds the file – skip rotation this time.
+            # The next write that exceeds maxBytes will retry.
+            pass
 
 
 def get_logger(name: str) -> logging.Logger:
@@ -37,13 +56,13 @@ def get_logger(name: str) -> logging.Logger:
         console_handler.setFormatter(console_format)
         logger.addHandler(console_handler)
         
-        # File handler
+        # File handler (Windows-safe rotation)
         if settings.LOG_TO_FILE:
             log_dir = os.path.dirname(settings.LOG_FILE_PATH)
             if log_dir:
                 os.makedirs(log_dir, exist_ok=True)
             
-            file_handler = RotatingFileHandler(
+            file_handler = SafeRotatingFileHandler(
                 settings.LOG_FILE_PATH,
                 maxBytes=10 * 1024 * 1024,  # 10 MB
                 backupCount=5

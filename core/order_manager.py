@@ -218,9 +218,9 @@ class OrderManager:
             logger.warning(f"Cannot afford {symbol}: min margin ${min_margin_needed:.2f} > balance ${available_balance:.2f}")
             return None
         
-        # Validate minimum notional - Binance requires $5 minimum notional
+        # Validate minimum notional - Binance requires $20 minimum ($100 for BTC)
         notional = quantity * signal.entry_price
-        min_notional = pair_config.get('min_notional', 5)
+        min_notional = pair_config.get('min_notional', 20)
         
         if notional < min_notional:
             # Calculate minimum quantity needed for $5 notional
@@ -969,11 +969,29 @@ class OrderManager:
                         logger.info(f"  {symbol}: SL placed @ {stop_loss}")
                     except Exception as e:
                         logger.error(f"  {symbol}: SL failed: {e}")
+                        if '-2021' in str(e) or 'immediately trigger' in str(e).lower():
+                            logger.error(f"  EMERGENCY {symbol}: SL breached — closing position!")
+                            try:
+                                self.exchange.cancel_all_orders(symbol)
+                                self.exchange.place_market_order(symbol, close_side, size, reduce_only=True)
+                                self.risk_manager.open_positions.pop(symbol, None)
+                            except Exception as ce:
+                                logger.error(f"  {symbol}: Emergency close failed: {ce}")
+                            continue
                     try:
                         self.exchange.place_take_profit(symbol, close_side, size, take_profit)
                         logger.info(f"  {symbol}: TP placed @ {take_profit}")
                     except Exception as e:
                         logger.error(f"  {symbol}: TP failed: {e}")
+                        if '-2021' in str(e) or 'immediately trigger' in str(e).lower():
+                            logger.info(f"  TP HIT {symbol}: TP breached — closing position!")
+                            try:
+                                self.exchange.cancel_all_orders(symbol)
+                                self.exchange.place_market_order(symbol, close_side, size, reduce_only=True)
+                                self.risk_manager.open_positions.pop(symbol, None)
+                            except Exception as ce:
+                                logger.error(f"  {symbol}: Emergency close failed: {ce}")
+                            continue
                 
                 logger.info(f"  Adopted {symbol}: SL={stop_loss:.4f} TP={take_profit:.4f}")
             
@@ -1008,21 +1026,25 @@ class OrderManager:
                     sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
                     tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
                     if side == 'SHORT':
-                        stop_loss = round(entry_price * (1 + sl_pct), 4)
-                        take_profit = round(entry_price * (1 - tp_pct), 4)
+                        stop_loss = entry_price * (1 + sl_pct)
+                        take_profit = entry_price * (1 - tp_pct)
                     else:
-                        stop_loss = round(entry_price * (1 - sl_pct), 4)
-                        take_profit = round(entry_price * (1 + tp_pct), 4)
+                        stop_loss = entry_price * (1 - sl_pct)
+                        take_profit = entry_price * (1 + tp_pct)
                 
                 if stop_loss <= 0 or take_profit <= 0:
                     sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
                     tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
                     if side == 'SHORT':
-                        stop_loss = round(entry_price * (1 + sl_pct), 4)
-                        take_profit = round(entry_price * (1 - tp_pct), 4)
+                        stop_loss = entry_price * (1 + sl_pct)
+                        take_profit = entry_price * (1 - tp_pct)
                     else:
-                        stop_loss = round(entry_price * (1 - sl_pct), 4)
-                        take_profit = round(entry_price * (1 + tp_pct), 4)
+                        stop_loss = entry_price * (1 - sl_pct)
+                        take_profit = entry_price * (1 + tp_pct)
+                
+                # Round to exchange precision (avoids -1111 precision error)
+                stop_loss = self.exchange.round_price(symbol, stop_loss)
+                take_profit = self.exchange.round_price(symbol, take_profit)
                 
                 close_side = 'SELL' if side == 'LONG' else 'BUY'
                 
@@ -1064,16 +1086,38 @@ class OrderManager:
                     if open_orders:
                         self.exchange.cancel_all_orders(symbol)
                     order_side = 'SELL' if side == 'LONG' else 'BUY'
+                    sl_ok = False
+                    tp_ok = False
                     try:
                         self.exchange.place_stop_loss(symbol, order_side, size, stop_loss)
                         logger.info(f"{symbol}: SL added @ {stop_loss}")
+                        sl_ok = True
                     except Exception as e:
                         logger.error(f"{symbol}: SL failed: {e}")
+                        if '-2021' in str(e) or 'immediately trigger' in str(e).lower():
+                            logger.error(f"EMERGENCY {symbol}: SL would immediately trigger — closing position!")
+                            try:
+                                self.exchange.cancel_all_orders(symbol)
+                                self.exchange.place_market_order(symbol, order_side, size, reduce_only=True)
+                                self.risk_manager.open_positions.pop(symbol, None)
+                            except Exception as ce:
+                                logger.error(f"{symbol}: Emergency close failed: {ce}")
+                            continue
                     try:
                         self.exchange.place_take_profit(symbol, order_side, size, take_profit)
                         logger.info(f"{symbol}: TP added @ {take_profit}")
+                        tp_ok = True
                     except Exception as e:
                         logger.error(f"{symbol}: TP failed: {e}")
+                        if '-2021' in str(e) or 'immediately trigger' in str(e).lower():
+                            logger.info(f"TP HIT {symbol}: TP would immediately trigger — closing position!")
+                            try:
+                                self.exchange.cancel_all_orders(symbol)
+                                self.exchange.place_market_order(symbol, order_side, size, reduce_only=True)
+                                self.risk_manager.open_positions.pop(symbol, None)
+                            except Exception as ce:
+                                logger.error(f"{symbol}: Emergency close failed: {ce}")
+                            continue
                         
         except Exception as e:
             logger.error(f"Error in verify_and_fix_tpsl: {e}")

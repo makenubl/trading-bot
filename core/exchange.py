@@ -20,8 +20,18 @@ class BinanceExchange:
         self.api_key = settings.BINANCE_API_KEY
         self.api_secret = settings.BINANCE_API_SECRET
         
-        # Initialize client
+        # Initialize client with timestamp sync to prevent -1021 errors
         self.client = Client(self.api_key, self.api_secret)
+        
+        # Sync time with Binance server to avoid "Timestamp ahead of server" errors
+        try:
+            server_time = self.client.get_server_time()
+            local_time = int(time.time() * 1000)
+            self.client.timestamp_offset = server_time['serverTime'] - local_time
+            if abs(self.client.timestamp_offset) > 500:
+                logger.warning(f"Clock offset detected: {self.client.timestamp_offset}ms (synced)")
+        except Exception as e:
+            logger.warning(f"Could not sync server time: {e}")
         
         # Cache for exchange info
         self._exchange_info = None
@@ -307,33 +317,24 @@ class BinanceExchange:
         quantity: float,
         stop_price: float
     ) -> Optional[Dict]:
-        """Place a stop-loss order using closePosition to avoid qty mismatch"""
+        """Place a stop-loss order (quantity-based, reduceOnly).
+        
+        NOTE: Binance Futures now returns these as algo/conditional orders
+        (algoId instead of orderId). Detection uses get_algo_orders().
+        """
         try:
             order = self.client.futures_create_order(
                 symbol=symbol,
                 side=side,
                 type='STOP_MARKET',
+                quantity=quantity,
                 stopPrice=stop_price,
-                closePosition=True,
-                workingType='MARK_PRICE',
-                priceProtect=True
+                reduceOnly=True,
+                workingType='MARK_PRICE'
             )
-            logger.info(f"Stop-loss placed: {side} {symbol} @ {stop_price} (closePosition)")
+            logger.info(f"Stop-loss placed: {side} {symbol} @ {stop_price} (qty={quantity})")
             return order
         except BinanceAPIException as e:
-            # Fallback to quantity-based if closePosition not supported
-            if 'closePosition' in str(e) or 'parameter' in str(e).lower():
-                logger.warning(f"closePosition failed for {symbol}, using quantity-based SL")
-                order = self.client.futures_create_order(
-                    symbol=symbol,
-                    side=side,
-                    type='STOP_MARKET',
-                    quantity=quantity,
-                    stopPrice=stop_price,
-                    reduceOnly=True,
-                    workingType='MARK_PRICE'
-                )
-                return order
             logger.error(f"Error placing stop-loss: {e}")
             raise
     
@@ -344,33 +345,24 @@ class BinanceExchange:
         quantity: float,
         take_profit_price: float
     ) -> Optional[Dict]:
-        """Place a take-profit order using closePosition to avoid qty mismatch"""
+        """Place a take-profit order (quantity-based, reduceOnly).
+        
+        NOTE: Binance Futures now returns these as algo/conditional orders
+        (algoId instead of orderId). Detection uses get_algo_orders().
+        """
         try:
             order = self.client.futures_create_order(
                 symbol=symbol,
                 side=side,
                 type='TAKE_PROFIT_MARKET',
+                quantity=quantity,
                 stopPrice=take_profit_price,
-                closePosition=True,
-                workingType='MARK_PRICE',
-                priceProtect=True
+                reduceOnly=True,
+                workingType='MARK_PRICE'
             )
-            logger.info(f"Take-profit placed: {side} {symbol} @ {take_profit_price} (closePosition)")
+            logger.info(f"Take-profit placed: {side} {symbol} @ {take_profit_price} (qty={quantity})")
             return order
         except BinanceAPIException as e:
-            # Fallback to quantity-based if closePosition not supported
-            if 'closePosition' in str(e) or 'parameter' in str(e).lower():
-                logger.warning(f"closePosition failed for {symbol}, using quantity-based TP")
-                order = self.client.futures_create_order(
-                    symbol=symbol,
-                    side=side,
-                    type='TAKE_PROFIT_MARKET',
-                    quantity=quantity,
-                    stopPrice=take_profit_price,
-                    reduceOnly=True,
-                    workingType='MARK_PRICE'
-                )
-                return order
             logger.error(f"Error placing take-profit: {e}")
             raise
     
@@ -385,14 +377,30 @@ class BinanceExchange:
             return False
     
     def cancel_all_orders(self, symbol: str) -> bool:
-        """Cancel all open orders for a symbol"""
+        """Cancel all open orders for a symbol (regular + algo/conditional)"""
+        success = True
+        # 1. Cancel regular orders
         try:
             self.client.futures_cancel_all_open_orders(symbol=symbol)
-            logger.info(f"All orders cancelled for {symbol}")
-            return True
         except BinanceAPIException as e:
-            logger.error(f"Error cancelling all orders: {e}")
-            return False
+            if 'no open orders' not in str(e).lower():
+                logger.error(f"Error cancelling regular orders for {symbol}: {e}")
+                success = False
+        # 2. Cancel algo/conditional orders (SL/TP placed as conditional)
+        try:
+            algo_orders = self.get_algo_orders(symbol=symbol)
+            for ao in algo_orders:
+                aid = ao.get('algoId')
+                if aid:
+                    self.cancel_algo_order(symbol, aid)
+            if algo_orders:
+                logger.info(f"Cancelled {len(algo_orders)} algo orders for {symbol}")
+        except Exception as e:
+            logger.error(f"Error cancelling algo orders for {symbol}: {e}")
+            success = False
+        if success:
+            logger.info(f"All orders cancelled for {symbol}")
+        return success
     
     def get_open_orders(self, symbol: Optional[str] = None, include_algo: bool = True) -> List[Dict]:
         """Get all open orders including conditional/algo orders (SL/TP)"""
@@ -416,6 +424,10 @@ class BinanceExchange:
         
         return all_orders
     
+    def _synced_timestamp(self) -> int:
+        """Return current timestamp adjusted by Binance server clock offset."""
+        return int(time.time() * 1000) + getattr(self.client, 'timestamp_offset', 0)
+
     def get_algo_orders(self, symbol: Optional[str] = None) -> List[Dict]:
         """Get conditional/algo orders from Binance algo orders system"""
         import hmac
@@ -424,7 +436,7 @@ class BinanceExchange:
         
         try:
             base_url = "https://fapi.binance.com"
-            timestamp = int(time.time() * 1000)
+            timestamp = self._synced_timestamp()
             
             if symbol:
                 query_string = f"symbol={symbol}&timestamp={timestamp}"
@@ -466,7 +478,7 @@ class BinanceExchange:
         
         try:
             base_url = "https://fapi.binance.com"
-            timestamp = int(time.time() * 1000)
+            timestamp = self._synced_timestamp()
             query_string = f"symbol={symbol}&algoId={algo_id}&timestamp={timestamp}"
             signature = hmac.new(self.api_secret.encode(), query_string.encode(), hashlib.sha256).hexdigest()
             headers = {'X-MBX-APIKEY': self.api_key}
