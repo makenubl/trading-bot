@@ -66,7 +66,7 @@ RISK_PER_TRADE = 1.5  # 1.5% risk per trade — preservation mode
 
 # Maximum positions — v6.1: 1 position only. Multiple positions compound losses.
 # Backtest showed 78% DD from concurrent losing positions. 1 at a time = controlled risk.
-MAX_OPEN_POSITIONS = int(os.getenv("MAX_OPEN_POSITIONS", 1))  # 1 concurrent position by default — no compounding losses
+MAX_OPEN_POSITIONS = int(os.getenv("MAX_OPEN_POSITIONS", 3))  # 3 concurrent positions
 ENFORCE_MAX_OPEN_POSITIONS = _env_bool("ENFORCE_MAX_OPEN_POSITIONS", True)  # True = block trades when max positions reached for risk control
 ENFORCE_CORRELATION_BLOCK = _env_bool("ENFORCE_CORRELATION_BLOCK", True)  # True = block trades for correlated symbols to diversify risk
 ENFORCE_SYMBOL_COOLDOWN = _env_bool("ENFORCE_SYMBOL_COOLDOWN", True)  # True = enforce cooldown periods to prevent overtrading
@@ -288,7 +288,7 @@ SHORTS_ONLY_MODE = True  # Only take SHORT signals (longs lose money structurall
 
 # Trading Hours Filter (UTC) - Skip hours with negative PnL (live data confirmed)
 TRADING_HOURS_ENABLED = _env_bool("TRADING_HOURS_ENABLED", True)  # True = filter out historically bad trading hours
-BAD_TRADING_HOURS = _env_int_list("BAD_TRADING_HOURS", [0, 1, 3, 4, 5, 12, 13])  # UTC hours to avoid based on historical performance
+BAD_TRADING_HOURS = _env_int_list("BAD_TRADING_HOURS", [3, 4, 5])  # v6.1: reduced from [0,1,3,4,5,12,13] — multi-agent system now provides additional safety gates
 
 # Day of Week Filter (UTC) — v3.1.0: DISABLED (backtest showed no edge from blocking 4/7 days)
 # Was blocking Mon/Wed/Fri/Sun = missing 57% of trading opportunities for zero benefit

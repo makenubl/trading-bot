@@ -134,6 +134,12 @@ class Supervisor:
                 self._notify_auditor(decision)
                 return decision
 
+            # Capital flow can restrict to shorts-only without full veto
+            cap_shorts_only = cap_verdict.data.get("shorts_only", False)
+            if cap_shorts_only:
+                context["capital_shorts_only"] = True
+                logger.info(f"[Supervisor] Capital flow: {cap_verdict.data.get('regime', '?')} – shorts only")
+
             # ── 3. Risk Agent ─────────────────────────────────────────
             risk_verdict = self.risk_agent.safe_analyze(context)
             context["risk_verdict"] = risk_verdict
@@ -220,6 +226,17 @@ class Supervisor:
             strat_data = scan_decision.verdicts.get("strategy", {}).get("data", {})
             allowed_sides = strat_data.get("allowed_sides", ["LONG", "SHORT"])
             btc_only = strat_data.get("btc_only", False)
+
+            # Capital flow may restrict to shorts-only (RISK_OFF / CAPITULATION)
+            cap_data = scan_decision.verdicts.get("capital_flow", {}).get("data", {})
+            if cap_data.get("shorts_only", False):
+                allowed_sides = [s for s in allowed_sides if s == "SHORT"]
+                if not allowed_sides:
+                    return SupervisorDecision(
+                        action="NO_TRADE",
+                        symbol=symbol,
+                        reasons=["Capital flow shorts-only but SHORT not in strategy sides"],
+                    )
 
             # Side check
             side = getattr(signal, 'signal_type', None)

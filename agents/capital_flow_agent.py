@@ -39,6 +39,7 @@ class CapitalFlowAgent(BaseAgent):
 
         veto = False
         veto_reason = ""
+        shorts_only = False
         reasons = []
         alt_allowed = state.alt_safe
 
@@ -52,14 +53,14 @@ class CapitalFlowAgent(BaseAgent):
             alt_allowed = True  # BTC_ACCUMULATION is not hostile
 
         elif regime == "RISK_OFF":
-            reasons.append("Risk-off: total down + BTC.D up – alts dangerous")
+            reasons.append("Risk-off: total down + BTC.D up – alts dangerous, shorts only")
             alt_allowed = False
+            shorts_only = True
 
         elif regime == "CAPITULATION":
-            reasons.append("Full capitulation – no alts, extreme caution")
+            reasons.append("Full capitulation – shorts only, profit from downturn")
             alt_allowed = False
-            veto = True
-            veto_reason = "CAPITULATION – capital exiting crypto"
+            shorts_only = True
 
         # BTC.D hard rule: if dominance rising fast → block alt longs
         if dom["dominance_accel"] > 0.5:  # BTC.D accelerating strongly
@@ -91,5 +92,6 @@ class CapitalFlowAgent(BaseAgent):
                 "dominance_trend": dom["dominance_trend"],
                 "dominance_accel": dom["dominance_accel"],
                 "risk_state": dom["risk_state"],
+                "shorts_only": shorts_only,
             },
         )

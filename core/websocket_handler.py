@@ -20,6 +20,7 @@ Usage:
   price = store.get_price("BTCUSDT")
 """
 import json
+import logging
 import time
 import threading
 from datetime import datetime, timezone
@@ -30,6 +31,40 @@ from config import settings
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+
+# ─── Suppress "Read loop has been closed" log flood from python-binance ──────
+# python-binance's start_listener() catches ReadLoopClosed but continues looping,
+# producing hundreds of thousands of error log lines.  This filter rate-limits
+# the message to at most once per 60 seconds so the log stays usable.
+
+class _ReadLoopSpamFilter(logging.Filter):
+    """Rate-limit the infinite 'Error receiving message: Read loop has been
+    closed' spam from python-binance's ThreadedApiManager.start_listener."""
+
+    def __init__(self):
+        super().__init__()
+        self._last_log_time = 0.0
+        self._suppressed_count = 0
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        if "Read loop has been closed" not in msg:
+            return True  # allow all other messages
+        now = time.time()
+        if now - self._last_log_time < 60:
+            self._suppressed_count += 1
+            return False  # suppress
+        self._last_log_time = now
+        if self._suppressed_count:
+            record.msg = f"{record.msg} (suppressed {self._suppressed_count} duplicates in last 60s)"
+        self._suppressed_count = 0
+        return True
+
+
+# Apply filter to the specific binance library logger that produces the spam
+for _logger_name in ("binance.ws.threaded_stream", "binance.ws"):
+    logging.getLogger(_logger_name).addFilter(_ReadLoopSpamFilter())
 
 # ─── Singleton instances ──────────────────────────────────────────────────────
 _ws_manager_instance = None
@@ -271,6 +306,15 @@ class WebSocketManager:
         self._reconnect_delay = 5
         self._max_reconnect_delay = 60
 
+        # Dead-stream detection: when a callback receives a ReadLoopClosed error,
+        # it sets this flag so the health monitor triggers a full restart.
+        self._dead_stream_detected = False
+        self._last_restart_time = 0.0
+        self._error_lock = threading.Lock()
+        self._restart_lock = threading.Lock()  # Prevents concurrent restarts
+        self._stream_error_count = 0
+        self._last_error_reset = time.time()
+
     # ── Public API ──────────────────────────────────────────────────────────
 
     def start(self, symbols: List[str] = None):
@@ -390,11 +434,17 @@ class WebSocketManager:
 
     def restart(self, symbols: List[str] = None):
         """Restart all streams (e.g., after symbol list changes)."""
-        logger.info("WebSocket: restarting all streams...")
-        self.stop()
-        time.sleep(2)
-        self.store.reconnect_count += 1
-        self.start(symbols or self._symbols)
+        if not self._restart_lock.acquire(blocking=False):
+            logger.info("WebSocket: restart already in progress, skipping")
+            return
+        try:
+            logger.info("WebSocket: restarting all streams...")
+            self.stop()
+            time.sleep(2)
+            self.store.reconnect_count += 1
+            self.start(symbols or self._symbols)
+        finally:
+            self._restart_lock.release()
 
     def update_symbols(self, symbols: List[str]):
         """Update tracked symbols — restart kline multiplex with new list."""
@@ -444,6 +494,51 @@ class WebSocketManager:
     def is_running(self) -> bool:
         return self._running and self.store.connected
 
+    # ── Dead-stream detection ───────────────────────────────────────────────
+
+    def _handle_stream_error(self, msg: Dict, stream_label: str):
+        """Called by any callback that receives an error message.
+        If the error is ReadLoopClosed (dead socket), schedules a full restart."""
+        error_type = str(msg.get("type", ""))
+        error_msg = str(msg.get("m", ""))
+
+        is_dead = ("ReadLoopClosed" in error_type
+                   or "Read loop" in error_msg
+                   or "ConnectionClosed" in error_type)
+
+        if not is_dead:
+            logger.warning(f"WebSocket stream error ({stream_label}): {error_type}: {error_msg}")
+            return
+
+        with self._error_lock:
+            self._stream_error_count += 1
+            # Debounce: only request one restart per 60 seconds
+            now = time.time()
+            if now - self._last_restart_time < 60:
+                return
+            self._dead_stream_detected = True
+            self._last_restart_time = now
+
+        logger.warning(
+            f"WebSocket: dead stream detected ({stream_label}), scheduling full restart..."
+        )
+        # Restart in a separate thread so the callback returns immediately
+        threading.Thread(target=self._safe_restart, daemon=True, name="ws-restart").start()
+
+    def _safe_restart(self):
+        """Restart all WebSocket streams from a background thread."""
+        try:
+            time.sleep(3)  # Let other error callbacks settle
+            if self._running:
+                logger.info("WebSocket: executing safe restart...")
+                self.restart(self._symbols)
+                with self._error_lock:
+                    self._dead_stream_detected = False
+                    self._stream_error_count = 0
+                    self._last_error_reset = time.time()
+        except Exception as e:
+            logger.error(f"WebSocket: safe restart failed: {e}")
+
     # ── Message Handlers ────────────────────────────────────────────────────
 
     @staticmethod
@@ -457,7 +552,7 @@ class WebSocketManager:
         """Handle mark price updates (all symbols, 1s)."""
         try:
             if isinstance(msg, dict) and msg.get("e") == "error":
-                logger.warning(f"WebSocket mark price error: {msg}")
+                self._handle_stream_error(msg, "mark_price")
                 return
 
             # Unwrap TWM stream wrapper then handle list or single item
@@ -498,6 +593,7 @@ class WebSocketManager:
         """Handle ticker updates — supports both bookTicker and 24hTicker formats."""
         try:
             if isinstance(msg, dict) and msg.get("e") == "error":
+                self._handle_stream_error(msg, "ticker")
                 return
 
             data = self._unwrap(msg)
@@ -571,6 +667,7 @@ class WebSocketManager:
         """Handle kline/candlestick updates (both regular and continuous klines)."""
         try:
             if isinstance(msg, dict) and msg.get("e") == "error":
+                self._handle_stream_error(msg, "kline")
                 return
 
             data = self._unwrap(msg)
@@ -610,7 +707,7 @@ class WebSocketManager:
         try:
             data = self._unwrap(msg)
             if isinstance(data, dict) and data.get("e") == "error":
-                logger.warning(f"WebSocket user data error: {data}")
+                self._handle_stream_error(data, "user_data")
                 return
 
             event_type = data.get("e") if isinstance(data, dict) else None
@@ -795,6 +892,7 @@ class WebSocketManager:
         """Background thread: check stream health, auto-reconnect if stale."""
         STALE_THRESHOLD = 30  # seconds without any market message
         USER_STALE_THRESHOLD = 300  # 5 min for user stream (less frequent)
+        ERROR_RATE_THRESHOLD = 50  # errors per 60s window → force restart
 
         while self._running:
             try:
@@ -805,7 +903,35 @@ class WebSocketManager:
                 now = time.time()
                 health = self.store.get_health()
 
-                # Check market data staleness
+                # ── Check 1: Dead stream flag (set by _handle_stream_error) ──
+                # _safe_restart already handles this, but double-check as backup
+                if self._dead_stream_detected:
+                    elapsed_since_restart = now - self._last_restart_time
+                    if elapsed_since_restart > 90:
+                        # _safe_restart didn't clear the flag — force another
+                        logger.warning("WebSocket: dead_stream flag still set after 90s, forcing restart")
+                        self._dead_stream_detected = False
+                        self.restart(self._symbols)
+                        continue
+
+                # ── Check 2: Error rate (catches spam even if flag was missed) ──
+                with self._error_lock:
+                    window = now - self._last_error_reset
+                    if window > 60:
+                        error_rate = self._stream_error_count
+                        self._stream_error_count = 0
+                        self._last_error_reset = now
+                    else:
+                        error_rate = 0  # Wait for full window
+
+                if error_rate > ERROR_RATE_THRESHOLD:
+                    logger.warning(
+                        f"WebSocket: high error rate ({error_rate} errors/60s), restarting..."
+                    )
+                    self.restart(self._symbols)
+                    continue
+
+                # ── Check 3: Market data staleness ──
                 market_age = health["last_market_msg_age_s"]
                 if market_age > STALE_THRESHOLD and market_age > 0:
                     logger.warning(
@@ -816,11 +942,14 @@ class WebSocketManager:
 
                 # Log health periodically (every ~5 min)
                 if int(now) % 300 < 16:
+                    with self._error_lock:
+                        err_count = self._stream_error_count
                     logger.info(
                         f"WebSocket health: {health['stream_count']} streams, "
                         f"{health['message_count']} msgs, "
                         f"market_age={health['last_market_msg_age_s']:.0f}s, "
-                        f"user_age={health['last_user_msg_age_s']:.0f}s"
+                        f"user_age={health['last_user_msg_age_s']:.0f}s, "
+                        f"errors_window={err_count}"
                     )
 
             except Exception as e:

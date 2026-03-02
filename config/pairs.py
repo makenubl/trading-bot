@@ -23,7 +23,7 @@ TRADING_PAIRS = [
 # Dynamic pair discovery control (settings-driven)
 DYNAMIC_PAIRS_ENABLED = getattr(settings, "DYNAMIC_PAIRS_ENABLED", True)
 
-# Pairs to never trade (problematic or delisted)
+# Pairs to never trade (problematic or delisted) — applies to LONG strategies
 BLACKLISTED_PAIRS = [
     "STXUSDT",       # -128.0% (26% WR)
     "LINKUSDT",      # -48.3% (31% WR)
@@ -52,6 +52,15 @@ BLACKLISTED_PAIRS = [
     "SOLUSDT",       # Removed from v6.1 — not in optimized set
     "SUIUSDT",       # v6.1: net-negative (-$16.33), removed from optimized set
     "FHEUSDT",       # -60% crash, extreme volatility risk
+]
+
+# Minimal blacklist for SHORTS mode — only truly broken / delisted coins
+# During BTC downtrends, most coins are valid short candidates.
+# The signal engine's 7-layer quality filter handles risk.
+SHORTS_BLACKLIST = [
+    "LUNAUSDT",      # Delisted / broken
+    "USTCUSDT",      # Delisted / broken
+    "FHEUSDT",       # -60% crash, circuit-breaker risk
 ]
 
 # =============================================================================
@@ -148,10 +157,14 @@ def set_exchange(exchange):
     _exchange_ref = exchange
 
 
-def get_active_pairs() -> list:
+def get_active_pairs(shorts_mode: bool = False) -> list:
     """
     Get list of trading pairs - uses dynamic discovery if enabled.
     Scans top movers (gainers/losers with volume) instead of fixed list.
+
+    shorts_mode=True: bypass the long-based blacklist, use minimal SHORTS_BLACKLIST.
+    This lets ALL CoinGecko/Binance/CryptoRank movers reach the signal engine
+    during BTC downtrends / risk-off shorts-only periods.
     """
     global _exchange_ref
 
@@ -160,19 +173,23 @@ def get_active_pairs() -> list:
         return list(getattr(settings, "V5_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
     
     target_pairs = max(1, min(100, int(getattr(settings, "ACTIVE_PAIRS_TARGET", 50))))
+    if shorts_mode:
+        target_pairs = 100  # Wider scan for shorts — let signal engine filter
+
+    blacklist = SHORTS_BLACKLIST if shorts_mode else BLACKLISTED_PAIRS
 
     # Try dynamic pairs first (top movers)
     if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
         try:
             from strategies.dynamic_scanner import get_recommended_pairs
-            dynamic = get_recommended_pairs(_exchange_ref)
+            dynamic = get_recommended_pairs(_exchange_ref, shorts_mode=shorts_mode)
             if dynamic and len(dynamic) > 0:
                 # Filter out blacklisted pairs
-                filtered = [p for p in dynamic if p not in BLACKLISTED_PAIRS]
+                filtered = [p for p in dynamic if p not in blacklist]
                 if len(filtered) >= target_pairs:
                     return filtered[:target_pairs]
                 # Top up from static optimized list when dynamic list is short
-                static_topup = [p for p in TRADING_PAIRS if p not in filtered and p not in BLACKLISTED_PAIRS]
+                static_topup = [p for p in TRADING_PAIRS if p not in filtered and p not in blacklist]
                 return (filtered + static_topup)[:target_pairs]
         except Exception as e:
             pass
@@ -181,6 +198,6 @@ def get_active_pairs() -> list:
     active = []
     for pair in TRADING_PAIRS:
         config = get_pair_config(pair)
-        if config.get("enabled", True) and pair not in BLACKLISTED_PAIRS:
+        if config.get("enabled", True) and pair not in blacklist:
             active.append(pair)
     return active[:target_pairs]

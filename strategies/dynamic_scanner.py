@@ -557,18 +557,26 @@ class DynamicMarketScanner:
         return opportunities
 
 
-def get_recommended_pairs(exchange) -> List[str]:
+def get_recommended_pairs(exchange, shorts_mode: bool = False) -> List[str]:
     """
     Dynamically get recommended trading pairs based on current market.
     Now combines 3 data sources:
     1. Binance Futures top movers (real-time)
-    2. CoinGecko trending + gainers (social momentum)
+    2. CoinGecko trending + gainers/losers (social momentum)
     3. Curated high-ROI coins (backtested)
+
+    shorts_mode=True: use minimal SHORTS_BLACKLIST instead of full blacklist,
+    and expand scan to 100 symbols so all movers reach the signal engine.
     """
     scanner = DynamicMarketScanner(exchange)
-    from config.pairs import BLACKLISTED_PAIRS
+    if shorts_mode:
+        from config.pairs import SHORTS_BLACKLIST as blacklist
+    else:
+        from config.pairs import BLACKLISTED_PAIRS as blacklist
 
     target = max(12, min(100, int(getattr(settings, 'MARKET_WATCH_TOP_N', 50))))
+    if shorts_mode:
+        target = 100  # Wider scan — let all CoinGecko/Binance movers through
     multi = scanner.get_multi_source_top50(limit=target)
 
     recommended: List[str] = []
@@ -576,11 +584,12 @@ def get_recommended_pairs(exchange) -> List[str]:
         symbol = row.get('symbol')
         if not symbol:
             continue
-        if symbol in BLACKLISTED_PAIRS:
+        if symbol in blacklist:
             continue
         if not symbol.isascii():
             continue
         recommended.append(symbol)
 
-    logger.info(f"Dynamic scanner selected {len(recommended)} symbols from Binance+CoinGecko+CryptoRank")
+    mode_tag = " [SHORTS MODE]" if shorts_mode else ""
+    logger.info(f"Dynamic scanner selected {len(recommended)} symbols from Binance+CoinGecko+CryptoRank{mode_tag}")
     return recommended[:100]

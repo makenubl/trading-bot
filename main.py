@@ -1062,6 +1062,36 @@ class TradingBot:
                 time.sleep(10)
 
     # =====================================================================
+    # ENGINE STATUS HEARTBEAT (keeps dashboard fresh during non-scan cycles)
+    # =====================================================================
+
+    def _write_engine_heartbeat(self, decision):
+        """Write a lightweight engine_status.json heartbeat so dashboard
+        doesn't show stale scan data during NO_TRADE/EXIT periods."""
+        try:
+            import json as _json
+            import os as _os
+            path = _os.path.join(_os.path.dirname(__file__), "data", "engine_status.json")
+            # Read existing status if available, otherwise start fresh
+            existing = {}
+            if _os.path.exists(path):
+                try:
+                    with open(path, 'r') as f:
+                        existing = _json.load(f)
+                except Exception:
+                    pass
+            # Update heartbeat fields while preserving last scan data
+            existing["heartbeat"] = datetime.now(timezone.utc).isoformat()
+            existing["agent_action"] = decision.action
+            existing["agent_reasons"] = decision.reasons[:3] if decision.reasons else []
+            existing["vetoed_by"] = getattr(decision, "vetoed_by", None)
+            _os.makedirs(_os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f:
+                _json.dump(existing, f, default=str)
+        except Exception:
+            pass
+
+    # =====================================================================
     # AGENT-DRIVEN TRADING CYCLE
     # =====================================================================
 
@@ -1109,6 +1139,7 @@ class TradingBot:
                     logger.info(f"[Agent] Closed {closed} positions")
             except Exception as e:
                 logger.error(f"[Agent] Exit execution error: {e}")
+            self._write_engine_heartbeat(decision)
             set_status("ONLINE", f"Positions closed: {decision.reasons[0] if decision.reasons else 'risk'}")
             return
 
@@ -1124,6 +1155,7 @@ class TradingBot:
                     self._run_active_trade_management(
                         self.btc_regime_engine.state, self._current_route_action)
 
+            self._write_engine_heartbeat(decision)
             set_status("ONLINE", f"Agent: {decision.vetoed_by or 'waiting'} — {decision.reasons[0] if decision.reasons else ''}")
             log_trading_paused(f"Agent: {decision.reasons[0] if decision.reasons else 'NO_TRADE'}")
             return
@@ -1138,11 +1170,42 @@ class TradingBot:
         if self.btc_regime_engine and "BTCUSDT" not in active_pairs:
             active_pairs.insert(0, "BTCUSDT")
 
-        # Apply BTC-only filter from strategy agent
+        # Apply BTC-only filter from strategy agent (respects router whitelist)
         strat_data = decision.verdicts.get("strategy", {}).get("data", {})
         btc_only = strat_data.get("btc_only", False)
+        cap_data = decision.verdicts.get("capital_flow", {}).get("data", {})
+        shorts_only = cap_data.get("shorts_only", False)
+
         if btc_only:
             active_pairs = [s for s in active_pairs if "BTC" in s]
+        elif shorts_only:
+            # Shorts-only mode: scan ALL movers from CoinGecko/Binance/CryptoRank
+            # Bypass the long-based blacklist so all 100 movers reach the signal engine.
+            # The 7-layer signal engine (quality, MTF, signal, AI, risk) filters bad setups.
+            try:
+                all_shorts_pairs = pairs.get_active_pairs(shorts_mode=True)
+                if all_shorts_pairs:
+                    active_pairs = all_shorts_pairs
+            except Exception as e:
+                logger.warning(f"[Agent] Failed to fetch shorts pairs: {e}")
+            # Ensure BTCUSDT is in the list
+            if "BTCUSDT" not in active_pairs:
+                active_pairs.insert(0, "BTCUSDT")
+            if scan_count % 6 == 1:
+                logger.info(
+                    f"[Agent] Shorts-only expanded scan: {len(active_pairs)} pairs "
+                    f"(all CoinGecko/Binance movers)"
+                )
+
+        # Inject router-whitelisted alts that may be missing from dynamic scanner
+        # (the normal blacklist blocks many liquid alts like ETH, SOL, BNB)
+        if self.strategy_router and self.strategy_router.last_action:
+            route = self.strategy_router.last_action
+            if route.alt_allowed and route.whitelisted_alts:
+                scan_set = set(s.upper() for s in active_pairs)
+                for alt in route.whitelisted_alts:
+                    if alt.upper() not in scan_set:
+                        active_pairs.append(alt)
 
         # Filter by strategy router permissions
         if self.strategy_router:

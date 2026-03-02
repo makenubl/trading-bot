@@ -139,9 +139,13 @@ class RiskAgent(BaseAgent):
             veto = True
             veto_reason = reasons[0] if reasons else "Risk check failed"
 
+        # EXIT is only for war-mode / position-health (handled above via
+        # early returns).  Gating conditions (bad hours, drawdown, max
+        # positions, etc.) are vetoes — use NO_TRADE so supervisor still
+        # lets the scan-phase write engine_status.
         return AgentVerdict(
             agent_name=self.NAME,
-            signal=Signal.NO_TRADE if allow else Signal.EXIT,
+            signal=Signal.NO_TRADE,
             confidence=max(0.1, confidence),
             allow_trade=allow,
             veto=veto,

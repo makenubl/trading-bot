@@ -123,11 +123,15 @@ class AltPermissionGate:
         if abs(btc_state.funding_rate) > AltPermissionGate.MAX_FUNDING_ABS:
             fails.append(f"BTC funding={btc_state.funding_rate*100:.4f}% (extreme)")
 
-        # 4. Capital flow — only block alts during genuine risk-off or capitulation.
+        # 4. Capital flow — block alt *longs* during risk-off / capitulation.
+        #    Alt *shorts* are still allowed (handled by router whitelist).
         #    BTC_ACCUMULATION is a normal market state where alts can still
         #    be traded via mean-reversion, so we don't block them.
+        #    NOTE: This gate is for longs-heavy strategies. During BTC_TREND_DOWN
+        #    the router explicitly allows whitelisted alt shorts.
         if cap_state.regime in (CapitalFlowRegime.RISK_OFF, CapitalFlowRegime.CAPITULATION):
-            fails.append(f"Capital flow={cap_state.regime.value} (risk-off / capitulation)")
+            if btc_state.regime != BTCRegime.BTC_TREND_DOWN:
+                fails.append(f"Capital flow={cap_state.regime.value} (risk-off / capitulation)")
 
         allowed = len(fails) == 0
         return allowed, fails
@@ -195,10 +199,17 @@ class StrategyRouter:
                 action = self._route_unknown(btc_state, cap_state)
 
             # Enhance reason with alt gate detail
+            # During BTC_TREND_DOWN, alt shorts are explicitly allowed via whitelist
+            # so don't let the alt gate override the router's decision
             if not alt_allowed and not action.btc_only:
-                action.alt_allowed = False
-                gate_detail = "; ".join(alt_fails)
-                action.reason += f" | ALT_BLOCKED: {gate_detail}"
+                if action.strategy_name == "short_bias" and action.whitelisted_alts:
+                    # Keep alt_allowed=True for whitelisted alt shorts
+                    gate_detail = "; ".join(alt_fails)
+                    action.reason += f" | ALT_GATE_BYPASSED_FOR_SHORTS: {gate_detail}"
+                else:
+                    action.alt_allowed = False
+                    gate_detail = "; ".join(alt_fails)
+                    action.reason += f" | ALT_BLOCKED: {gate_detail}"
 
             # Active trade management hint
             if open_positions:
@@ -240,10 +251,14 @@ class StrategyRouter:
         else:
             size = 0.6
 
-        # Allow some top alts during alt-season
+        # Allow top liquid alts when conditions are safe
         whitelisted = []
-        if alt_ok and cap.regime == CapitalFlowRegime.ALT_SEASON:
-            whitelisted = ["ETHUSDT", "SOLUSDT", "BNBUSDT"]
+        if alt_ok:
+            # BTC trending up + alts permitted → scan top liquid alts for longs
+            whitelisted = ["ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
+            if cap.regime == CapitalFlowRegime.ALT_SEASON:
+                # Expand to more alts during alt-season
+                whitelisted = list(self.BTC_CORRELATED_ALTS)
 
         return RouteAction(
             btc_regime=btc.regime.value,
@@ -262,8 +277,15 @@ class StrategyRouter:
             reason=f"BTC_TREND_UP conf={btc.confidence:.2f} trend={btc.trend_strength:+.2f}",
         )
 
+    # High-liquidity alts that track BTC closely — safe to short during BTC downtrend
+    BTC_CORRELATED_ALTS = [
+        "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT",
+        "DOGEUSDT", "AVAXUSDT", "LINKUSDT", "DOTUSDT", "MATICUSDT",
+        "LTCUSDT", "NEARUSDT", "APTUSDT", "ARBUSDT", "OPUSDT",
+    ]
+
     def _route_trend_down(self, btc: BTCRegimeState, cap: CapitalFlowState, alt_ok: bool) -> RouteAction:
-        """BTC clear downtrend → BTC shorts + selective alt shorts"""
+        """BTC clear downtrend → BTC shorts + liquid BTC-correlated alt shorts"""
         lev = min(int(getattr(settings, 'LEVERAGE', 5)), 4)  # Cap at 4x for shorts
         size = 0.8  # Shorts are riskier
 
@@ -274,6 +296,17 @@ class StrategyRouter:
         else:
             size = 0.5
 
+        # When BTC is clearly trending down, high-liquidity alts follow.
+        # Allow shorting BTC-correlated alts with slightly reduced size.
+        btc_only = False
+        whitelisted = list(self.BTC_CORRELATED_ALTS)
+        alt_size = size * 0.75  # Slightly smaller on alts
+
+        # In capitulation / extreme risk-off, keep only the most liquid alts
+        if cap.regime in (CapitalFlowRegime.CAPITULATION, CapitalFlowRegime.RISK_OFF):
+            whitelisted = ["ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
+            alt_size = size * 0.6
+
         return RouteAction(
             btc_regime=btc.regime.value,
             capital_flow=cap.regime.value,
@@ -281,14 +314,14 @@ class StrategyRouter:
             allowed_sides=["SHORT"],
             max_leverage=lev,
             size_mult=size,
-            btc_only=True,  # Shorts only BTC (alts are too illiquid for shorts)
-            alt_allowed=False,
-            whitelisted_alts=[],
+            btc_only=btc_only,
+            alt_allowed=True,
+            whitelisted_alts=whitelisted,
             trade_action="normal",
             tighten_stops=True,
             trail_stops=True,
             war_mode=False,
-            reason=f"BTC_TREND_DOWN conf={btc.confidence:.2f} trend={btc.trend_strength:+.2f}",
+            reason=f"BTC_TREND_DOWN conf={btc.confidence:.2f} trend={btc.trend_strength:+.2f} alts={len(whitelisted)}",
         )
 
     def _route_range(self, btc: BTCRegimeState, cap: CapitalFlowState, alt_ok: bool) -> RouteAction:
@@ -469,6 +502,11 @@ class StrategyRouter:
             return False, f"btc_only mode ({action.strategy_name})"
 
         if action.alt_allowed:
+            # In short_bias mode, allow ALL scanner symbols — the signal engine's
+            # 7-layer quality/risk filter handles the gating, not the whitelist.
+            # This lets all CoinGecko/Binance movers reach the signal engine.
+            if action.strategy_name == "short_bias":
+                return True, f"alt permitted for shorts scan ({action.strategy_name})"
             return True, "alts permitted"
 
         if symbol.upper() in [s.upper() for s in action.whitelisted_alts]:

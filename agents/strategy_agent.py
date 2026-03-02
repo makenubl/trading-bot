@@ -32,7 +32,7 @@ STRATEGY_MAP = {
         "sides": ["LONG"],
         "max_leverage": 5,
         "size_mult": 1.0,
-        "alt_allowed": False,   # will be overridden by capital agent
+        "alt_allowed": True,    # Router controls which alts via whitelist
         "btc_only": False,
     },
     "BTC_TREND_DOWN": {
@@ -41,8 +41,8 @@ STRATEGY_MAP = {
         "sides": ["SHORT"],
         "max_leverage": 4,
         "size_mult": 0.8,
-        "alt_allowed": False,
-        "btc_only": True,      # shorts only BTC
+        "alt_allowed": True,   # Allow BTC-correlated alt shorts (router whitelists)
+        "btc_only": False,     # Router controls which alts via whitelist
     },
     "BTC_RANGE": {
         "strategy_name": "mean_revert",
@@ -113,9 +113,17 @@ class StrategyAgent(BaseAgent):
             if adj.get("confidence_penalty", 0) > 0:
                 btc_conf = max(0, btc_conf - adj["confidence_penalty"])
 
-        # Merge alt permission from capital agent
-        final_alt = alt_allowed and config["alt_allowed"]
-        btc_only = config["btc_only"] or not final_alt
+        # Merge alt permission: trust the router + config together.
+        # If EITHER config or capital-agent allows alts, let them through.
+        # The router's is_symbol_allowed() does the final per-symbol gating.
+        final_alt = alt_allowed or config["alt_allowed"]
+        btc_only = config["btc_only"] and not final_alt
+
+        # During BTC_TREND_DOWN shorts, force alts ON even in RISK_OFF/CAPITULATION
+        shorts_only = cap_v.data.get("shorts_only", False)
+        if shorts_only and config["alt_allowed"]:
+            btc_only = False
+            final_alt = True  # Router / signal engine will restrict to safe alts
 
         # Special: ALT_SEASON + BTC_RANGE → allow alt momentum trades
         if cap_regime == "ALT_SEASON" and regime == "BTC_RANGE":
