@@ -501,23 +501,21 @@ class SetupQualityGate:
             (take_trade, size_multiplier)
         """
         if grade == SetupGrade.A_PLUS:
-            # v6.1: A+ trades are consistently net losers (chasing exhausted moves).
-            # Score > 80 means extreme alignment = move already happened.
-            # Backtest: A-grade 32-39% WR vs B+ 46-49% WR across iterations.
-            return False, 0.0
+            # v7.0: RESTORED A+ trades. Previous rejection was based on flawed
+            # backtest data where shorts dominated (77% shorts at 27% WR).
+            # With ML-filtered entries, A+ setups have highest confluence.
+            return True, 1.0  # Full size — best setup
         
         elif grade == SetupGrade.A:
-            # v6.1: Same as A+ — reject. B+ is the sweet spot.
-            return False, 0.0
+            # v7.0: RESTORED A trades. High confluence = trade with full size.
+            return True, 0.90  # 90% size
         
         elif grade == SetupGrade.B_PLUS:
-            return True, 0.70  # 70% size — the proven money-maker
+            return True, 0.70  # 70% size — good setup
         
         elif grade == SetupGrade.B:
-            # v6.1: B-grade trades are net losers in backtest (-$33.40, 25% WR).
-            # Even in trending regimes, they don't have enough confluence.
-            # Reject ALL B-grade setups.
-            return False, 0.0
+            # v7.0: B-grade with ML confirmation = acceptable
+            return True, 0.50  # 50% size — only with ML agreement
         
         else:
             # C and F — never trade

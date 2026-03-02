@@ -2,10 +2,12 @@
 Risk Management Module
 """
 from dataclasses import dataclass, field
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from typing import Dict, Optional, List
 import json
 import os
+import time
+import threading
 
 from config import settings
 from strategies import TradingSignal, SignalType
@@ -53,10 +55,11 @@ class RiskManager:
     def __init__(self, starting_capital: float):
         self.starting_capital = starting_capital
         self.current_capital = starting_capital
+        self._lock = threading.RLock()  # Thread safety for open_positions
         
         # Daily tracking
         self.daily_stats = DailyStats(
-            date=date.today(),
+            date=self._utc_today(),
             starting_balance=starting_capital,
             current_balance=starting_capital,
             peak_balance=starting_capital
@@ -74,6 +77,17 @@ class RiskManager:
         self._load_state()
         
         logger.info(f"Risk Manager initialized with ${starting_capital} capital")
+
+    def _utc_today(self) -> date:
+        return datetime.now(timezone.utc).date()
+
+    def _ensure_utc_day_rollover(self) -> None:
+        """Auto-reset daily risk state at UTC day rollover."""
+        today_utc = self._utc_today()
+        if self.daily_stats.date != today_utc:
+            self.reset_daily_stats()
+            self._save_state()
+            logger.info(f"UTC day rollover detected. Daily risk state reset ({today_utc.isoformat()}).")
     
     def _load_state(self):
         """Load saved state from file"""
@@ -87,7 +101,7 @@ class RiskManager:
                     
                     # v3.1.0: Restore daily trades count if same day (persists across restarts)
                     saved_date = state.get('daily_stats_date', '')
-                    today_str = date.today().isoformat()
+                    today_str = self._utc_today().isoformat()
                     if saved_date == today_str:
                         self.daily_stats.trades_count = state.get('daily_trades_count', 0)
                         self.daily_stats.wins = state.get('daily_wins', 0)
@@ -124,7 +138,7 @@ class RiskManager:
     def reset_daily_stats(self):
         """Reset daily statistics (call at start of each day)"""
         self.daily_stats = DailyStats(
-            date=date.today(),
+            date=self._utc_today(),
             starting_balance=self.current_capital,
             current_balance=self.current_capital,
             peak_balance=self.current_capital
@@ -133,6 +147,7 @@ class RiskManager:
     
     def update_capital(self, new_balance: float):
         """Update current capital from exchange balance"""
+        self._ensure_utc_day_rollover()
         self.current_capital = new_balance
         self.daily_stats.current_balance = new_balance
         
@@ -158,23 +173,33 @@ class RiskManager:
         Returns:
             (can_trade: bool, reason: str)
         """
-        # Check daily loss limit (percentage)
-        if self.daily_stats.pnl_pct <= -settings.DAILY_LOSS_LIMIT_PCT:
-            return False, f"Daily loss limit reached ({self.daily_stats.pnl_pct:.2f}%)"
+        self._ensure_utc_day_rollover()
+
+        # Heartbeat: keep risk_state.json fresh so dashboard doesn't report "stale"
+        # Save at most once every 120 seconds to avoid disk thrash
+        _now = time.time()
+        if _now - getattr(self, '_last_heartbeat_save', 0) > 120:
+            self._last_heartbeat_save = _now
+            self._save_state()
+
+        # Check daily loss limit (scaled to account size)
+        daily_loss_usd = getattr(settings, 'DAILY_LOSS_LIMIT_USD', None)
+        if daily_loss_usd is not None and daily_loss_usd > 0:
+            # Scale: at least 5% of current capital or configured amount
+            effective_limit = max(daily_loss_usd, self.current_capital * 0.05)
+            if self.daily_stats.realized_pnl < 0 and abs(self.daily_stats.realized_pnl) >= effective_limit:
+                return False, f"Daily USD loss limit reached (${self.daily_stats.realized_pnl:.2f} / -${effective_limit:.2f})"
         
-        # Check daily loss limit (absolute USD) — hard stop at $5 loss
-        daily_loss_usd = getattr(settings, 'DAILY_LOSS_LIMIT_USD', 5.0)
-        if self.daily_stats.realized_pnl < 0 and abs(self.daily_stats.realized_pnl) >= daily_loss_usd:
-            return False, f"Daily USD loss limit reached (${self.daily_stats.realized_pnl:.2f} / -${daily_loss_usd})"
+        # Check max open positions (optional)
+        if getattr(settings, 'ENFORCE_MAX_OPEN_POSITIONS', False):
+            if len(self.open_positions) >= settings.MAX_OPEN_POSITIONS:
+                return False, f"Max open positions reached ({len(self.open_positions)})"
         
-        # Check max open positions
-        if len(self.open_positions) >= settings.MAX_OPEN_POSITIONS:
-            return False, f"Max open positions reached ({len(self.open_positions)})"
-        
-        # Max daily trades — only enforce if set (None = unlimited)
-        max_daily = getattr(settings, 'MAX_DAILY_TRADES', None)
-        if max_daily is not None and self.daily_stats.trades_count >= max_daily:
-            return False, f"Max daily trades reached ({self.daily_stats.trades_count}/{max_daily})"
+        # Max daily trades — optional gating
+        if getattr(settings, 'ENFORCE_MAX_DAILY_TRADES', False):
+            max_daily = getattr(settings, 'MAX_DAILY_TRADES', None)
+            if max_daily is not None and self.daily_stats.trades_count >= max_daily:
+                return False, f"Max daily trades reached ({self.daily_stats.trades_count}/{max_daily})"
         
         # Check bad trading hours (skip hours with <35% historical win rate)
         if getattr(settings, 'TRADING_HOURS_ENABLED', False):
@@ -207,23 +232,26 @@ class RiskManager:
         if not can_trade:
             return False, reason
         
-        # Check if already have position in this symbol
-        if symbol in self.open_positions:
-            return False, f"Already have open position in {symbol}"
+        with self._lock:
+            # Check if already have position in this symbol
+            if symbol in self.open_positions:
+                return False, f"Already have open position in {symbol}"
+            
+            # Check correlation limits - max 1 coin per correlated group (optional)
+            if getattr(settings, 'ENFORCE_CORRELATION_BLOCK', False):
+                for group in CORRELATED_GROUPS:
+                    if symbol in group:
+                        for existing_symbol in self.open_positions.keys():
+                            if existing_symbol in group:
+                                return False, f"Already holding correlated coin {existing_symbol} (same group as {symbol})"
         
-        # Check correlation limits - max 1 coin per correlated group
-        for group in CORRELATED_GROUPS:
-            if symbol in group:
-                for existing_symbol in self.open_positions.keys():
-                    if existing_symbol in group:
-                        return False, f"Already holding correlated coin {existing_symbol} (same group as {symbol})"
-        
-        # Check cooldown
-        if symbol in self.last_trade_time:
-            time_since_last = (datetime.now() - self.last_trade_time[symbol]).total_seconds() / 60
-            if time_since_last < settings.TRADE_COOLDOWN_MINUTES:
-                remaining = settings.TRADE_COOLDOWN_MINUTES - time_since_last
-                return False, f"Cooldown active for {symbol} ({remaining:.1f} min remaining)"
+        # Check cooldown (optional, UTC-aware)
+        if getattr(settings, 'ENFORCE_SYMBOL_COOLDOWN', False):
+            if symbol in self.last_trade_time:
+                time_since_last = (datetime.now(timezone.utc) - self.last_trade_time[symbol]).total_seconds() / 60
+                if time_since_last < settings.TRADE_COOLDOWN_MINUTES:
+                    remaining = settings.TRADE_COOLDOWN_MINUTES - time_since_last
+                    return False, f"Cooldown active for {symbol} ({remaining:.1f} min remaining)"
         
         return True, "OK"
     
@@ -314,43 +342,81 @@ class RiskManager:
         entry_price: float,
         stop_loss: float,
         take_profit: float,
-        margin_used: float
+        margin_used: float,
+        is_adoption: bool = False,
     ):
-        """Register a new open position"""
-        self.open_positions[symbol] = {
-            'side': side,
-            'quantity': quantity,
-            'entry_price': entry_price,
-            'stop_loss': stop_loss,
-            'take_profit': take_profit,
-            'margin_used': margin_used,
-            'opened_at': datetime.now().isoformat(),
-        }
+        """Register a new open position.
         
-        self.last_trade_time[symbol] = datetime.now()
-        self.daily_stats.trades_count += 1
+        Args:
+            is_adoption: True when re-adopting an existing exchange position
+                         (e.g. after bot restart).  Does NOT increment the
+                         daily trade counter.
+        """
+        self._ensure_utc_day_rollover()
+        with self._lock:
+            already_tracked = symbol in self.open_positions
+            self.open_positions[symbol] = {
+                'side': side,
+                'quantity': quantity,
+                'entry_price': entry_price,
+                'stop_loss': stop_loss,
+                'take_profit': take_profit,
+                'margin_used': margin_used,
+                'opened_at': datetime.now(timezone.utc).isoformat(),
+            }
         
-        logger.info(f"Position registered: {side} {quantity} {symbol} @ {entry_price}")
+        self.last_trade_time[symbol] = datetime.now(timezone.utc)
+        
+        # Only count genuinely NEW trades — not re-registrations or adoptions
+        if not already_tracked and not is_adoption:
+            self.daily_stats.trades_count += 1
+            logger.info(f"Position registered (NEW trade #{self.daily_stats.trades_count}): {side} {quantity} {symbol} @ {entry_price}")
+        else:
+            reason = "adopted" if is_adoption else "re-registered"
+            logger.info(f"Position {reason}: {side} {quantity} {symbol} @ {entry_price} (trade count unchanged: {self.daily_stats.trades_count})")
+        
         self._save_state()
     
-    def close_position(self, symbol: str, exit_price: float, pnl: float):
-        """Record position closure with fee accounting"""
-        if symbol not in self.open_positions:
-            logger.warning(f"Tried to close unknown position: {symbol}")
-            return
+    def close_position(self, symbol: str, exit_price: float, pnl: float, fees_already_deducted: bool = False):
+        """Record position closure with fee accounting.
         
-        position = self.open_positions.pop(symbol)
+        Args:
+            symbol: Trading pair
+            exit_price: Exit fill price
+            pnl: P&L value
+            fees_already_deducted: If True, pnl is already net of fees (e.g. from Binance
+                                   realized PnL). If False, we estimate and deduct fees.
+                                   Default False for backward compatibility.
+        """
+        self._ensure_utc_day_rollover()
+        with self._lock:
+            if symbol not in self.open_positions:
+                logger.warning(f"Tried to close unknown position: {symbol}")
+                return
+            
+            position = self.open_positions.pop(symbol)
         
-        # Deduct estimated trading fees (taker fee both sides)
-        # Binance futures taker fee: 0.04% per side = 0.08% round trip
-        notional = position['quantity'] * position['entry_price']
-        exit_notional = position['quantity'] * exit_price
-        fee_entry = notional * 0.0004   # 0.04% taker fee on entry
-        fee_exit = exit_notional * 0.0004  # 0.04% taker fee on exit
-        total_fees = fee_entry + fee_exit
-        pnl_after_fees = pnl - total_fees
-        
-        logger.info(f"{symbol}: Raw PnL ${pnl:.4f}, Fees ${total_fees:.4f}, Net PnL ${pnl_after_fees:.4f}")
+        if fees_already_deducted:
+            # PnL already includes fee deductions — do NOT double-subtract
+            pnl_after_fees = pnl
+            total_fees = 0.0
+            logger.info(f"{symbol}: Net PnL ${pnl:.4f} (fees pre-deducted)")
+        else:
+            # Deduct estimated trading fees (taker fee both sides)
+            # Binance futures taker fee: 0.04% per side = 0.08% round trip
+            # Maker fee: 0.02% per side when using post-only orders
+            notional = position['quantity'] * position['entry_price']
+            exit_notional = position['quantity'] * exit_price
+
+            # Determine fee rate based on order type used
+            fee_rate = 0.0002 if getattr(settings, 'USE_POST_ONLY_ORDERS', False) else 0.0004
+
+            fee_entry = notional * fee_rate
+            fee_exit = exit_notional * fee_rate
+            total_fees = fee_entry + fee_exit
+            pnl_after_fees = pnl - total_fees
+            
+            logger.info(f"{symbol}: Raw PnL ${pnl:.4f}, Fees ${total_fees:.4f}, Net PnL ${pnl_after_fees:.4f}")
         
         # Use fee-adjusted PnL for tracking
         self.daily_stats.realized_pnl += pnl_after_fees

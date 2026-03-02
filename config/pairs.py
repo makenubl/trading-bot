@@ -20,8 +20,8 @@ TRADING_PAIRS = [
     "FETUSDT",         # Diversification: -$9.26, 50% WR (19 trades)
 ]
 
-# Disable dynamic pair discovery — v6.1 strategy is tuned for these coins
-DYNAMIC_PAIRS_ENABLED = False
+# Dynamic pair discovery control (settings-driven)
+DYNAMIC_PAIRS_ENABLED = getattr(settings, "DYNAMIC_PAIRS_ENABLED", True)
 
 # Pairs to never trade (problematic or delisted)
 BLACKLISTED_PAIRS = [
@@ -60,7 +60,7 @@ BLACKLISTED_PAIRS = [
 PAIR_CONFIG = {
     "BTCUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 2,
@@ -68,7 +68,7 @@ PAIR_CONFIG = {
     },
     "ETHUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 2,
@@ -76,7 +76,7 @@ PAIR_CONFIG = {
     },
     "SOLUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 3,
@@ -84,7 +84,7 @@ PAIR_CONFIG = {
     },
     "DOGEUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 5,
@@ -92,7 +92,7 @@ PAIR_CONFIG = {
     },
     "1000PEPEUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 7,
@@ -100,7 +100,7 @@ PAIR_CONFIG = {
     },
     "1000SHIBUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 6,
@@ -108,7 +108,7 @@ PAIR_CONFIG = {
     },
     "WIFUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 4,
@@ -116,7 +116,7 @@ PAIR_CONFIG = {
     },
     "1000FLOKIUSDT": {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 5,
@@ -129,7 +129,7 @@ def get_pair_config(symbol: str) -> dict:
     """Get configuration for a specific pair"""
     default_config = {
         "enabled": True,
-        "leverage": 10,
+        "leverage": getattr(settings, 'LEVERAGE', 5),
         "risk_per_trade": 3.0,
         "min_notional": 5,
         "price_precision": 2,
@@ -159,6 +159,8 @@ def get_active_pairs() -> list:
     if strategy_name in {"momentum_short_v5", "momentum_v5", "v5"}:
         return list(getattr(settings, "V5_UNIVERSE", ["XRPUSDT", "LINKUSDT", "AVAXUSDT", "FILUSDT"]))
     
+    target_pairs = max(1, min(100, int(getattr(settings, "ACTIVE_PAIRS_TARGET", 50))))
+
     # Try dynamic pairs first (top movers)
     if DYNAMIC_PAIRS_ENABLED and _exchange_ref is not None:
         try:
@@ -166,7 +168,12 @@ def get_active_pairs() -> list:
             dynamic = get_recommended_pairs(_exchange_ref)
             if dynamic and len(dynamic) > 0:
                 # Filter out blacklisted pairs
-                return [p for p in dynamic if p not in BLACKLISTED_PAIRS]
+                filtered = [p for p in dynamic if p not in BLACKLISTED_PAIRS]
+                if len(filtered) >= target_pairs:
+                    return filtered[:target_pairs]
+                # Top up from static optimized list when dynamic list is short
+                static_topup = [p for p in TRADING_PAIRS if p not in filtered and p not in BLACKLISTED_PAIRS]
+                return (filtered + static_topup)[:target_pairs]
         except Exception as e:
             pass
     
@@ -176,4 +183,4 @@ def get_active_pairs() -> list:
         config = get_pair_config(pair)
         if config.get("enabled", True) and pair not in BLACKLISTED_PAIRS:
             active.append(pair)
-    return active
+    return active[:target_pairs]

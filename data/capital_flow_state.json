@@ -1,0 +1,12 @@
+{
+  "regime": "RISK_OFF",
+  "total_mcap_usd": 2367736852166.039,
+  "total_mcap_change_24h": -1.1685108085630969,
+  "btc_dominance": 56.18839562195356,
+  "btc_dominance_prev": 56.18839562195356,
+  "btc_dominance_rising": true,
+  "alt_safe": false,
+  "reason": "TOTAL_DOWN + BTC.D_UP => risk-off flight to BTC",
+  "last_updated": "2026-03-02T01:12:11.462947+00:00",
+  "update_count": 31
+}

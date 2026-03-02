@@ -1,0 +1,85 @@
+{
+  "timestamp": "2026-03-02T01:12:28.038959+00:00",
+  "action": "EXIT",
+  "symbol": "",
+  "side": "",
+  "strategy": "",
+  "leverage": 1,
+  "size_mult": 0.0,
+  "confidence": 0.7,
+  "approval_token": "",
+  "verdicts": {
+    "btc_regime": {
+      "agent_name": "btc_regime",
+      "timestamp": "2026-03-02T01:12:28.038296+00:00",
+      "signal": "LONG",
+      "confidence": 0.7280000000000001,
+      "data": {
+        "regime": "BTC_TREND_UP",
+        "btc_price": 66998.3,
+        "trend_strength": 0.5700000000000001,
+        "atr_ratio": 1.1948820969724316,
+        "atr_expanding": false,
+        "funding_rate": -2.99e-06,
+        "funding_extreme": false,
+        "oi_change_pct": -0.2805606688913926,
+        "vwap": 66594.92025818996
+      },
+      "reasons": [
+        "BTC uptrend (trend=+0.57 conf=73%)"
+      ],
+      "allow_trade": true,
+      "veto": false,
+      "veto_reason": ""
+    },
+    "capital_flow": {
+      "agent_name": "capital_flow",
+      "timestamp": "2026-03-02T01:12:28.038784+00:00",
+      "signal": "NO_TRADE",
+      "confidence": 0.8999999999999999,
+      "data": {
+        "regime": "RISK_OFF",
+        "alt_allowed": false,
+        "total_mcap": 2367736852166.039,
+        "mcap_change_24h": -1.1685108085630969,
+        "btc_dominance": 56.18839562195356,
+        "btc_d_rising": true,
+        "dominance_trend": "FLAT",
+        "dominance_accel": 0.0467,
+        "risk_state": "BTC_ONLY"
+      },
+      "reasons": [
+        "Risk-off: total down + BTC.D up – alts dangerous"
+      ],
+      "allow_trade": true,
+      "veto": false,
+      "veto_reason": ""
+    },
+    "risk": {
+      "agent_name": "risk",
+      "timestamp": "2026-03-02T01:12:28.038856+00:00",
+      "signal": "EXIT",
+      "confidence": 0.7,
+      "data": {
+        "can_trade": false,
+        "drawdown_pct": 0.0,
+        "consecutive_losses": 0,
+        "daily_pnl": 0.0,
+        "open_positions": 0,
+        "max_positions": 1,
+        "risk_level": "normal"
+      },
+      "reasons": [
+        "RiskManager: Bad trading hour (01:00 UTC has low win rate)"
+      ],
+      "allow_trade": false,
+      "veto": true,
+      "veto_reason": "RiskManager: Bad trading hour (01:00 UTC has low win rate)"
+    },
+    "_exit_signals": []
+  },
+  "reasons": [
+    "RiskManager: Bad trading hour (01:00 UTC has low win rate)"
+  ],
+  "vetoed_by": ""
+}

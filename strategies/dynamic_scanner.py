@@ -13,11 +13,13 @@ import requests
 from config import settings
 from utils.logger import get_logger
 from fundamentals.coingecko import get_coingecko
+from fundamentals.cryptorank import get_cryptorank
 
 logger = get_logger(__name__)
 
 # Cache file for tracking known symbols
 CACHE_FILE = "data/market_cache.json"
+TOP50_SNAPSHOT_FILE = "data/market_watch_top50.json"
 
 
 class DynamicMarketScanner:
@@ -309,6 +311,141 @@ class DynamicMarketScanner:
         except Exception as e:
             logger.error(f"Error getting volatility leaders: {e}")
             return []
+
+    def _load_top50_snapshot(self) -> Optional[dict]:
+        try:
+            if not os.path.exists(TOP50_SNAPSHOT_FILE):
+                return None
+            with open(TOP50_SNAPSHOT_FILE, 'r') as f:
+                data = json.load(f)
+            ts = data.get('ts', 0)
+            if time.time() - ts <= int(getattr(settings, 'MARKET_WATCH_REFRESH_SECONDS', 120)):
+                return data
+        except Exception:
+            return None
+        return None
+
+    def _save_top50_snapshot(self, payload: dict):
+        try:
+            os.makedirs(os.path.dirname(TOP50_SNAPSHOT_FILE), exist_ok=True)
+            payload = dict(payload)
+            payload['ts'] = time.time()
+            with open(TOP50_SNAPSHOT_FILE, 'w') as f:
+                json.dump(payload, f)
+        except Exception as e:
+            logger.debug(f"Failed to save top50 snapshot: {e}")
+
+    def get_multi_source_top50(self, limit: int = 50) -> Dict[str, List[Dict]]:
+        """
+        Build a ranked watchlist from Binance + CoinGecko + CryptoRank.
+        Returns watchlist, gainers, losers and source metadata.
+        """
+        cached = self._load_top50_snapshot()
+        if cached:
+            return {
+                'watchlist': cached.get('watchlist', [])[:limit],
+                'gainers': cached.get('gainers', [])[:limit],
+                'losers': cached.get('losers', [])[:limit],
+                'sources': cached.get('sources', {}),
+                'updated_at': cached.get('updated_at'),
+            }
+
+        available = set(self.get_all_futures_symbols())
+        ticker_to_symbol = {}
+        for sym in available:
+            ticker = sym.replace('USDT', '').replace('1000', '')
+            if ticker and ticker not in ticker_to_symbol:
+                ticker_to_symbol[ticker] = sym
+
+        merged: Dict[str, dict] = {}
+
+        def _upsert(symbol: str, score: float, change_24h: Optional[float], volume_24h: Optional[float], source: str):
+            if symbol not in available:
+                return
+            if symbol not in merged:
+                merged[symbol] = {
+                    'symbol': symbol,
+                    'score': 0.0,
+                    'change_24h': change_24h if change_24h is not None else 0.0,
+                    'volume_24h': volume_24h if volume_24h is not None else 0.0,
+                    'sources': set(),
+                }
+            row = merged[symbol]
+            row['score'] += float(score)
+            if change_24h is not None and abs(change_24h) > abs(row.get('change_24h', 0.0)):
+                row['change_24h'] = float(change_24h)
+            if volume_24h is not None and volume_24h > row.get('volume_24h', 0.0):
+                row['volume_24h'] = float(volume_24h)
+            row['sources'].add(source)
+
+        # Binance movers (real-time exchange-driven)
+        movers = self.get_top_movers(50)
+        for idx, item in enumerate(movers.get('gainers', [])):
+            _upsert(item['symbol'], score=120 - idx, change_24h=item.get('change_pct'), volume_24h=item.get('volume'), source='binance')
+        for idx, item in enumerate(movers.get('losers', [])):
+            _upsert(item['symbol'], score=120 - idx, change_24h=item.get('change_pct'), volume_24h=item.get('volume'), source='binance')
+
+        # CoinGecko (trending + top movers mapped to Binance symbols)
+        try:
+            cg = get_coingecko()
+            for idx, sym in enumerate(cg.get_tradeable_trending(list(available))[:50]):
+                _upsert(sym, score=100 - idx, change_24h=None, volume_24h=None, source='coingecko_trending')
+            cg_movers = cg.get_top_movers(50)
+            for idx, c in enumerate(cg_movers.get('gainers', [])):
+                bsym = ticker_to_symbol.get((c.get('symbol') or '').upper())
+                if bsym:
+                    _upsert(bsym, score=90 - idx, change_24h=c.get('change_24h'), volume_24h=c.get('volume_24h'), source='coingecko_movers')
+            for idx, c in enumerate(cg_movers.get('losers', [])):
+                bsym = ticker_to_symbol.get((c.get('symbol') or '').upper())
+                if bsym:
+                    _upsert(bsym, score=90 - idx, change_24h=c.get('change_24h'), volume_24h=c.get('volume_24h'), source='coingecko_movers')
+        except Exception as e:
+            logger.warning(f"CoinGecko market watch merge skipped: {e}")
+
+        # CryptoRank movers mapped to Binance symbols
+        try:
+            cr = get_cryptorank()
+            cr_movers = cr.get_top_movers(50)
+            for idx, c in enumerate(cr_movers.get('gainers', [])):
+                bsym = ticker_to_symbol.get((c.get('symbol') or '').upper())
+                if bsym:
+                    _upsert(bsym, score=80 - idx, change_24h=c.get('change_24h'), volume_24h=c.get('volume_24h'), source='cryptorank')
+            for idx, c in enumerate(cr_movers.get('losers', [])):
+                bsym = ticker_to_symbol.get((c.get('symbol') or '').upper())
+                if bsym:
+                    _upsert(bsym, score=80 - idx, change_24h=c.get('change_24h'), volume_24h=c.get('volume_24h'), source='cryptorank')
+        except Exception as e:
+            logger.warning(f"CryptoRank market watch merge skipped: {e}")
+
+        rows = list(merged.values())
+        rows.sort(key=lambda x: (x['score'], abs(x.get('change_24h', 0.0))), reverse=True)
+
+        watchlist = []
+        for row in rows[:limit]:
+            watchlist.append({
+                'symbol': row['symbol'],
+                'score': round(row['score'], 2),
+                'change_24h': round(float(row.get('change_24h', 0.0)), 3),
+                'volume_24h': float(row.get('volume_24h', 0.0)),
+                'sources': sorted(list(row.get('sources', set()))),
+            })
+
+        gainers = sorted(watchlist, key=lambda x: x.get('change_24h', 0.0), reverse=True)[:limit]
+        losers = sorted(watchlist, key=lambda x: x.get('change_24h', 0.0))[:limit]
+
+        payload = {
+            'watchlist': watchlist,
+            'gainers': gainers,
+            'losers': losers,
+            'sources': {
+                'binance': True,
+                'coingecko': True,
+                'cryptorank': True,
+            },
+            'updated_at': datetime.now().isoformat(),
+        }
+        self._save_top50_snapshot(payload)
+        return payload
     
     def full_market_scan(self) -> Dict:
         """
@@ -430,58 +567,20 @@ def get_recommended_pairs(exchange) -> List[str]:
     """
     scanner = DynamicMarketScanner(exchange)
     from config.pairs import BLACKLISTED_PAIRS
-    
-    # Get Binance top movers
-    movers = scanner.get_top_movers(30)
-    
-    recommended = []
-    seen = set()
-    
-    def _add(symbol):
-        if symbol not in seen and symbol not in BLACKLISTED_PAIRS and symbol.isascii():
-            seen.add(symbol)
-            recommended.append(symbol)
-    
-    # === SOURCE 1: Binance top movers (real-time price action) ===
-    for g in movers['gainers'][:7]:
-        if g['volume'] > 50_000_000:
-            _add(g['symbol'])
-    for l in movers['losers'][:7]:
-        if l['volume'] > 50_000_000:
-            _add(l['symbol'])
-    
-    # === SOURCE 2: CoinGecko trending + top gainers (social momentum) ===
-    try:
-        cg = get_coingecko()
-        all_binance_symbols = scanner.get_all_futures_symbols()
-        
-        # CoinGecko trending coins available on Binance Futures
-        cg_trending = cg.get_tradeable_trending(all_binance_symbols)
-        for sym in cg_trending:
-            _add(sym)
-        
-        if cg_trending:
-            logger.info(f"CoinGecko added {len(cg_trending)} trending coins: {cg_trending[:5]}")
-    except Exception as e:
-        logger.warning(f"CoinGecko integration skipped: {e}")
-    
-    # === SOURCE 3: Curated high-ROI coins (Coinbase/CryptoRank/CoinGecko research) ===
-    established = [
-        # Tier 1: Hot trending (CoinGecko/Coinbase/CryptoRank verified)
-        'BERAUSDT', 'ASTERUSDT', 'MEUSDT', 'TNSRUSDT',
-        'DYMUSDT', 'PIPPINUSDT', 'MOVEUSDT', 'GRASSUSDT',
-        # Tier 2: Strong momentum + high liquidity
-        'HYPEUSDT', 'ZECUSDT', 'SOLUSDT', 'DOGEUSDT',
-        'TRUMPUSDT', 'WLDUSDT', 'SUSDT', 'FILUSDT',
-        'TAOUSDT', 'LINEAUSDT',
-        # Tier 3: Solid mid-caps
-        'PENGUUSDT', 'HBARUSDT', 'ATOMUSDT', 'TONUSDT',
-        'ONDOUSDT', 'JUPUSDT', 'ICPUSDT', 'PUMPUSDT',
-        'SAGAUSDT', 'IPUSDT',
-        # Tier 4: Classic alts with volume
-        'BCHUSDT', 'DASHUSDT',
-    ]
-    for m in established:
-        _add(m)
-    
+
+    target = max(12, min(100, int(getattr(settings, 'MARKET_WATCH_TOP_N', 50))))
+    multi = scanner.get_multi_source_top50(limit=target)
+
+    recommended: List[str] = []
+    for row in multi.get('watchlist', []):
+        symbol = row.get('symbol')
+        if not symbol:
+            continue
+        if symbol in BLACKLISTED_PAIRS:
+            continue
+        if not symbol.isascii():
+            continue
+        recommended.append(symbol)
+
+    logger.info(f"Dynamic scanner selected {len(recommended)} symbols from Binance+CoinGecko+CryptoRank")
     return recommended[:100]

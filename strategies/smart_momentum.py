@@ -45,11 +45,16 @@ class SmartMomentumStrategy:
     STRATEGY_VERSION = "4.0.0"
     
     # Minimum confirmations needed (out of 5 possible)
-    MIN_CONFIRMATIONS = 3
+    MIN_CONFIRMATIONS = 2
     
     def __init__(self, exchange=None):
         self.exchange = exchange
         self.indicators = TechnicalIndicators()
+        self.min_confirmations = int(getattr(settings, 'SMART_MIN_CONFIRMATIONS', self.MIN_CONFIRMATIONS))
+        self.rsi_short_min = float(getattr(settings, 'SMART_RSI_SHORT_MIN', 52.0))
+        self.rsi_long_max = float(getattr(settings, 'SMART_RSI_LONG_MAX', 48.0))
+        self.volume_confirm_ratio = float(getattr(settings, 'SMART_VOLUME_CONFIRM_RATIO', 1.05))
+        self.choppy_reset_mult = float(getattr(settings, 'SMART_CHOPPY_RESET_MULT', 0.30))
         logger.info(f"Initialized SmartMomentum v{self.STRATEGY_VERSION}")
     
     def get_name(self) -> str:
@@ -88,7 +93,7 @@ class SmartMomentumStrategy:
         
         # =====================================================================
         # SCORING SYSTEM — Each confirmation adds to confidence
-        # Need MIN_CONFIRMATIONS to trigger a trade
+        # Need minimum confirmations to trigger a trade
         # =====================================================================
         
         long_confirms = 0
@@ -144,19 +149,19 @@ class SmartMomentumStrategy:
         macd_growing = abs(macd_hist) > abs(prev_macd_hist)
         
         # Bearish: RSI > 55 AND MACD histogram negative AND growing
-        if rsi > 55 and macd_hist < 0 and macd_growing:
+        if rsi > self.rsi_short_min and macd_hist < 0 and macd_growing:
             short_confirms += 1
             short_score += 0.20
             reasons_short.append(f"RSI {rsi:.0f}+MACD")
         # Bullish: RSI < 45 AND MACD histogram positive AND growing
-        elif rsi < 45 and macd_hist > 0 and macd_growing:
+        elif rsi < self.rsi_long_max and macd_hist > 0 and macd_growing:
             long_confirms += 1
             long_score += 0.20
             reasons_long.append(f"RSI {rsi:.0f}+MACD")
         
         # ----- CONFIRMATION 4: VOLUME SURGE -----
         volume_ratio = latest['volume_ratio'] if 'volume_ratio' in df.columns else 1.0
-        if not math.isnan(volume_ratio) and volume_ratio >= 1.2:
+        if not math.isnan(volume_ratio) and volume_ratio >= self.volume_confirm_ratio:
             # Volume above average — adds confirmation to whichever direction leads
             if short_score > long_score:
                 short_confirms += 1
@@ -238,8 +243,8 @@ class SmartMomentumStrategy:
         
         # FILTER 1: No trend — ADX too low + BB squeezed = choppy market
         if adx < 18 and bb_width < avg_bb_width * 0.7:
-            long_score *= 0.3
-            short_score *= 0.3
+            long_score *= self.choppy_reset_mult
+            short_score *= self.choppy_reset_mult
             long_confirms = 0
             short_confirms = 0
             logger.debug(f"{symbol}: Choppy market (ADX={adx:.1f}, BB squeeze) - filtered")
@@ -310,7 +315,7 @@ class SmartMomentumStrategy:
         
         # Choose the better SL: structure-based or ATR-based (whichever is wider)
         # This prevents premature stops on noise
-        if short_score > long_score and short_confirms >= self.MIN_CONFIRMATIONS and short_score >= min_strength:
+        if short_score > long_score and short_confirms >= self.min_confirmations and short_score >= min_strength:
             signal_type = SignalType.SHORT
             strength = short_score
             reasons = reasons_short
@@ -325,7 +330,7 @@ class SmartMomentumStrategy:
             
             logger.info(f"SMART SL {symbol}: structure={structure_sl_pct*100:.2f}% ATR={sl_pct*100:.2f}% -> used={actual_sl_pct*100:.2f}%")
             
-        elif long_score > short_score and long_confirms >= self.MIN_CONFIRMATIONS and long_score >= min_strength:
+        elif long_score > short_score and long_confirms >= self.min_confirmations and long_score >= min_strength:
             signal_type = SignalType.LONG
             strength = long_score
             reasons = reasons_long
@@ -351,7 +356,7 @@ class SmartMomentumStrategy:
                 direction = "LONG" if long_confirms > short_confirms else "SHORT"
                 confirms = max(long_confirms, short_confirms)
                 score = max(long_score, short_score)
-                logger.debug(f"{symbol}: Near miss {direction} ({confirms}/{self.MIN_CONFIRMATIONS} confirms, score={score:.2f})")
+                logger.debug(f"{symbol}: Near miss {direction} ({confirms}/{self.min_confirmations} confirms, score={score:.2f})")
         
         signal = TradingSignal(
             symbol=symbol,
@@ -388,7 +393,7 @@ class SmartMomentumStrategy:
         if signal.is_valid:
             logger.info(
                 f"Signal: {symbol} {signal_type.name} ({strength:.2f}) "
-                f"Confirms: {max(long_confirms, short_confirms)}/{self.MIN_CONFIRMATIONS} "
+                f"Confirms: {max(long_confirms, short_confirms)}/{self.min_confirmations} "
                 f"- {', '.join(reasons[:4])}"
             )
         

@@ -1,0 +1,15 @@
+{
+  "date": "2026-03-02",
+  "current_balance": 11.70307524,
+  "peak_balance": 11.70307524,
+  "realized_pnl": 0.0,
+  "trades_opened": 0,
+  "trades_closed": 0,
+  "wins": 0,
+  "losses": 0,
+  "consecutive_losses": 0,
+  "total_fees": 0.0,
+  "funding_fees": 0.0,
+  "trade_history": [],
+  "last_updated": "2026-03-02T01:12:04.838192+00:00"
+}

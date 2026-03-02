@@ -1,530 +1,1454 @@
-"""Trading Bot Dashboard v2.1 - Manual Confirmation Mode"""
-from flask import Flask, jsonify, request
+#!/usr/bin/env python3
+"""
+Unified Trading Dashboard v6.0 — Multi-Agent Command Centre
+=============================================================
+Single-file dashboard combining backend data infrastructure with a
+professional dark-terminal UI.  Serves the agent-driven trading bot.
+
+Features:
+  - SSE (Server-Sent Events) live push at 1 Hz
+  - WebSocket-backed exchange cache (zero REST polling after seed)
+  - Multi-Agent System status & auditor learning panel
+  - BTC-Led regime, capital flow, strategy router display
+  - 8-layer pipeline per-coin decision visualisation
+  - Risk engine gauges, liquidation proximity monitor
+  - Live positions with mark prices + funding rates
+  - Trading controls (pause / resume / close / strategy switch)
+  - CoinGecko market intelligence
+  - Single route: http://localhost:8080/
+
+Run:   python dashboard.py
+Open:  http://localhost:8080/
+"""
 import os
 import sys
-from datetime import datetime
+import json
+import math
+import time
+import threading
+from datetime import datetime, timezone, timedelta
+from collections import defaultdict
+from queue import Queue, Empty
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-app = Flask(__name__)
-_scanner_cache = {'data': None, 'timestamp': None}
-_pending_trades = {}
+from flask import Flask, jsonify, request, Response, stream_with_context
+from config import settings
+from utils.logger import get_logger
 
-HTML = '''<!DOCTYPE html>
+app = Flask(__name__)
+logger = get_logger("dashboard")
+
+# =============================================================================
+# AUTHENTICATION
+# =============================================================================
+
+DASHBOARD_TOKEN = os.getenv("DASHBOARD_TOKEN", "")
+
+
+def _check_auth():
+    if not DASHBOARD_TOKEN:
+        return True
+    token = request.headers.get("X-Dashboard-Token") or request.args.get("token")
+    return token == DASHBOARD_TOKEN
+
+
+def require_auth(f):
+    from functools import wraps
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not _check_auth():
+            return jsonify({"error": "Unauthorized"}), 401
+        return f(*args, **kwargs)
+    return decorated
+
+
+# =============================================================================
+# NUMERIC HELPERS
+# =============================================================================
+
+def _to_float(val, default=0.0):
+    try:
+        return float(val) if val is not None else default
+    except Exception:
+        return default
+
+
+def _to_int(val, default=0):
+    try:
+        return int(float(val)) if val is not None else default
+    except Exception:
+        return default
+
+
+# =============================================================================
+# FILE PATHS
+# =============================================================================
+
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+STATE_FILE = os.path.join(DATA_DIR, "risk_state.json")
+EXCHANGE_SNAPSHOT_FILE = os.path.join(DATA_DIR, "exchange_live_snapshot.json")
+APPROVED_HISTORY_FILE = os.path.join(DATA_DIR, "approved_trade_history.json")
+
+
+# =============================================================================
+# DATA LOADING
+# =============================================================================
+
+def _load_json(path: str, default=None):
+    """Safely load a JSON file from data/ directory."""
+    try:
+        full = os.path.join(DATA_DIR, path) if not os.path.isabs(path) else path
+        if os.path.exists(full):
+            with open(full, encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return default if default is not None else {}
+
+
+def load_risk_state() -> dict:
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {"current_capital": 0, "trade_history": [], "last_updated": None}
+
+
+def load_approved_history(limit: int = 200) -> list:
+    try:
+        if not os.path.exists(APPROVED_HISTORY_FILE):
+            return []
+        with open(APPROVED_HISTORY_FILE, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        entries = payload.get("entries", []) if isinstance(payload, dict) else []
+        return entries[-limit:] if limit > 0 else entries
+    except Exception:
+        return []
+
+
+def normalize_position(pos: dict) -> dict:
+    raw_amt = pos.get("positionAmt")
+    side = str(pos.get("side", "")).upper()
+    if raw_amt is None:
+        signed_size = _to_float(pos.get("size", 0.0))
+        if side == "SHORT":
+            signed_size = -abs(signed_size)
+        elif side == "LONG":
+            signed_size = abs(signed_size)
+    else:
+        signed_size = _to_float(raw_amt)
+    resolved_side = "LONG" if signed_size > 0 else "SHORT"
+    size = abs(signed_size)
+    entry = _to_float(pos.get("entryPrice", pos.get("entry_price", 0.0)))
+    mark = _to_float(pos.get("markPrice", pos.get("mark_price", 0.0)))
+    pnl = _to_float(pos.get("unRealizedProfit", pos.get("unrealized_pnl", 0.0)))
+    leverage = _to_int(pos.get("leverage", 5), 5)
+    notional = _to_float(pos.get("notional", size * mark), size * mark)
+    initial_margin = _to_float(pos.get("positionInitialMargin", pos.get("initialMargin", 0.0)))
+    if initial_margin <= 0:
+        if leverage > 0 and entry > 0 and size > 0:
+            initial_margin = (size * entry) / leverage
+        elif leverage > 0 and notional > 0:
+            initial_margin = abs(notional) / leverage
+    roi_pct = (pnl / initial_margin * 100.0) if initial_margin > 0 else 0.0
+    return {
+        "symbol": pos.get("symbol", "?"), "side": resolved_side, "size": size,
+        "entry": entry, "mark": mark, "pnl": pnl, "leverage": leverage,
+        "notional": abs(notional), "initial_margin": initial_margin,
+        "roi_pct": roi_pct,
+        "margin_type": pos.get("margin_type", pos.get("marginType", "ISOLATED")),
+    }
+
+
+def normalize_order(order: dict) -> dict:
+    order_type = str(order.get("type", order.get("orderType", "UNKNOWN")))
+    status = str(order.get("status", order.get("algoStatus", "UNKNOWN")))
+    stop_price = _to_float(order.get("stopPrice", order.get("triggerPrice", 0.0)))
+    price = _to_float(order.get("price", 0.0))
+    qty = _to_float(order.get("origQty", order.get("quantity", 0.0)))
+    is_algo = bool(order.get("isAlgoOrder", False) or order.get("algoId") is not None)
+    reduce_only = bool(order.get("reduceOnly", False) or order.get("closePosition", False))
+    return {
+        "order_id": str(order.get("orderId", order.get("algoId", ""))),
+        "symbol": order.get("symbol", "?"), "type": order_type,
+        "side": str(order.get("side", "")).upper(), "status": status,
+        "quantity": qty, "price": price, "stop_price": stop_price,
+        "is_conditional": ("STOP" in order_type.upper()) or ("TAKE_PROFIT" in order_type.upper()) or is_algo,
+        "is_algo": is_algo, "reduce_only": reduce_only,
+        "working_type": order.get("workingType", ""),
+        "time_in_force": order.get("timeInForce", ""),
+    }
+
+
+def persist_exchange_snapshot(snapshot: dict):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(EXCHANGE_SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+            json.dump(snapshot, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def load_exchange_snapshot() -> dict:
+    try:
+        if os.path.exists(EXCHANGE_SNAPSHOT_FILE):
+            with open(EXCHANGE_SNAPSHOT_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return {}
+
+
+def compute_analytics(trades):
+    if not trades:
+        return {}
+    wins = [t for t in trades if t.get("pnl", 0) > 0]
+    losses = [t for t in trades if t.get("pnl", 0) <= 0]
+    total_pnl = sum(t.get("pnl", 0) for t in trades)
+    gross_profit = sum(t["pnl"] for t in wins) if wins else 0
+    gross_loss = sum(t["pnl"] for t in losses) if losses else 0
+    win_rate = (len(wins) / len(trades) * 100) if trades else 0
+    avg_win = (gross_profit / len(wins)) if wins else 0
+    avg_loss = (gross_loss / len(losses)) if losses else 0
+    profit_factor = abs(gross_profit / gross_loss) if gross_loss else float("inf")
+    expectancy = total_pnl / len(trades) if trades else 0
+    max_consec_w = max_consec_l = curr_w = curr_l = 0
+    for t in trades:
+        if t.get("pnl", 0) > 0:
+            curr_w += 1; curr_l = 0; max_consec_w = max(max_consec_w, curr_w)
+        else:
+            curr_l += 1; curr_w = 0; max_consec_l = max(max_consec_l, curr_l)
+    equity = []
+    running = 0
+    for t in trades:
+        running += t.get("pnl", 0); equity.append(round(running, 3))
+    peak = max_dd = 0
+    for v in equity:
+        peak = max(peak, v); max_dd = max(max_dd, peak - v)
+    by_symbol = defaultdict(lambda: {"trades": 0, "wins": 0, "pnl": 0.0})
+    for t in trades:
+        s = t.get("symbol", "?"); by_symbol[s]["trades"] += 1; by_symbol[s]["pnl"] += t.get("pnl", 0)
+        if t.get("pnl", 0) > 0: by_symbol[s]["wins"] += 1
+    symbol_stats = [{"symbol": sym, "trades": d["trades"], "pnl": round(d["pnl"], 3),
+                     "win_rate": round((d["wins"] / d["trades"] * 100) if d["trades"] else 0, 1)}
+                    for sym, d in sorted(by_symbol.items(), key=lambda x: x[1]["pnl"], reverse=True)]
+    return {
+        "total_trades": len(trades), "wins": len(wins), "losses": len(losses),
+        "win_rate": round(win_rate, 1), "total_pnl": round(total_pnl, 3),
+        "gross_profit": round(gross_profit, 3), "gross_loss": round(gross_loss, 3),
+        "avg_win": round(avg_win, 4), "avg_loss": round(avg_loss, 4),
+        "profit_factor": round(profit_factor, 2) if profit_factor != float("inf") else 999,
+        "expectancy": round(expectancy, 4),
+        "max_consec_wins": max_consec_w, "max_consec_losses": max_consec_l,
+        "max_drawdown": round(max_dd, 3), "equity_curve": equity,
+        "symbol_stats": symbol_stats,
+    }
+
+
+# =============================================================================
+# EXCHANGE INSTANCE (lazy singleton)
+# =============================================================================
+
+def get_exchange():
+    if not hasattr(get_exchange, "_inst"):
+        try:
+            from core.exchange import BinanceExchange
+            get_exchange._inst = BinanceExchange()
+        except Exception as e:
+            logger.warning(f"Exchange init failed: {e}")
+            get_exchange._inst = None
+    return get_exchange._inst
+
+
+# =============================================================================
+# WEBSOCKET EXCHANGE CACHE  (zero REST after initial seed)
+# =============================================================================
+
+_ws_cache = {
+    "balance": 0.0, "available": 0.0,
+    "positions": {}, "open_orders": {}, "mark_prices": {},
+    "last_update": 0, "ws_connected": False, "seed_done": False, "error": None,
+}
+_ws_cache_lock = threading.Lock()
+
+
+def _unwrap_ws(msg):
+    if isinstance(msg, dict) and "data" in msg:
+        return msg["data"]
+    return msg
+
+
+def _on_user_data(msg):
+    try:
+        data = _unwrap_ws(msg)
+        if not isinstance(data, dict):
+            return
+        event = data.get("e", "")
+        if event == "ACCOUNT_UPDATE":
+            a = data.get("a", {})
+            with _ws_cache_lock:
+                for b in a.get("B", []):
+                    if b.get("a") == "USDT":
+                        _ws_cache["balance"] = float(b.get("wb", 0))
+                        _ws_cache["available"] = float(b.get("cw", 0))
+                for p in a.get("P", []):
+                    sym = p.get("s", "")
+                    amt = float(p.get("pa", 0))
+                    if abs(amt) > 0:
+                        entry = float(p.get("ep", 0))
+                        pnl_val = float(p.get("up", 0))
+                        mark = _ws_cache["mark_prices"].get(sym, entry)
+                        old = _ws_cache["positions"].get(sym, {})
+                        lev = old.get("leverage", 5)
+                        notional = abs(amt) * mark if mark > 0 else abs(amt) * entry
+                        init_margin = notional / lev if lev > 0 else notional
+                        roi = (pnl_val / init_margin * 100) if init_margin > 0 else 0
+                        _ws_cache["positions"][sym] = {
+                            "symbol": sym, "side": "LONG" if amt > 0 else "SHORT",
+                            "size": abs(amt), "entry": entry, "mark": mark,
+                            "pnl": pnl_val, "leverage": lev, "notional": abs(notional),
+                            "initial_margin": init_margin, "roi_pct": roi,
+                            "margin_type": p.get("mt", "ISOLATED"),
+                        }
+                    else:
+                        _ws_cache["positions"].pop(sym, None)
+                _ws_cache["last_update"] = time.time()
+        elif event == "ORDER_TRADE_UPDATE":
+            o = data.get("o", {})
+            oid = str(o.get("i", ""))
+            order_status = o.get("X", "")
+            current_status = o.get("x", "")
+            with _ws_cache_lock:
+                if order_status == "NEW":
+                    sp = float(o.get("sp", 0))
+                    _ws_cache["open_orders"][oid] = {
+                        "order_id": oid, "symbol": o.get("s", ""),
+                        "type": o.get("o", ""), "side": o.get("S", ""),
+                        "price": float(o.get("p", 0)), "stop_price": sp,
+                        "qty": float(o.get("q", 0)), "status": current_status,
+                        "reduce_only": o.get("R", False),
+                        "is_conditional": sp > 0, "is_algo": False,
+                    }
+                elif current_status in ("FILLED", "CANCELED", "CANCELLED", "EXPIRED"):
+                    _ws_cache["open_orders"].pop(oid, None)
+                _ws_cache["last_update"] = time.time()
+        elif event == "listenKeyExpired":
+            with _ws_cache_lock:
+                _ws_cache["ws_connected"] = False
+    except Exception:
+        pass
+
+
+def _on_mark_price(msg):
+    try:
+        data = _unwrap_ws(msg)
+        items = data if isinstance(data, list) else [data] if isinstance(data, dict) else []
+        with _ws_cache_lock:
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                sym = item.get("s", "")
+                price = float(item.get("p", 0))
+                if not sym or price <= 0:
+                    continue
+                _ws_cache["mark_prices"][sym] = price
+                pos = _ws_cache["positions"].get(sym)
+                if pos:
+                    pos["mark"] = price
+                    entry = pos.get("entry", 0)
+                    size = pos.get("size", 0)
+                    if entry > 0 and size > 0:
+                        pos["pnl"] = (price - entry) * size if pos.get("side") == "LONG" else (entry - price) * size
+                        lev = pos.get("leverage", 5)
+                        notional = size * price
+                        pos["notional"] = notional
+                        init_margin = notional / lev if lev > 0 else notional
+                        pos["initial_margin"] = init_margin
+                        pos["roi_pct"] = (pos["pnl"] / init_margin * 100) if init_margin > 0 else 0
+    except Exception:
+        pass
+
+
+def _start_dashboard_websocket():
+    time.sleep(4)
+    try:
+        ex = get_exchange()
+        if not ex:
+            time.sleep(30)
+            ex = get_exchange()
+            if not ex:
+                return
+        from binance import ThreadedWebsocketManager
+        # ONE-TIME REST seed
+        try:
+            bal = ex.get_total_balance()
+            avail = ex.get_usdt_balance()
+            with _ws_cache_lock:
+                _ws_cache["balance"] = bal; _ws_cache["available"] = avail
+        except Exception:
+            pass
+        try:
+            positions = ex.get_positions()
+            with _ws_cache_lock:
+                for p in positions:
+                    np = normalize_position(p)
+                    if np.get("size", 0) > 0:
+                        _ws_cache["positions"][np["symbol"]] = np
+        except Exception:
+            pass
+        try:
+            raw_orders = ex.get_open_orders(include_algo=True)
+            with _ws_cache_lock:
+                for o in raw_orders:
+                    no = normalize_order(o)
+                    st = str(no.get("status", "")).upper()
+                    if st not in ("FILLED", "CANCELED", "CANCELLED", "EXPIRED", "REJECTED"):
+                        _ws_cache["open_orders"][no["order_id"]] = no
+        except Exception:
+            pass
+        with _ws_cache_lock:
+            _ws_cache["seed_done"] = True
+        twm = ThreadedWebsocketManager(api_key=ex.api_key, api_secret=ex.api_secret)
+        twm.start(); time.sleep(1)
+        twm.start_futures_user_socket(callback=_on_user_data)
+        twm.start_all_mark_price_socket(callback=_on_mark_price, fast=False)
+        with _ws_cache_lock:
+            _ws_cache["ws_connected"] = True
+        logger.info("Dashboard WS operational - zero REST polling")
+        while True:
+            time.sleep(45)
+            try:
+                with _ws_cache_lock:
+                    snap = {
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "source": "binance_futures_ws",
+                        "balance": round(_ws_cache["balance"], 8),
+                        "available": round(_ws_cache["available"], 8),
+                        "open_positions": list(_ws_cache["positions"].values()),
+                        "open_orders": list(_ws_cache["open_orders"].values()),
+                        "counts": {
+                            "open_positions": len(_ws_cache["positions"]),
+                            "open_orders": len(_ws_cache["open_orders"]),
+                        },
+                    }
+                persist_exchange_snapshot(snap)
+            except Exception:
+                pass
+    except Exception as e:
+        with _ws_cache_lock:
+            _ws_cache["error"] = str(e)
+        logger.error(f"Dashboard WS fatal: {e}")
+
+
+_ws_thread = threading.Thread(target=_start_dashboard_websocket, daemon=True)
+_ws_thread.start()
+
+
+def _get_exchange_cache() -> dict:
+    with _ws_cache_lock:
+        return {
+            "balance": _ws_cache["balance"], "available": _ws_cache["available"],
+            "open_positions": list(_ws_cache["positions"].values()),
+            "open_orders": sorted(_ws_cache["open_orders"].values(),
+                                  key=lambda x: (not x.get("is_conditional", False), x.get("symbol", ""))),
+            "last_refresh": _ws_cache["last_update"],
+            "ws_connected": _ws_cache["ws_connected"], "error": _ws_cache["error"],
+        }
+
+
+def _get_ws_health() -> dict:
+    with _ws_cache_lock:
+        connected = _ws_cache.get("ws_connected", False)
+        last = _ws_cache.get("last_update", 0)
+        age = time.time() - last if last > 0 else -1
+        return {
+            "connected": connected, "stream_count": 2 if connected else 0,
+            "last_update_age_s": round(age, 1),
+            "cached_positions": len(_ws_cache.get("positions", {})),
+            "cached_prices": len(_ws_cache.get("mark_prices", {})),
+        }
+
+
+# =============================================================================
+# SSE BROADCASTER (1 Hz push)
+# =============================================================================
+
+class SSEBroadcaster:
+    def __init__(self, max_clients: int = 50):
+        self._clients: list = []
+        self._lock = threading.Lock()
+        self._max_clients = max_clients
+
+    def register(self) -> Queue:
+        q = Queue(maxsize=100)
+        with self._lock:
+            while len(self._clients) >= self._max_clients:
+                old = self._clients.pop(0)
+                try: old.put_nowait(None)
+                except Exception: pass
+            self._clients.append(q)
+        return q
+
+    def unregister(self, q: Queue):
+        with self._lock:
+            try: self._clients.remove(q)
+            except ValueError: pass
+
+    def broadcast(self, event: str, data: dict):
+        msg = f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+        with self._lock:
+            dead = []
+            for q in self._clients:
+                try: q.put_nowait(msg)
+                except Exception: dead.append(q)
+            for q in dead:
+                try: self._clients.remove(q)
+                except Exception: pass
+
+    @property
+    def client_count(self) -> int:
+        with self._lock:
+            return len(self._clients)
+
+
+sse = SSEBroadcaster()
+
+
+def _start_sse_publisher():
+    def _run():
+        while True:
+            try:
+                if sse.client_count == 0:
+                    time.sleep(2); continue
+                data = {}
+                with _ws_cache_lock:
+                    data["prices"] = {s: round(p, 6) for s, p in _ws_cache.get("mark_prices", {}).items() if p > 0}
+                data["ws_health"] = _get_ws_health()
+                data["risk"] = _load_json("risk_state.json")
+                data["strategy"] = _load_json("strategy_orchestrator_state.json")
+                data["btc_regime"] = _load_json("btc_regime_state.json")
+                data["capital_flow"] = _load_json("capital_flow_state.json")
+                data["strategy_router"] = _load_json("strategy_router_state.json")
+                engine = _load_json("engine_status.json")
+                if engine:
+                    data["engine"] = engine
+                activity = _load_json("bot_activity.json")
+                if activity:
+                    data["activity"] = activity.get("events", [])[-30:]
+                    data["bot_status"] = activity.get("status", {})
+                data["server_time"] = datetime.now(timezone.utc).isoformat()
+                sse.broadcast("update", data)
+                time.sleep(1)
+            except Exception as e:
+                logger.error(f"SSE publisher error: {e}")
+                time.sleep(5)
+    threading.Thread(target=_run, daemon=True, name="sse-pub").start()
+    logger.info("SSE publisher started")
+
+
+# =============================================================================
+# API ROUTES
+# =============================================================================
+
+@app.route("/api/stream")
+def api_stream():
+    def generate():
+        q = sse.register()
+        try:
+            yield f"event: connected\ndata: {json.dumps({'time': datetime.now(timezone.utc).isoformat()})}\n\n"
+            while True:
+                try:
+                    msg = q.get(timeout=30)
+                    if msg is None: break
+                    yield msg
+                except Empty:
+                    yield f"event: heartbeat\ndata: {json.dumps({'time': datetime.now(timezone.utc).isoformat()})}\n\n"
+        finally:
+            sse.unregister(q)
+    return Response(stream_with_context(generate()), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
+
+
+@app.route("/api/overview")
+def api_overview():
+    state = load_risk_state()
+    trades = state.get("trade_history", [])
+    capital = state.get("current_capital", 0)
+    cache = _get_exchange_cache()
+    balance = cache.get("balance") or capital
+    analytics = compute_analytics(trades)
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    today_trades = [t for t in trades if t.get("closed_at", "").startswith(today_str)]
+    today_pnl = sum(t.get("pnl", 0) for t in today_trades)
+    return jsonify({
+        "balance": round(balance, 2), "capital": round(capital, 2),
+        "today_pnl": round(today_pnl, 3), "today_trades": len(today_trades),
+        "total_trades": len(trades),
+        "open_positions": cache.get("open_positions", []),
+        "open_orders": cache.get("open_orders", []),
+        "analytics": analytics,
+        "ws_connected": cache.get("ws_connected", False),
+    })
+
+
+@app.route("/api/positions")
+def api_positions():
+    try:
+        exchange = get_exchange()
+        if not exchange:
+            return jsonify([])
+        positions = exchange.get_positions()
+        for pos in positions:
+            try:
+                from risk.futures_risk_engine import FuturesRiskEngine
+                liq = FuturesRiskEngine.calculate_liquidation_price(
+                    entry_price=pos["entry_price"], side=pos["side"],
+                    leverage=pos["leverage"],
+                    margin_type=pos.get("margin_type", "ISOLATED"),
+                )
+                mp = pos["mark_price"]
+                if pos["side"] == "LONG":
+                    dist = ((mp - liq) / mp * 100) if mp > 0 else 0
+                else:
+                    dist = ((liq - mp) / mp * 100) if mp > 0 else 0
+                pos["liquidation_price"] = round(liq, 6)
+                pos["distance_to_liquidation_pct"] = round(dist, 2)
+                pos["risk_level"] = "CRITICAL" if dist < 3 else ("WARNING" if dist < 8 else "SAFE")
+            except Exception:
+                pos["liquidation_price"] = 0
+                pos["distance_to_liquidation_pct"] = 0
+                pos["risk_level"] = "UNKNOWN"
+        return jsonify(positions)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/trades")
+def api_trades():
+    state = load_risk_state()
+    return jsonify(list(reversed(state.get("trade_history", []))))
+
+
+@app.route("/api/risk_summary")
+def api_risk_summary():
+    data = _load_json("futures_risk_state.json")
+    return jsonify(data if data else load_risk_state())
+
+
+@app.route("/api/engine_scans")
+def api_engine_scans():
+    data = _load_json("engine_status.json")
+    return jsonify(data.get("coin_scans", {}) if data else {})
+
+
+@app.route("/api/system_health")
+def api_system_health():
+    health = {"api": "unknown", "websocket": "unknown", "risk_engine": "unknown",
+              "strategy_orchestrator": "unknown", "bot_status": "unknown"}
+    try:
+        health["api"] = "healthy" if get_exchange() else "unavailable"
+    except Exception:
+        health["api"] = "error"
+    ws_h = _get_ws_health()
+    health["websocket"] = "healthy" if ws_h.get("connected") else "disconnected"
+    health["ws_streams"] = ws_h.get("stream_count", 0)
+    health["ws_cached_prices"] = ws_h.get("cached_prices", 0)
+    rf = os.path.join(DATA_DIR, "risk_state.json")
+    if os.path.exists(rf):
+        health["risk_engine"] = "healthy" if (time.time() - os.path.getmtime(rf)) < 300 else "stale"
+    sf = os.path.join(DATA_DIR, "strategy_orchestrator_state.json")
+    health["strategy_orchestrator"] = "active" if os.path.exists(sf) else "not_initialized"
+    # BTC-Led
+    btc_f = os.path.join(DATA_DIR, "btc_regime_state.json")
+    if os.path.exists(btc_f):
+        health["btc_led_strategy"] = "active" if (time.time() - os.path.getmtime(btc_f)) < 600 else "stale"
+        bd = _load_json("btc_regime_state.json")
+        health["btc_regime"] = bd.get("regime", "UNKNOWN") if bd else "UNKNOWN"
+        rd = _load_json("strategy_router_state.json")
+        health["btc_led_route"] = rd.get("strategy_name", "none") if rd else "none"
+    else:
+        health["btc_led_strategy"] = "not_initialized"
+    # Agent System
+    sup_f = os.path.join(DATA_DIR, "supervisor_state.json")
+    if os.path.exists(sup_f):
+        health["agent_system"] = "active" if (time.time() - os.path.getmtime(sup_f)) < 120 else "stale"
+        sd = _load_json("supervisor_state.json")
+        health["agent_action"] = sd.get("action", "UNKNOWN") if sd else "UNKNOWN"
+        health["agent_strategy"] = sd.get("strategy", "") if sd else ""
+    else:
+        health["agent_system"] = "not_initialized"
+    activity = _load_json("bot_activity.json")
+    if activity:
+        status = activity.get("status", {})
+        health["bot_status"] = status.get("state", "unknown")
+    return jsonify(health)
+
+
+@app.route("/api/agent_status")
+def api_agent_status():
+    result = {"enabled": False, "supervisor": None, "auditor": None, "last_decision": None}
+    sup_file = os.path.join(DATA_DIR, "supervisor_state.json")
+    if os.path.exists(sup_file):
+        result["enabled"] = True
+        sd = _load_json("supervisor_state.json") or {}
+        result["supervisor"] = {
+            "last_action": sd.get("action", "UNKNOWN"), "last_symbol": sd.get("symbol", ""),
+            "confidence": sd.get("confidence", 0), "strategy": sd.get("strategy", ""),
+            "timestamp": sd.get("timestamp", ""), "vetoed_by": sd.get("vetoed_by", ""),
+            "reasons": sd.get("reasons", [])[:4],
+        }
+        result["last_decision"] = sd
+    stats_file = os.path.join(DATA_DIR, "auditor_stats.json")
+    if os.path.exists(stats_file):
+        st = _load_json("auditor_stats.json") or {}
+        result["auditor"] = {
+            "total_trades": st.get("total_trades", 0), "total_wins": st.get("total_wins", 0),
+            "total_losses": st.get("total_losses", 0), "win_rate": st.get("win_rate", 0),
+            "total_pnl": st.get("total_pnl", 0), "best_strategy": st.get("best_strategy", "N/A"),
+            "best_regime": st.get("best_regime", "N/A"),
+            "by_strategy": st.get("by_strategy", {}), "by_regime": st.get("by_regime", {}),
+            "last_updated": st.get("last_updated", ""),
+        }
+    # Also embed journal count
+    jf = os.path.join(DATA_DIR, "trade_journal.json")
+    if os.path.exists(jf):
+        try:
+            with open(jf, "r", encoding="utf-8") as f:
+                journal = json.load(f)
+            result["journal_entries"] = len(journal) if isinstance(journal, list) else 0
+        except Exception:
+            result["journal_entries"] = 0
+    return jsonify(result)
+
+
+@app.route("/api/activity")
+def api_activity():
+    try:
+        from utils.activity_logger import get_activity
+        return jsonify(get_activity())
+    except Exception as e:
+        return jsonify({"events": [], "status": {}, "error": str(e)})
+
+
+@app.route("/api/hourly")
+def api_hourly():
+    try:
+        from utils.hourly_report import get_hourly_reporter
+        reporter = get_hourly_reporter()
+        limit = request.args.get("limit", 48, type=int)
+        return jsonify({"reports": reporter.get_reports(limit), "summary": reporter.get_summary()})
+    except Exception as e:
+        return jsonify({"reports": [], "summary": {}, "error": str(e)})
+
+
+@app.route("/api/coingecko")
+def api_coingecko():
+    try:
+        from fundamentals.coingecko import get_coingecko
+        cg = get_coingecko()
+        movers = cg.get_top_movers(15)
+        return jsonify({
+            "global_market": cg.get_global_market(),
+            "trending_coins": cg.get_trending_coins(),
+            "trending_categories": cg.get_trending_categories(),
+            "top_gainers": movers.get("gainers", [])[:10],
+            "top_losers": movers.get("losers", [])[:10],
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)})
+
+
+@app.route("/api/ws/health")
+def api_ws_health():
+    try:
+        from core.websocket_handler import get_ws_data_store
+        return jsonify(get_ws_data_store().get_health())
+    except Exception as e:
+        return jsonify({"connected": False, "error": str(e)})
+
+
+@app.route("/api/ws/prices")
+def api_ws_prices():
+    try:
+        from core.websocket_handler import get_ws_data_store
+        prices = get_ws_data_store().get_all_prices()
+        syms = request.args.get("symbols", "")
+        if syms:
+            sl = [s.strip().upper() for s in syms.split(",")]
+            prices = {s: prices[s] for s in sl if s in prices}
+        return jsonify({"count": len(prices), "prices": prices, "source": "websocket"})
+    except Exception as e:
+        return jsonify({"count": 0, "prices": {}, "error": str(e)})
+
+
+@app.route("/api/ws/funding")
+def api_ws_funding():
+    try:
+        from core.websocket_handler import get_ws_data_store
+        store = get_ws_data_store()
+        from config.pairs import TRADING_PAIRS
+        funding = {}
+        for sym in TRADING_PAIRS:
+            rate = store.get_funding_rate(sym)
+            if rate is not None:
+                funding[sym] = {"rate": rate, "rate_pct": round(rate * 100, 4)}
+        return jsonify({"count": len(funding), "funding": funding})
+    except Exception as e:
+        return jsonify({"count": 0, "funding": {}, "error": str(e)})
+
+
+# =============================================================================
+# TRADING CONTROLS
+# =============================================================================
+
+@app.route("/api/controls/pause", methods=["POST"])
+@require_auth
+def control_pause():
+    try:
+        from strategies.strategy_orchestrator import get_strategy_orchestrator
+        get_strategy_orchestrator().set_manual_override("disabled")
+        return jsonify({"status": "ok", "message": "Trading paused"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/controls/resume", methods=["POST"])
+@require_auth
+def control_resume():
+    try:
+        from strategies.strategy_orchestrator import get_strategy_orchestrator
+        get_strategy_orchestrator().clear_manual_override()
+        return jsonify({"status": "ok", "message": "Trading resumed"})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/controls/strategy", methods=["POST"])
+@require_auth
+def control_strategy():
+    d = request.get_json() or {}
+    mode = d.get("mode", "")
+    dur = d.get("duration_minutes", 60)
+    try:
+        from strategies.strategy_orchestrator import get_strategy_orchestrator
+        orch = get_strategy_orchestrator()
+        if orch.set_manual_override(mode, int(dur)):
+            return jsonify({"status": "ok", "message": f"Strategy -> {mode} for {dur} min"})
+        return jsonify({"error": f"Invalid mode: {mode}"}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/controls/close_position", methods=["POST"])
+@require_auth
+def control_close_position():
+    d = request.get_json() or {}
+    sym = d.get("symbol", "")
+    if not sym:
+        return jsonify({"error": "symbol required"}), 400
+    try:
+        ex = get_exchange()
+        if not ex:
+            return jsonify({"error": "Exchange unavailable"}), 500
+        pos = ex.get_position(sym)
+        if not pos:
+            return jsonify({"error": f"No position for {sym}"}), 404
+        ex.cancel_all_orders(sym)
+        close_side = "SELL" if pos["side"] == "LONG" else "BUY"
+        order = ex.place_market_order(sym, close_side, pos["size"], reduce_only=True)
+        return jsonify({"status": "ok", "message": f"{sym} closed", "order": order})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/controls/close_all", methods=["POST"])
+@require_auth
+def control_close_all():
+    try:
+        ex = get_exchange()
+        if not ex:
+            return jsonify({"error": "Exchange unavailable"}), 500
+        results = []
+        for pos in ex.get_positions():
+            try:
+                ex.cancel_all_orders(pos["symbol"])
+                cs = "SELL" if pos["side"] == "LONG" else "BUY"
+                ex.place_market_order(pos["symbol"], cs, pos["size"], reduce_only=True)
+                results.append({"symbol": pos["symbol"], "status": "closed"})
+            except Exception as e:
+                results.append({"symbol": pos["symbol"], "status": "error", "error": str(e)})
+        return jsonify({"status": "ok", "results": results})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+# =============================================================================
+# UNIFIED DASHBOARD UI
+# =============================================================================
+
+@app.route("/")
+def index():
+    return Response(DASHBOARD_HTML, mimetype="text/html")
+
+
+DASHBOARD_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trading Bot Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Multi-Agent Trading Terminal</title>
 <style>
-:root{--bg:#0a0e17;--card:#1a2235;--border:#2d3748;--text:#f9fafb;--muted:#9ca3af;--blue:#3b82f6;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;--orange:#f97316}
+:root{
+  --bg0:#080b0f;--bg1:#0d1117;--bg2:#151b23;--bg3:#1c2333;--bg4:#262f3d;
+  --tx0:#e6edf3;--tx1:#b1bac4;--tx2:#7d8590;--tx3:#484f58;
+  --green:#3fb950;--red:#f85149;--yellow:#d29922;--blue:#58a6ff;--purple:#bc8cff;--orange:#f0883e;--cyan:#39d2c0;
+  --border:#21262d;--mono:'Consolas','SF Mono','JetBrains Mono',monospace;--sans:system-ui,-apple-system,'Segoe UI',sans-serif;
+}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Inter,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-.container{max-width:1600px;margin:0 auto;padding:20px}
-.header{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--border);margin-bottom:20px;flex-wrap:wrap;gap:16px}
-.logo{display:flex;align-items:center;gap:16px}
-.logo-icon{width:48px;height:48px;background:linear-gradient(135deg,#4facfe,#00f2fe);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px}
-.logo h1{font-size:24px;background:linear-gradient(135deg,#fff,#a5b4fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.logo span{display:block;font-size:13px;color:var(--muted)}
-.header-controls{display:flex;align-items:center;gap:20px}
-.mode-switch{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border:1px solid var(--border);border-radius:12px}
-.mode-switch.manual{border-color:var(--orange);background:rgba(249,115,22,.1)}
-.mode-switch.auto{border-color:var(--green);background:rgba(16,185,129,.1)}
-.mode-label{font-size:13px;font-weight:500}
-.toggle{position:relative;width:52px;height:28px;cursor:pointer}
-.toggle input{opacity:0;width:0;height:0}
-.toggle-slider{position:absolute;inset:0;background:var(--orange);border-radius:28px;transition:.3s}
-.toggle-slider:before{content:'';position:absolute;height:22px;width:22px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
-.toggle input:checked+.toggle-slider{background:var(--green)}
-.toggle input:checked+.toggle-slider:before{transform:translateX(24px)}
-.mode-status{font-size:11px;padding:4px 8px;border-radius:6px;font-weight:600}
-.mode-status.manual{background:rgba(249,115,22,.2);color:var(--orange)}
-.mode-status.auto{background:rgba(16,185,129,.2);color:var(--green)}
-.status{display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(16,185,129,.1);border:1px solid var(--green);border-radius:24px;color:var(--green);font-size:13px}
-.pulse{width:8px;height:8px;background:currentColor;border-radius:50%;animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
-.tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px;flex-wrap:wrap}
-.tab{padding:10px 20px;background:transparent;border:none;color:var(--muted);font-size:14px;font-weight:500;cursor:pointer;border-radius:8px;transition:.2s}
-.tab:hover{background:var(--card);color:var(--text)}
-.tab.active{background:var(--blue);color:#fff}
-.tab-content{display:none}
-.tab-content.active{display:block}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:20px}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
-.stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px}
-.stat-label{font-size:13px;color:var(--muted);margin-bottom:4px}
-.stat-value{font-size:28px;font-weight:700;font-family:'JetBrains Mono'}
-.badge{display:inline-flex;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:500}
-.badge.green{background:rgba(16,185,129,.15);color:var(--green)}
-.badge.red{background:rgba(239,68,68,.15);color:var(--red)}
-.badge.blue{background:rgba(59,130,246,.15);color:var(--blue)}
-.badge.orange{background:rgba(249,115,22,.15);color:var(--orange)}
-.badge.gray{background:rgba(107,114,128,.15);color:var(--muted)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
-.card-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
-.card-title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}
-.card-body{padding:20px}
-.filters{background:var(--bg);border-radius:12px;padding:16px;margin-bottom:16px}
-.filter-row{display:flex;gap:16px;align-items:center;margin-bottom:10px;font-size:13px;flex-wrap:wrap}
-.filter-row:last-child{margin-bottom:0}
-.filter-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
-.filter-row select{background:var(--card);color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:13px}
-.opp{display:flex;align-items:center;gap:16px;padding:14px;background:var(--bg);border-radius:12px;margin-bottom:10px;flex-wrap:wrap}
-.opp-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0}
-.opp-icon.long{background:rgba(16,185,129,.15);color:var(--green)}
-.opp-icon.short{background:rgba(239,68,68,.15);color:var(--red)}
-.opp-details{flex:1;min-width:150px}
-.opp-symbol{font-weight:600;font-size:14px}
-.opp-reason{font-size:12px;color:var(--muted)}
-.opp-price{font-family:'JetBrains Mono';font-size:12px;color:var(--blue)}
-.opp-actions{display:flex;gap:8px}
-.opp-actions button{padding:8px 16px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:.2s}
-.opp-actions .btn-execute{background:var(--green);color:#fff}
-.opp-actions .btn-execute:hover{background:#059669}
-.opp-actions .btn-skip{background:var(--border);color:var(--muted)}
-.opp-actions .btn-skip:hover{background:#4b5563}
-.ring-container{display:flex;flex-direction:column;align-items:center}
-.ring-box{position:relative;width:160px;height:160px}
-.ring{transform:rotate(-90deg)}
-.ring-bg{fill:none;stroke:var(--border);stroke-width:12}
-.ring-fill{fill:none;stroke:url(#grad);stroke-width:12;stroke-linecap:round;stroke-dasharray:408;stroke-dashoffset:408;transition:1s}
-.ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
-.ring-value{font-size:32px;font-weight:700;font-family:'JetBrains Mono'}
-.ring-label{font-size:12px;color:var(--muted)}
-.alert-item{display:flex;gap:12px;padding:12px 14px;border-radius:10px;margin-bottom:8px;border-left:3px solid;font-size:13px}
-.alert-item.info{background:rgba(59,130,246,.1);border-color:var(--blue)}
-.alert-item.success{background:rgba(16,185,129,.1);border-color:var(--green)}
-.alert-item.warning{background:rgba(245,158,11,.1);border-color:var(--yellow)}
-.alert-item.error{background:rgba(239,68,68,.1);border-color:var(--red)}
-.empty{text-align:center;padding:40px;color:var(--muted)}
-.empty-icon{font-size:48px;margin-bottom:16px;opacity:.5}
-.form-group{margin-bottom:16px}
-.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:6px;color:var(--muted)}
-.form-group input,.form-group select{width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px}
-.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--blue)}
-.btn{padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:.2s}
-.btn-primary{background:var(--blue);color:#fff}
-.btn-primary:hover{background:#2563eb}
-.btn-danger{background:var(--red);color:#fff}
-.btn-sm{padding:6px 12px;font-size:12px}
-.ai-model{background:var(--bg);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid var(--border)}
-.ai-model.primary{border-color:var(--blue)}
-.ai-model-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
-.ai-model-name{font-weight:600;display:flex;align-items:center;gap:8px}
-.ai-model-stats{display:flex;gap:16px;font-size:13px;color:var(--muted)}
-.trades-table{width:100%;border-collapse:collapse}
-.trades-table th{text-align:left;padding:12px 16px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border)}
-.trades-table td{padding:14px 16px;font-size:13px;border-bottom:1px solid var(--border)}
-.mono{font-family:'JetBrains Mono'}
-.green{color:var(--green)}
-.red{color:var(--red)}
-.toast{position:fixed;bottom:20px;right:20px;padding:16px 24px;background:var(--card);border:1px solid var(--border);border-radius:12px;display:none;z-index:1000;animation:slideIn .3s ease}
-.toast.success{border-color:var(--green)}
-.toast.error{border-color:var(--red)}
-.toast.warning{border-color:var(--yellow)}
-.toast.show{display:flex;align-items:center;gap:12px}
-@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
-.pending-count{background:var(--orange);color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;margin-left:8px}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center}
-.modal.show{display:flex}
-.modal-content{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:500px;width:90%}
-.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.modal-title{font-size:18px;font-weight:600}
-.modal-close{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer}
-.modal-body{margin-bottom:20px}
-.trade-detail{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
-.trade-detail:last-child{border:none}
-.trade-detail-label{color:var(--muted)}
-.trade-detail-value{font-weight:500;font-family:'JetBrains Mono'}
-.modal-footer{display:flex;gap:12px;justify-content:flex-end}
-@media(max-width:1200px){.stats{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
-@media(max-width:768px){.stats{grid-template-columns:repeat(2,1fr)}.header{flex-direction:column;align-items:flex-start}}
+body{background:var(--bg0);color:var(--tx0);font-family:var(--sans);font-size:13px}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg1)}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+/* HEADER */
+.hd{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:var(--bg1);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:200}
+.hd .tt{font-size:14px;font-weight:800;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hd .tt small{font-weight:400;font-size:10px;-webkit-text-fill-color:var(--tx3);margin-left:6px}
+.hd-r{display:flex;align-items:center;gap:10px}
+.badge{font-size:9px;padding:3px 8px;border-radius:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.badge.on{background:rgba(63,185,80,.12);color:var(--green);border:1px solid rgba(63,185,80,.3)}
+.badge.off{background:rgba(248,81,73,.1);color:var(--red);border:1px solid rgba(248,81,73,.25)}
+.badge.warn{background:rgba(210,153,34,.1);color:var(--yellow);border:1px solid rgba(210,153,34,.25)}
+.clk{font-family:var(--mono);font-size:10px;color:var(--tx3)}
+
+/* TABS */
+.tabs{display:flex;gap:0;background:var(--bg1);border-bottom:1px solid var(--border);padding:0 10px;overflow-x:auto}
+.tb{padding:7px 14px;font-size:11px;font-weight:600;color:var(--tx2);cursor:pointer;border-bottom:2px solid transparent;transition:.15s;white-space:nowrap}
+.tb:hover{color:var(--tx0)}.tb.a{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* GRID */
+.g{display:grid;gap:6px;padding:6px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}
+
+/* CARDS */
+.c{background:var(--bg1);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.ch h3{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--tx3);font-weight:700}
+.ch .sub{font-size:9px;color:var(--tx3);font-family:var(--mono)}
+.mr{display:flex;gap:12px;flex-wrap:wrap}
+.m{display:flex;flex-direction:column;gap:1px}
+.m .l{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px}
+.m .v{font-size:15px;font-weight:700;font-family:var(--mono)}
+.m .v.sm{font-size:12px}.m .v.xs{font-size:11px}
+.gn{color:var(--green)}.rd{color:var(--red)}.yl{color:var(--yellow)}.bl{color:var(--blue)}.pr{color:var(--purple)}.or{color:var(--orange)}.cy{color:var(--cyan)}
+
+/* METER */
+.meter{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-top:4px}
+.meter .fill{height:100%;border-radius:2px;transition:width .5s,background .5s}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;padding:4px 6px;color:var(--tx3);font-weight:600;border-bottom:1px solid var(--border);text-transform:uppercase;font-size:9px;letter-spacing:.5px}
+td{padding:3px 6px;border-bottom:1px solid rgba(33,38,45,.5);font-family:var(--mono);font-size:10px}
+tr:hover{background:rgba(255,255,255,.01)}
+
+/* PIPELINE */
+.pipe{display:flex;gap:1px;align-items:center}
+.ps{width:20px;height:16px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:700;font-family:var(--mono)}
+.ps.ok{background:rgba(63,185,80,.15);color:var(--green)}.ps.no{background:rgba(248,81,73,.12);color:var(--red)}.ps.sk{background:var(--bg3);color:var(--tx3)}
+
+/* BUTTONS */
+.btn{padding:4px 12px;border-radius:4px;border:none;cursor:pointer;font-size:10px;font-weight:600;transition:.15s;font-family:var(--sans)}
+.btn:hover{opacity:.85}
+.btn-g{background:var(--green);color:#000}.btn-r{background:var(--red);color:#fff}.btn-y{background:var(--yellow);color:#000}.btn-b{background:var(--blue);color:#fff}
+.btn-sm{padding:2px 6px;font-size:9px}
+select,input[type=text]{background:var(--bg3);color:var(--tx0);border:1px solid var(--border);padding:3px 8px;border-radius:4px;font-size:11px}
+
+/* LOG */
+.log{max-height:350px;overflow-y:auto;font-family:var(--mono);font-size:10px}
+.le{padding:2px 0;display:flex;gap:6px;border-bottom:1px solid rgba(33,38,45,.4)}
+.le .ts{color:var(--tx3);min-width:62px;flex-shrink:0;font-size:9px}
+.le .ct{min-width:48px;flex-shrink:0;font-weight:700;font-size:8px;text-transform:uppercase}
+.le.info .ct{color:var(--tx2)}.le.success .ct{color:var(--green)}.le.warning .ct{color:var(--yellow)}.le.error .ct{color:var(--red)}.le.blocked .ct{color:var(--orange)}
+.le .mg{color:var(--tx1);word-break:break-all;font-size:10px}
+
+/* AGENT CHAIN */
+.ac{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.an{font-size:9px;padding:2px 6px;border-radius:3px;font-weight:600;border:1px solid}
+.an.pass{background:rgba(63,185,80,.1);color:var(--green);border-color:rgba(63,185,80,.25)}
+.an.veto{background:rgba(248,81,73,.1);color:var(--red);border-color:rgba(248,81,73,.25)}
+.an.idle{background:var(--bg3);color:var(--tx3);border-color:var(--border)}
+.arrow{color:var(--tx3);font-size:10px}
+
+/* SECTIONS */
+.sec{display:none}.sec.vis{display:block}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.s3,.s4{grid-column:span 2}}
+@media(max-width:600px){.g4,.g3,.g2{grid-template-columns:1fr}.s2,.s3,.s4{grid-column:span 1}}
 </style>
 </head>
 <body>
-<div class="container">
-<header class="header">
-<div class="logo"><div class="logo-icon">🤖</div><div><h1>Trading Bot</h1><span>Binance Futures • Automated</span></div></div>
-<div class="header-controls">
-<div class="mode-switch manual" id="mode-switch">
-<span class="mode-label">Mode:</span>
-<label class="toggle"><input type="checkbox" id="auto-mode"><span class="toggle-slider"></span></label>
-<span class="mode-status manual" id="mode-status">MANUAL</span>
+
+<div class="hd">
+  <div class="tt">MULTI-AGENT TERMINAL<small>v6.0</small></div>
+  <div class="hd-r">
+    <span class="badge off" id="botB">OFFLINE</span>
+    <span class="badge off" id="conB">--</span>
+    <span class="clk" id="clk">--:--:--</span>
+  </div>
 </div>
-<div class="status"><span class="pulse"></span><span id="status-text">Connecting...</span></div>
-<div class="mono" id="time" style="color:var(--muted)">--:--:--</div>
-</div>
-</header>
 
 <div class="tabs">
-<button class="tab active" data-tab="dashboard">📊 Dashboard</button>
-<button class="tab" data-tab="pending">⏳ Pending<span class="pending-count" id="pending-count" style="display:none">0</span></button>
-<button class="tab" data-tab="trades">📋 History</button>
-<button class="tab" data-tab="ai">🧠 AI</button>
-<button class="tab" data-tab="settings">⚙️ Settings</button>
+  <div class="tb a" onclick="stab('ov')">Overview</div>
+  <div class="tb" onclick="stab('ag')">Agents</div>
+  <div class="tb" onclick="stab('dec')">Decisions</div>
+  <div class="tb" onclick="stab('pos')">Positions</div>
+  <div class="tb" onclick="stab('risk')">Risk</div>
+  <div class="tb" onclick="stab('log')">Activity</div>
+  <div class="tb" onclick="stab('ctrl')">Controls</div>
 </div>
 
-<div class="tab-content active" id="tab-dashboard">
-<div class="stats">
-<div class="stat"><div class="stat-icon" style="background:rgba(59,130,246,.15)">💰</div><div class="stat-label">Balance</div><div class="stat-value" id="balance">$0.00</div><div class="badge blue" id="bal-badge">Loading...</div></div>
-<div class="stat"><div class="stat-icon" style="background:rgba(16,185,129,.15)">📈</div><div class="stat-label">P&L</div><div class="stat-value" id="pnl">$0.00</div><div class="badge gray" id="pnl-badge">No trades</div></div>
-<div class="stat"><div class="stat-icon" style="background:rgba(139,92,246,.15)">🎯</div><div class="stat-label">Win Rate</div><div class="stat-value" id="winrate">--%</div><div class="badge blue" id="winrate-badge">0 trades</div></div>
-<div class="stat"><div class="stat-icon" style="background:rgba(6,182,212,.15)">📊</div><div class="stat-label">Positions</div><div class="stat-value" id="positions">0</div><div class="badge blue">Max: 3</div></div>
-<div class="stat"><div class="stat-icon" style="background:rgba(245,158,11,.15)">🔍</div><div class="stat-label">Scanning</div><div class="stat-value" id="pairs">0</div><div class="badge" style="background:rgba(245,158,11,.15);color:var(--yellow)">Live</div></div>
-</div>
-<div class="grid">
-<div class="card">
-<div class="card-header"><div class="card-title">🚀 Opportunities</div><span style="color:var(--muted);font-size:12px" id="opp-hint">Manual: Review before execute</span></div>
-<div class="card-body">
-<div class="filters">
-<div class="filter-row"><label><input type="checkbox" id="f-long" checked> LONG</label><label><input type="checkbox" id="f-short" checked> SHORT</label><span style="color:var(--muted)">Min Funding:</span><select id="f-funding"><option value="0">Any</option><option value="0.01">0.01%</option><option value="0.03" selected>0.03%</option><option value="0.05">0.05%</option></select></div>
-</div>
-<div id="opps"><div class="empty"><div class="empty-icon">🔍</div><p>Scanning...</p></div></div>
-</div>
-</div>
-<div class="card">
-<div class="card-header"><div class="card-title">🎯 Daily Target</div></div>
-<div class="card-body">
-<div class="ring-container">
-<div class="ring-box">
-<svg class="ring" width="160" height="160"><defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%"><stop offset="0%" style="stop-color:#10b981"/><stop offset="100%" style="stop-color:#06b6d4"/></linearGradient></defs><circle class="ring-bg" cx="80" cy="80" r="65"/><circle class="ring-fill" id="ring" cx="80" cy="80" r="65"/></svg>
-<div class="ring-center"><div class="ring-value" id="prog">0%</div><div class="ring-label">of 6% target</div></div>
-</div>
-</div>
-<div style="margin-top:20px;padding:16px;background:var(--bg);border-radius:12px">
-<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Target</span><span class="green">+6%</span></div>
-<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Loss Limit</span><span class="red">-4%</span></div>
-<div style="display:flex;justify-content:space-between;padding:8px 0"><span style="color:var(--muted)">Leverage</span><span>3x</span></div>
-</div>
-</div>
-</div>
-</div>
-<div class="card"><div class="card-header"><div class="card-title">🔔 Alerts</div></div><div class="card-body" id="alerts"><div class="alert-item info">ℹ️ Starting...</div></div></div>
-</div>
-
-<div class="tab-content" id="tab-pending">
-<div class="card">
-<div class="card-header"><div class="card-title">⏳ Pending Confirmations</div><span class="badge orange" id="pending-badge">Manual Mode</span></div>
-<div class="card-body" id="pending-trades"><div class="empty"><div class="empty-icon">✅</div><p>No pending trades</p></div></div>
-</div>
-</div>
-
-<div class="tab-content" id="tab-trades">
-<div class="card"><div class="card-header"><div class="card-title">📋 Trade History</div></div><div class="card-body" id="trades-content"><div class="empty"><div class="empty-icon">📭</div><p>No trades yet</p></div></div></div>
-</div>
-
-<div class="tab-content" id="tab-ai">
-<div class="grid">
-<div class="card"><div class="card-header"><div class="card-title">🧠 AI Models</div></div><div class="card-body" id="ai-models"><div class="empty"><div class="empty-icon">🤖</div><p>No AI models</p></div></div></div>
-<div class="card"><div class="card-header"><div class="card-title">➕ Add Model</div></div><div class="card-body">
-<form id="add-ai-form">
-<div class="form-group"><label>Name</label><input type="text" id="ai-name" placeholder="GPT-4 Validator" required></div>
-<div class="form-group"><label>Provider</label><select id="ai-provider"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google</option></select></div>
-<div class="form-group"><label>Model</label><select id="ai-model"><option value="gpt-4-turbo">GPT-4 Turbo</option><option value="gpt-4">GPT-4</option><option value="claude-3-opus">Claude 3 Opus</option></select></div>
-<div class="form-group"><label>API Key</label><input type="password" id="ai-key" placeholder="sk-..." required></div>
-<div class="form-group"><label><input type="checkbox" id="ai-primary"> Primary</label></div>
-<button type="submit" class="btn btn-primary">Add</button>
-</form>
-</div></div>
-</div>
+<!-- ═══ OVERVIEW ═══ -->
+<div class="sec vis" id="s-ov">
+ <div class="g g4">
+  <div class="c s2">
+   <div class="ch"><h3>Account</h3><span class="sub" id="oTime">--</span></div>
+   <div class="mr">
+    <div class="m"><span class="l">Balance</span><span class="v" id="oBal">$--</span></div>
+    <div class="m"><span class="l">Daily P&amp;L</span><span class="v" id="oPnl">--</span></div>
+    <div class="m"><span class="l">Unrealised</span><span class="v" id="oUr">--</span></div>
+    <div class="m"><span class="l">Drawdown</span><span class="v" id="oDD">--%</span></div>
+    <div class="m"><span class="l">Win Rate</span><span class="v" id="oWR">--%</span></div>
+    <div class="m"><span class="l">Trades</span><span class="v" id="oTr">--</span></div>
+   </div>
+   <div class="meter"><div class="fill" id="oDDF" style="width:3%;background:var(--green)"></div></div>
+  </div>
+  <div class="c">
+   <div class="ch"><h3>BTC Regime</h3><span class="sub bl" id="btcBdg">--</span></div>
+   <div class="mr">
+    <div class="m"><span class="l">Regime</span><span class="v sm bl" id="btcR">--</span></div>
+    <div class="m"><span class="l">Strategy</span><span class="v xs" id="btcStr">--</span></div>
+    <div class="m"><span class="l">Sides</span><span class="v xs" id="btcSi">--</span></div>
+    <div class="m"><span class="l">Leverage</span><span class="v xs" id="btcLv">--</span></div>
+    <div class="m"><span class="l">Size</span><span class="v xs" id="btcSz">--</span></div>
+    <div class="m"><span class="l">Alts</span><span class="v xs" id="btcAlt">--</span></div>
+    <div class="m"><span class="l">Cap Flow</span><span class="v xs" id="btcCF">--</span></div>
+    <div class="m"><span class="l">BTC.D</span><span class="v xs" id="btcD">--</span></div>
+   </div>
+  </div>
+  <div class="c">
+   <div class="ch"><h3>Agent System</h3><span class="sub pr" id="agBdg">--</span></div>
+   <div class="mr">
+    <div class="m"><span class="l">Action</span><span class="v sm bl" id="agAct">--</span></div>
+    <div class="m"><span class="l">Strategy</span><span class="v xs" id="agStr">--</span></div>
+    <div class="m"><span class="l">Confidence</span><span class="v xs" id="agCon">--</span></div>
+    <div class="m"><span class="l">Trades</span><span class="v xs" id="agTr">0</span></div>
+    <div class="m"><span class="l">Win Rate</span><span class="v xs" id="agWR">--</span></div>
+    <div class="m"><span class="l">PnL</span><span class="v xs" id="agPnl">--</span></div>
+    <div class="m"><span class="l">Journal</span><span class="v xs" id="agJrn">0</span></div>
+    <div class="m"><span class="l">Learning</span><span class="v xs" id="agLrn">--</span></div>
+   </div>
+  </div>
+  <div class="c s4">
+   <div class="ch"><h3>Live Positions</h3><span class="sub" id="posC">0</span></div>
+   <table><thead><tr><th>Symbol</th><th>Side</th><th>Size</th><th>Entry</th><th>Mark</th><th>PnL</th><th>ROI%</th><th>Lev</th><th>Liq</th><th>Dist%</th><th></th></tr></thead>
+   <tbody id="posT"><tr><td colspan="11" style="text-align:center;color:var(--tx3)">No positions</td></tr></tbody></table>
+  </div>
+  <div class="c s4">
+   <div class="ch"><h3>Latest Scan Pipeline</h3><span class="sub" id="scanC">0 coins</span></div>
+   <div id="scanD" style="max-height:200px;overflow-y:auto"><span style="color:var(--tx3);font-size:10px">Waiting for scan data...</span></div>
+  </div>
+ </div>
 </div>
 
-<div class="tab-content" id="tab-settings">
-<div class="grid">
-<div class="card"><div class="card-header"><div class="card-title">⚙️ Settings</div></div><div class="card-body">
-<div class="form-group"><label>Starting Balance</label><input type="number" id="set-balance" value="5.85" step="0.01"></div>
-<div class="form-group"><label>Daily Target %</label><input type="number" id="set-target" value="6.0" step="0.1"></div>
-<div class="form-group"><label>Loss Limit %</label><input type="number" id="set-loss" value="4.0" step="0.1"></div>
-<div class="form-group"><label>Risk/Trade %</label><input type="number" id="set-risk" value="1.5" step="0.1"></div>
-<div class="form-group"><label>Leverage</label><input type="number" id="set-leverage" value="3" min="1" max="20"></div>
-<button class="btn btn-primary" onclick="saveSettings()">Save</button>
-</div></div>
-<div class="card"><div class="card-header"><div class="card-title">🎛️ Mode Info</div></div><div class="card-body">
-<div style="padding:16px;background:var(--bg);border-radius:12px;margin-bottom:12px">
-<strong>🖐️ Manual Mode</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">Review each trade before execution. Full control.</p>
-</div>
-<div style="padding:16px;background:var(--bg);border-radius:12px">
-<strong>🤖 Auto Mode</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">Bot executes automatically. Ensure risk settings are correct.</p>
-</div>
-</div></div>
-</div>
-</div>
+<!-- ═══ AGENTS ═══ -->
+<div class="sec" id="s-ag">
+ <div class="g g4">
+  <div class="c s4">
+   <div class="ch"><h3>Agent Decision Chain</h3><span class="sub" id="chainT">--</span></div>
+   <div class="ac" id="chainD">
+    <span class="an idle">BTC Regime</span><span class="arrow">&rarr;</span>
+    <span class="an idle">Capital Flow</span><span class="arrow">&rarr;</span>
+    <span class="an idle">Risk</span><span class="arrow">&rarr;</span>
+    <span class="an idle">Strategy</span><span class="arrow">&rarr;</span>
+    <span class="an idle">Execution</span><span class="arrow">&rarr;</span>
+    <span class="an idle">Auditor</span>
+   </div>
+   <div id="chainR" style="font-size:10px;color:var(--tx2);margin-top:6px">--</div>
+  </div>
+  <div class="c s2">
+   <div class="ch"><h3>Supervisor Verdicts</h3></div>
+   <div id="verdD" style="font-family:var(--mono);font-size:10px;color:var(--tx1)">Loading...</div>
+  </div>
+  <div class="c s2">
+   <div class="ch"><h3>Auditor Learning</h3></div>
+   <div class="mr" id="audD">
+    <div class="m"><span class="l">Total Decisions</span><span class="v xs" id="auDec">0</span></div>
+    <div class="m"><span class="l">Trades Closed</span><span class="v xs" id="auTr">0</span></div>
+    <div class="m"><span class="l">Wins</span><span class="v xs gn" id="auW">0</span></div>
+    <div class="m"><span class="l">Losses</span><span class="v xs rd" id="auL">0</span></div>
+    <div class="m"><span class="l">Win Rate</span><span class="v xs" id="auWR">--%</span></div>
+    <div class="m"><span class="l">Total PnL</span><span class="v xs" id="auPnl">$0</span></div>
+    <div class="m"><span class="l">Best Strategy</span><span class="v xs bl" id="auBS">--</span></div>
+    <div class="m"><span class="l">Best Regime</span><span class="v xs pr" id="auBR">--</span></div>
+   </div>
+  </div>
+ </div>
 </div>
 
-<div class="toast" id="toast"><span id="toast-icon">✅</span><span id="toast-msg">Message</span></div>
+<!-- ═══ DECISIONS ═══ -->
+<div class="sec" id="s-dec">
+ <div class="g g4">
+  <div class="c s4">
+   <div class="ch"><h3>8-Layer Pipeline Per Coin</h3><span class="sub">Regime &rarr; Quality &rarr; MTF &rarr; Signal &rarr; AI/ML &rarr; VolRisk &rarr; IntRisk &rarr; SetupGate</span></div>
+   <div id="decG" style="max-height:600px;overflow-y:auto"><span style="color:var(--tx3);font-size:10px">Waiting for engine data...</span></div>
+  </div>
+  <div class="c s2">
+   <div class="ch"><h3>Pipeline Stats</h3></div>
+   <div class="mr">
+    <div class="m"><span class="l">Analysed</span><span class="v xs" id="psA">0</span></div>
+    <div class="m"><span class="l">Signals</span><span class="v xs" id="psS">0</span></div>
+    <div class="m"><span class="l">Approved</span><span class="v xs gn" id="psP">0</span></div>
+    <div class="m"><span class="l">Rate</span><span class="v xs" id="psR">0%</span></div>
+   </div>
+  </div>
+  <div class="c s2">
+   <div class="ch"><h3>ML Status</h3></div>
+   <div class="mr">
+    <div class="m"><span class="l">Type</span><span class="v xs" id="mlT">--</span></div>
+    <div class="m"><span class="l">Ready</span><span class="v xs" id="mlR">--</span></div>
+    <div class="m"><span class="l">Drift</span><span class="v xs" id="mlD">--</span></div>
+    <div class="m"><span class="l">Samples</span><span class="v xs" id="mlS">--</span></div>
+   </div>
+  </div>
+ </div>
+</div>
 
-<div class="modal" id="confirm-modal">
-<div class="modal-content">
-<div class="modal-header"><span class="modal-title">📋 Confirm Trade</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
-<div class="modal-body" id="modal-body"></div>
-<div class="modal-footer">
-<button class="btn btn-sm" style="background:var(--border)" onclick="skipTrade()">Skip</button>
-<button class="btn btn-sm btn-danger" onclick="closeModal()">Cancel</button>
-<button class="btn btn-sm" style="background:var(--green);color:#fff" onclick="executeTrade()">🚀 Execute</button>
+<!-- ═══ POSITIONS ═══ -->
+<div class="sec" id="s-pos">
+ <div class="g g4">
+  <div class="c s4">
+   <div class="ch"><h3>Open Positions</h3><span class="sub" id="pPC">0</span></div>
+   <table><thead><tr><th>Symbol</th><th>Side</th><th>Size</th><th>Entry</th><th>Mark</th><th>PnL</th><th>ROI%</th><th>Lev</th><th>Liq Price</th><th>Dist%</th><th>Margin</th><th></th></tr></thead>
+   <tbody id="pPB"><tr><td colspan="12" style="text-align:center;color:var(--tx3)">No positions</td></tr></tbody></table>
+  </div>
+  <div class="c s4">
+   <div class="ch"><h3>Liquidation Proximity</h3></div>
+   <div id="liqM" style="font-family:var(--mono);font-size:10px"><span style="color:var(--tx3)">No positions</span></div>
+  </div>
+ </div>
 </div>
+
+<!-- ═══ RISK ═══ -->
+<div class="sec" id="s-risk">
+ <div class="g g4">
+  <div class="c">
+   <div class="ch"><h3>Drawdown</h3></div>
+   <div class="m"><span class="l">Current</span><span class="v" id="rDD">0%</span></div>
+   <div class="meter" style="margin-top:6px"><div class="fill" id="rDDF" style="width:0%;background:var(--green)"></div></div>
+   <div style="font-size:9px;color:var(--tx3);margin-top:4px">Kill at <span id="rDDM">10%</span></div>
+  </div>
+  <div class="c">
+   <div class="ch"><h3>Daily Loss</h3></div>
+   <div class="m"><span class="l">Today</span><span class="v" id="rDL">$0</span></div>
+   <div class="meter" style="margin-top:6px"><div class="fill" id="rDLF" style="width:0%;background:var(--green)"></div></div>
+  </div>
+  <div class="c">
+   <div class="ch"><h3>Consecutive Losses</h3></div>
+   <div class="m"><span class="l">Streak</span><span class="v" id="rCL">0</span></div>
+   <div style="font-size:9px;color:var(--tx3);margin-top:4px">Cooldown at <span id="rCM">3</span></div>
+  </div>
+  <div class="c">
+   <div class="ch"><h3>Circuit Breaker</h3></div>
+   <div class="m"><span class="l">API Failures</span><span class="v" id="rAF">0</span></div>
+   <div class="m" style="margin-top:4px"><span class="l">Status</span><span class="v xs gn" id="rCB">OK</span></div>
+  </div>
+  <div class="c s4">
+   <div class="ch"><h3>Risk Parameters</h3></div>
+   <div class="mr">
+    <div class="m"><span class="l">Max Risk/Trade</span><span class="v xs" id="rpR">--%</span></div>
+    <div class="m"><span class="l">Max Position</span><span class="v xs" id="rpP">--%</span></div>
+    <div class="m"><span class="l">Max Leverage</span><span class="v xs" id="rpL">--x</span></div>
+    <div class="m"><span class="l">Max Positions</span><span class="v xs" id="rpM">--</span></div>
+   </div>
+  </div>
+ </div>
 </div>
+
+<!-- ═══ LOG ═══ -->
+<div class="sec" id="s-log">
+ <div class="g g4">
+  <div class="c s4">
+   <div class="ch"><h3>Activity Feed</h3><span class="sub" id="logC">0</span></div>
+   <div class="log" id="aLog" style="max-height:600px"><div class="le info"><span class="ts">--:--</span><span class="ct">system</span><span class="mg">Waiting...</span></div></div>
+  </div>
+ </div>
+</div>
+
+<!-- ═══ CONTROLS ═══ -->
+<div class="sec" id="s-ctrl">
+ <div class="g g4">
+  <div class="c s2">
+   <div class="ch"><h3>Trading Controls</h3></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="btn btn-g" onclick="cResume()">&#9654; Resume</button>
+    <button class="btn btn-y" onclick="cPause()">&#9208; Pause</button>
+    <button class="btn btn-r" onclick="if(confirm('CLOSE ALL?'))cCloseAll()">&#9888; CLOSE ALL</button>
+   </div>
+   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <select id="cSS"><option value="trend_following">Trend</option><option value="scalping">Scalp</option><option value="mean_reversion">Mean Rev</option><option value="conservative">Conservative</option></select>
+    <select id="cSD"><option value="30">30m</option><option value="60" selected>1h</option><option value="120">2h</option><option value="240">4h</option></select>
+    <button class="btn btn-b" onclick="cSwitch()">Apply</button>
+   </div>
+  </div>
+  <div class="c s2">
+   <div class="ch"><h3>Close Position</h3></div>
+   <div style="display:flex;gap:6px;align-items:center">
+    <input type="text" id="cCS" placeholder="BTCUSDT" style="width:120px">
+    <button class="btn btn-r" onclick="cCloseOne()">Close</button>
+   </div>
+   <div id="cRes" style="margin-top:6px;font-size:10px;color:var(--tx2)"></div>
+  </div>
+  <div class="c s4">
+   <div class="ch"><h3>System Health</h3></div>
+   <div id="hlth" style="font-family:var(--mono);font-size:10px;color:var(--tx1)">Loading...</div>
+  </div>
+ </div>
 </div>
 
 <script>
-let manualMode=true,currentTrade=null,pendingTrades=[];
+const LN=['Regime','Quality','MTF','Signal','AI/ML','VolRisk','IntRisk','Gate'];
+let S={prices:{},risk:{},strategy:{},engine:{},activity:[],bot_status:{},ws_health:{},btc_regime:{},capital_flow:{},strategy_router:{}};
+let es=null,rt=null;
+const $=id=>document.getElementById(id);
 
-document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
-document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
-t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.add('active');
-if(t.dataset.tab==='trades')loadTrades();if(t.dataset.tab==='ai')loadAIModels();if(t.dataset.tab==='pending')updatePendingUI();
-}));
-
-document.getElementById('auto-mode').addEventListener('change',async function(){
-manualMode=!this.checked;updateModeUI();
-await fetch('/api/mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manual:manualMode})});
-showToast(manualMode?'Manual Mode: Approve each trade':'Auto Mode: Bot executes automatically',manualMode?'warning':'success');
-});
-
-function updateModeUI(){
-const sw=document.getElementById('mode-switch'),st=document.getElementById('mode-status');
-if(manualMode){sw.className='mode-switch manual';st.className='mode-status manual';st.textContent='MANUAL';document.getElementById('opp-hint').textContent='Manual: Review before execute';}
-else{sw.className='mode-switch auto';st.className='mode-status auto';st.textContent='AUTO';document.getElementById('opp-hint').textContent='Auto: Executes automatically';}
+function stab(n){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('vis'));
+  document.querySelectorAll('.tb').forEach(t=>t.classList.remove('a'));
+  const el=$('s-'+n);if(el)el.classList.add('vis');
+  document.querySelectorAll('.tb').forEach(t=>{if(t.textContent.toLowerCase().startsWith(n.slice(0,3))||
+    (n==='ov'&&t.textContent==='Overview')||(n==='ag'&&t.textContent==='Agents')||
+    (n==='dec'&&t.textContent==='Decisions')||(n==='pos'&&t.textContent==='Positions')||
+    (n==='risk'&&t.textContent==='Risk')||(n==='log'&&t.textContent==='Activity')||
+    (n==='ctrl'&&t.textContent==='Controls'))t.classList.add('a')});
 }
 
-function showToast(msg,type='success'){const t=document.getElementById('toast');document.getElementById('toast-icon').textContent=type==='success'?'✅':type==='error'?'❌':'⚠️';document.getElementById('toast-msg').textContent=msg;t.className='toast show '+type;setTimeout(()=>t.classList.remove('show'),3000);}
-
-setInterval(()=>document.getElementById('time').textContent=new Date().toLocaleTimeString('en-US',{hour12:false}),1000);
-
-function setRing(p){document.getElementById('ring').style.strokeDashoffset=408-(Math.min(100,Math.max(0,p))/100)*408;document.getElementById('prog').textContent=p.toFixed(1)+'%';}
-
-function reviewTrade(opp){
-currentTrade=opp;const body=document.getElementById('modal-body');
-const risk=(5.85*0.015).toFixed(2),qty=(risk/opp.price*3).toFixed(4);
-body.innerHTML='<div style="text-align:center;margin-bottom:20px"><div class="opp-icon '+opp.action.toLowerCase()+'" style="width:60px;height:60px;font-size:16px;margin:0 auto 12px">'+opp.action+'</div><div style="font-size:20px;font-weight:700">'+opp.symbol+'</div></div><div class="trade-detail"><span class="trade-detail-label">Direction</span><span class="trade-detail-value '+(opp.action==='LONG'?'green':'red')+'">'+opp.action+'</span></div><div class="trade-detail"><span class="trade-detail-label">Price</span><span class="trade-detail-value">$'+(opp.price?.toFixed(4)||'--')+'</span></div><div class="trade-detail"><span class="trade-detail-label">Reason</span><span class="trade-detail-value" style="font-size:11px;max-width:200px;text-align:right">'+opp.reason+'</span></div><div class="trade-detail"><span class="trade-detail-label">Risk</span><span class="trade-detail-value">$'+risk+' (1.5%)</span></div><div class="trade-detail"><span class="trade-detail-label">Quantity</span><span class="trade-detail-value">'+qty+'</span></div><div class="trade-detail"><span class="trade-detail-label">Leverage</span><span class="trade-detail-value">3x</span></div><div class="trade-detail"><span class="trade-detail-label">Stop Loss</span><span class="trade-detail-value red">-2%</span></div><div class="trade-detail"><span class="trade-detail-label">Take Profit</span><span class="trade-detail-value green">+4%</span></div>';
-document.getElementById('confirm-modal').classList.add('show');
+function connectSSE(){
+  if(es)es.close();
+  es=new EventSource('/api/stream');
+  es.addEventListener('connected',()=>{$('conB').className='badge on';$('conB').textContent='LIVE'});
+  es.addEventListener('update',e=>{try{onUpdate(JSON.parse(e.data))}catch(err){console.error(err)}});
+  es.addEventListener('heartbeat',e=>{try{uc(JSON.parse(e.data).time)}catch(err){}});
+  es.onerror=()=>{$('conB').className='badge off';$('conB').textContent='RECONNECTING';es.close();clearTimeout(rt);rt=setTimeout(connectSSE,3000)};
 }
 
-function closeModal(){document.getElementById('confirm-modal').classList.remove('show');currentTrade=null;}
+function uc(t){const d=new Date(t||Date.now());$('clk').textContent=d.toLocaleTimeString()}
 
-async function executeTrade(){
-if(!currentTrade)return;closeModal();showToast('Executing...','warning');
-try{const r=await fetch('/api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentTrade)});const d=await r.json();
-if(d.success){showToast('Executed: '+currentTrade.symbol+' '+currentTrade.action,'success');pendingTrades=pendingTrades.filter(t=>t.symbol!==currentTrade.symbol);updatePendingCount();}
-else{showToast(d.error||'Failed','error');}}catch(e){showToast('Error: '+e.message,'error');}}
-
-async function skipTrade(){if(!currentTrade)return;closeModal();
-await fetch('/api/skip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentTrade)});
-showToast('Skipped: '+currentTrade.symbol,'warning');pendingTrades=pendingTrades.filter(t=>t.symbol!==currentTrade.symbol);updatePendingCount();}
-
-function updatePendingCount(){const el=document.getElementById('pending-count');el.textContent=pendingTrades.length;el.style.display=pendingTrades.length>0?'inline-flex':'none';}
-
-function updatePendingUI(){
-const div=document.getElementById('pending-trades');
-if(pendingTrades.length===0){div.innerHTML='<div class="empty"><div class="empty-icon">✅</div><p>No pending</p></div>';}
-else{div.innerHTML=pendingTrades.map(o=>'<div class="opp" style="border:1px solid var(--orange)"><div class="opp-icon '+o.action.toLowerCase()+'">'+o.action+'</div><div class="opp-details"><div class="opp-symbol">'+o.symbol+'</div><div class="opp-reason">'+o.reason+'</div></div><div class="opp-actions"><button class="btn-execute" onclick=\'reviewTrade('+JSON.stringify(o).replace(/'/g,"&#39;")+')\'">Review</button><button class="btn-skip" onclick="skipPending(\''+o.symbol+'\')">Skip</button></div></div>').join('');}
+function onUpdate(d){
+  if(d.server_time)uc(d.server_time);
+  if(d.prices)S.prices=d.prices;if(d.risk)S.risk=d.risk;if(d.strategy)S.strategy=d.strategy;
+  if(d.engine)S.engine=d.engine;if(d.activity)S.activity=d.activity;if(d.bot_status)S.bot_status=d.bot_status;
+  if(d.ws_health)S.ws_health=d.ws_health;
+  if(d.btc_regime)S.btc_regime=d.btc_regime;if(d.capital_flow)S.capital_flow=d.capital_flow;
+  if(d.strategy_router)S.strategy_router=d.strategy_router;
+  rAll();
 }
 
-async function skipPending(sym){pendingTrades=pendingTrades.filter(t=>t.symbol!==sym);updatePendingCount();updatePendingUI();await fetch('/api/skip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:sym})});showToast('Skipped: '+sym,'warning');}
+function rAll(){rOV();rDec();rRisk();rLog()}
 
-async function update(){
-try{const f={showLong:document.getElementById('f-long').checked,showShort:document.getElementById('f-short').checked,minFunding:document.getElementById('f-funding').value};
-const r=await fetch('/api/status?showLong='+f.showLong+'&showShort='+f.showShort+'&minFunding='+f.minFunding);const d=await r.json();
-if(d.manual_mode!==undefined){manualMode=d.manual_mode;document.getElementById('auto-mode').checked=!manualMode;updateModeUI();}
-document.getElementById('status-text').textContent='Connected';
-document.getElementById('balance').textContent='$'+d.balance.toFixed(2);
-document.getElementById('bal-badge').textContent='Start: $'+d.starting_balance.toFixed(2);
-const has=d.total_trades>0;
-document.getElementById('pnl').textContent='$'+(has?d.realized_pnl.toFixed(2):'0.00');
-const pb=document.getElementById('pnl-badge');if(has){pb.className='badge '+(d.realized_pnl>=0?'green':'red');pb.textContent=(d.realized_pnl>=0?'+':'')+d.realized_pnl_pct.toFixed(2)+'%';}else{pb.className='badge gray';pb.textContent='No trades';}
-document.getElementById('winrate').textContent=(has?d.win_rate.toFixed(0):'--')+'%';
-document.getElementById('winrate-badge').textContent=d.total_trades+' trades';
-document.getElementById('positions').textContent=d.open_positions||0;
-document.getElementById('pairs').textContent=d.pairs_monitored||0;
-setRing(has?(d.realized_pnl_pct/6)*100:0);
-if(d.opportunities&&d.opportunities.length>0){
-if(manualMode){document.getElementById('opps').innerHTML=d.opportunities.slice(0,5).map(o=>'<div class="opp"><div class="opp-icon '+o.action.toLowerCase()+'">'+o.action+'</div><div class="opp-details"><div class="opp-symbol">'+o.symbol+'</div><div class="opp-price">$'+(o.price?.toFixed(4)||'--')+'</div><div class="opp-reason">'+o.reason+'</div></div><div class="opp-actions"><button class="btn-execute" onclick=\'reviewTrade('+JSON.stringify(o).replace(/'/g,"&#39;")+')\'">Review</button><button class="btn-skip" onclick="showToast(\'Skipped\',\'warning\')">Skip</button></div></div>').join('');d.opportunities.forEach(o=>{if(!pendingTrades.find(p=>p.symbol===o.symbol))pendingTrades.push(o);});updatePendingCount();}
-else{document.getElementById('opps').innerHTML=d.opportunities.slice(0,5).map(o=>'<div class="opp"><div class="opp-icon '+o.action.toLowerCase()+'">'+o.action+'</div><div class="opp-details"><div class="opp-symbol">'+o.symbol+'</div><div class="opp-price">$'+(o.price?.toFixed(4)||'--')+'</div><div class="opp-reason">'+o.reason+'</div></div><span class="badge blue">Auto</span></div>').join('');}}
-else{document.getElementById('opps').innerHTML='<div class="empty"><div class="empty-icon">🔍</div><p>No opportunities</p></div>';}
-if(d.alerts&&d.alerts.length>0){const ic={info:'ℹ️',success:'✅',warning:'⚠️',error:'🚨'};document.getElementById('alerts').innerHTML=d.alerts.slice(0,5).map(a=>'<div class="alert-item '+a.type+'">'+ic[a.type]+' <div><div style="font-size:11px;color:var(--muted)">'+a.time+'</div>'+a.message+'</div></div>').join('');}
-}catch(e){document.getElementById('status-text').textContent='Error';}}
+/* ═══ OVERVIEW ═══ */
+function rOV(){
+  const r=S.risk||{},s=S.strategy||{},e=S.engine||{},bs=S.bot_status||{};
+  const bal=r.current_balance||r.current_capital||0;
+  $('oBal').textContent='$'+bal.toFixed(2);
+  const pnl=r.realized_pnl||0;
+  $('oPnl').textContent=(pnl>=0?'+':'')+('$'+pnl.toFixed(4));$('oPnl').className='v '+(pnl>=0?'gn':'rd');
+  const w=r.wins||0,lo=r.losses||0,wr=(w+lo>0)?(w/(w+lo)*100):0;
+  $('oWR').textContent=wr.toFixed(0)+'%';$('oWR').className='v '+(wr>=50?'gn':(wr>0?'yl':''));
+  $('oTr').textContent=r.trades_opened||r.total_trades_today||0;
+  const dd=r.current_drawdown_pct||0;
+  $('oDD').textContent=dd.toFixed(1)+'%';$('oDD').className='v '+(dd<3?'gn':(dd<7?'yl':'rd'));
+  const rf=$('oDDF');rf.style.width=Math.max(3,Math.min(100,dd*10))+'%';rf.style.background=dd<3?'var(--green)':(dd<7?'var(--yellow)':'var(--red)');
+  $('oTime').textContent=bs.last_scan_time?new Date(bs.last_scan_time).toLocaleTimeString():'--';
+  const bst=bs.state||'OFFLINE';const bb=$('botB');bb.textContent=bst;
+  bb.className='badge '+((bst==='SCANNING'||bst==='ONLINE')?'on':(bst==='PAUSED'?'warn':'off'));
+  rBtc();rAgOV();rScans();
+}
 
-async function loadTrades(){try{const r=await fetch('/api/trades');const t=await r.json();const d=document.getElementById('trades-content');if(t.length===0){d.innerHTML='<div class="empty"><div class="empty-icon">📭</div><p>No trades</p></div>';}else{d.innerHTML='<table class="trades-table"><thead><tr><th>Symbol</th><th>Side</th><th>Status</th><th>Entry</th><th>P&L</th></tr></thead><tbody>'+t.map(x=>'<tr><td><strong>'+x.symbol+'</strong></td><td><span class="badge '+(x.side==='LONG'?'green':'red')+'">'+x.side+'</span></td><td><span class="badge '+(x.status==='OPEN'?'blue':x.outcome==='WIN'?'green':'red')+'">'+x.status+'</span></td><td class="mono">$'+(x.entry_price||0).toFixed(4)+'</td><td class="mono '+(x.pnl>=0?'green':'red')+'">'+(x.pnl?(x.pnl>=0?'+':'')+x.pnl.toFixed(2):'-')+'</td></tr>').join('')+'</tbody></table>';}}catch(e){}}
+function rBtc(){
+  const br=S.btc_regime||{},cf=S.capital_flow||{},rt=S.strategy_router||{};
+  const reg=br.regime||'UNKNOWN';
+  $('btcR').textContent=reg.replace('BTC_','');
+  $('btcR').className='v sm '+(reg.includes('UP')?'gn':(reg.includes('DOWN')?'rd':(reg.includes('VOLATILE')?'yl':'bl')));
+  $('btcBdg').textContent=reg.replace('BTC_','');
+  $('btcStr').textContent=(rt.strategy_name||'--').replace(/_/g,' ').toUpperCase();
+  $('btcSi').textContent=(rt.allowed_sides||[]).join('/')||'--';
+  $('btcLv').textContent=(rt.max_leverage||'--')+'x';
+  const sz=rt.size_mult;$('btcSz').textContent=sz!=null?(sz*100).toFixed(0)+'%':'--';
+  const alt=rt.alt_allowed;$('btcAlt').textContent=alt!=null?(alt?'YES':'NO'):'--';$('btcAlt').className='v xs '+(alt?'gn':'rd');
+  $('btcCF').textContent=(cf.regime||'--').replace(/_/g,' ');
+  const dom=cf.btc_dominance;$('btcD').textContent=dom?dom.toFixed(1)+'%':'--';
+}
 
-async function loadAIModels(){try{const r=await fetch('/api/ai-models');const m=await r.json();const d=document.getElementById('ai-models');if(m.length===0){d.innerHTML='<div class="empty"><div class="empty-icon">🤖</div><p>No AI models</p></div>';}else{d.innerHTML=m.map(x=>'<div class="ai-model '+(x.is_primary?'primary':'')+'"><div class="ai-model-header"><div class="ai-model-name">'+(x.is_primary?'⭐':'🤖')+' '+x.name+'</div><button class="btn btn-sm btn-danger" onclick="deleteAI('+x.id+')">Delete</button></div><div class="ai-model-stats"><span>'+x.provider+'</span><span>'+x.model_id+'</span></div></div>').join('');}}catch(e){}}
+function rAgOV(){
+  fetch('/api/agent_status').then(r=>r.json()).then(d=>{
+    if(!d.enabled){$('agBdg').textContent='OFF';$('agAct').textContent='N/A';return}
+    $('agBdg').textContent='ACTIVE';$('agBdg').style.color='var(--green)';
+    const s=d.supervisor||{};
+    const act=s.last_action||'--';$('agAct').textContent=act;
+    $('agAct').className='v sm '+(act==='SCAN'?'gn':(act==='EXIT'?'rd':'yl'));
+    $('agStr').textContent=(s.strategy||'--').replace(/_/g,' ');
+    $('agCon').textContent=s.confidence?s.confidence.toFixed(2):'--';
+    $('agJrn').textContent=d.journal_entries||0;
+    const a=d.auditor;
+    if(a){
+      $('agTr').textContent=a.total_trades||0;
+      const wr=a.win_rate||0;$('agWR').textContent=wr.toFixed(0)+'%';$('agWR').className='v xs '+(wr>=50?'gn':(wr>0?'yl':''));
+      const p=a.total_pnl||0;$('agPnl').textContent=(p>=0?'+':'')+p.toFixed(4);$('agPnl').className='v xs '+(p>=0?'gn':'rd');
+      $('agLrn').textContent=(a.best_strategy||'N/A');
+      // Agents tab
+      $('auDec').textContent=d.journal_entries||0;$('auTr').textContent=a.total_trades||0;
+      $('auW').textContent=a.total_wins||0;$('auL').textContent=a.total_losses||0;
+      $('auWR').textContent=wr.toFixed(0)+'%';$('auPnl').textContent='$'+(a.total_pnl||0).toFixed(4);
+      $('auBS').textContent=a.best_strategy||'N/A';$('auBR').textContent=a.best_regime||'N/A';
+    }
+    // Chain + verdicts
+    const ld=d.last_decision||{};
+    const v=ld.verdicts||{};
+    const names=['btc_regime','capital_flow','risk','strategy'];
+    let ch='';
+    for(let i=0;i<names.length;i++){
+      const ag=v[names[i]]||{};const ok=ag.allow_trade!==false&&!ag.veto;
+      ch+=`<span class="an ${ok?'pass':'veto'}">${names[i].replace('_',' ')}</span>`;
+      if(i<names.length-1)ch+='<span class="arrow">&rarr;</span>';
+    }
+    ch+='<span class="arrow">&rarr;</span><span class="an idle">Execution</span>';
+    ch+='<span class="arrow">&rarr;</span><span class="an pass">Auditor</span>';
+    $('chainD').innerHTML=ch;
+    $('chainT').textContent=ld.action||'--';
+    $('chainR').innerHTML=(ld.reasons||[]).map(r=>`<div style="padding:1px 0">${r}</div>`).join('');
+    // Verdicts detail
+    let vhtml='';
+    for(const n of names){
+      const ag=v[n]||{};const ok=ag.allow_trade!==false&&!ag.veto;
+      vhtml+=`<div style="margin-bottom:6px;padding:4px 6px;border-left:3px solid ${ok?'var(--green)':'var(--red)'}">`;
+      vhtml+=`<div style="font-weight:700;color:${ok?'var(--green)':'var(--red)'};">${n.replace('_',' ').toUpperCase()} - ${ag.signal||'--'} (${((ag.confidence||0)*100).toFixed(0)}%)</div>`;
+      const reasons=ag.reasons||[];if(reasons.length)vhtml+=`<div style="color:var(--tx2);font-size:9px">${reasons.join(' | ')}</div>`;
+      if(ag.veto)vhtml+=`<div style="color:var(--red);font-size:9px">VETO: ${ag.veto_reason||'blocked'}</div>`;
+      vhtml+=`</div>`;
+    }
+    $('verdD').innerHTML=vhtml||'No verdict data';
+  }).catch(()=>{$('agBdg').textContent='ERR'});
+}
 
-document.getElementById('add-ai-form').addEventListener('submit',async e=>{e.preventDefault();const data={name:document.getElementById('ai-name').value,provider:document.getElementById('ai-provider').value,model_id:document.getElementById('ai-model').value,api_key:document.getElementById('ai-key').value,is_primary:document.getElementById('ai-primary').checked};try{const r=await fetch('/api/ai-models',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(r.ok){document.getElementById('add-ai-form').reset();loadAIModels();showToast('Added!','success');}}catch(e){}});
+function rScans(){
+  const sc=S.engine?.coin_scans||{};const ks=Object.keys(sc);$('scanC').textContent=ks.length+' coins';
+  if(!ks.length)return;
+  const so=ks.sort((a,b)=>{const sa=sc[a],sb=sc[b];if(sa.result==='approved'&&sb.result!=='approved')return-1;if(sb.result==='approved'&&sa.result!=='approved')return 1;return(sb.layers_passed||0)-(sa.layers_passed||0)});
+  let h='';
+  for(const sym of so.slice(0,30)){
+    const s=sc[sym],p=s.layers_passed||0,ap=s.result==='approved';
+    let pp='<div class="pipe">';for(let i=0;i<8;i++){pp+=`<div class="ps ${(i<p)?'ok':(i===p&&!ap?'no':'sk')}">${i+1}</div>`}pp+='</div>';
+    const bg=ap?`<span style="color:var(--green);font-weight:700;font-size:10px">OK ${s.setup_grade||''}</span>`:`<span style="color:var(--tx3);font-size:10px">L${p}/8</span>`;
+    h+=`<div style="display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid var(--border)"><span style="font-weight:700;min-width:70px;font-size:11px">${sym.replace('USDT','')}</span>${pp}${bg}</div>`;
+  }
+  $('scanD').innerHTML=h;
+}
 
-async function deleteAI(id){if(!confirm('Delete?'))return;await fetch('/api/ai-models/'+id,{method:'DELETE'});loadAIModels();showToast('Deleted','warning');}
+/* ═══ DECISIONS ═══ */
+function rDec(){
+  const sc=S.engine?.coin_scans||{};const ks=Object.keys(sc);const pp=S.engine?.pipeline||{};const ml=S.engine?.ml||{};
+  $('psA').textContent=pp.total_analyzed||0;$('psS').textContent=pp.signals_generated||0;$('psP').textContent=pp.signals_approved||0;
+  $('psR').textContent=pp.signals_generated>0?((pp.signals_approved/pp.signals_generated)*100).toFixed(1)+'%':'0%';
+  $('mlT').textContent=ml.ml_type||'none';
+  $('mlR').textContent=ml.ml_ready?'YES':'NO';$('mlR').className='v xs '+(ml.ml_ready?'gn':'rd');
+  $('mlD').textContent=ml.drift_status||'--';$('mlS').textContent=ml.training_samples||'--';
+  if(!ks.length)return;
+  const so=ks.sort((a,b)=>{const sa=sc[a],sb=sc[b];if(sa.result==='approved'&&sb.result!=='approved')return-1;if(sb.result==='approved'&&sa.result!=='approved')return 1;return(sb.layers_passed||0)-(sa.layers_passed||0)});
+  let h='<table><thead><tr><th>Symbol</th><th>Pipeline</th><th>Result</th><th>Signal</th><th>ML</th><th>Agree</th><th>R:R</th><th>Veto</th></tr></thead><tbody>';
+  for(const sym of so){
+    const s=sc[sym],p=s.layers_passed||0,ap=s.result==='approved';
+    let pipe='';for(let i=0;i<8;i++){pipe+=`<div class="ps ${(i<p)?'ok':(i===p&&!ap?'no':'sk')}" title="${LN[i]}">${i+1}</div>`}
+    const rc=ap?'var(--green)':'var(--tx3)';const res=ap?`OK ${s.setup_grade||''}`:`L${p}`;
+    const vt=s.veto_layer?`${s.veto_layer}`:'';
+    h+=`<tr><td style="font-weight:600">${sym.replace('USDT','')}</td><td><div class="pipe">${pipe}</div></td><td style="color:${rc};font-weight:600">${res}</td><td>${s.signal_type||'--'}</td><td>${s.ml_confidence?(s.ml_confidence*100).toFixed(0)+'%':'--'}</td><td>${s.agreement_score?s.agreement_score.toFixed(3):'--'}</td><td>${s.rr_ratio?s.rr_ratio.toFixed(1):'--'}</td><td style="color:var(--orange);font-size:9px">${vt}</td></tr>`;
+  }
+  h+='</tbody></table>';$('decG').innerHTML=h;
+}
 
-async function saveSettings(){const s={starting_balance:parseFloat(document.getElementById('set-balance').value),daily_target:parseFloat(document.getElementById('set-target').value),daily_loss:parseFloat(document.getElementById('set-loss').value),risk_per_trade:parseFloat(document.getElementById('set-risk').value),leverage:parseInt(document.getElementById('set-leverage').value)};await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)});showToast('Saved!','success');}
+/* ═══ RISK ═══ */
+function rRisk(){
+  const r=S.risk||{};
+  const dd=r.current_drawdown_pct||0;$('rDD').textContent=dd.toFixed(2)+'%';$('rDD').className='v '+(dd<3?'gn':(dd<7?'yl':'rd'));
+  const ddM=r.max_drawdown_pct||10;$('rDDM').textContent=ddM+'%';
+  const ddP=Math.min(100,(dd/ddM)*100);$('rDDF').style.width=ddP+'%';$('rDDF').style.background=dd<ddM*.3?'var(--green)':(dd<ddM*.7?'var(--yellow)':'var(--red)');
+  const dl=Math.abs(r.daily_loss||0);$('rDL').textContent='$'+dl.toFixed(4);$('rDL').className='v '+(dl>0?'rd':'gn');
+  const cl=r.consecutive_losses||0;$('rCL').textContent=cl;$('rCL').className='v '+(cl===0?'gn':(cl<3?'yl':'rd'));
+  $('rCM').textContent=r.cooldown_threshold||3;
+  $('rAF').textContent=r.api_failures||0;
+  const cb=r.circuit_breaker||'OK';$('rCB').textContent=cb;$('rCB').className='v xs '+((cb==='OK'||cb==='CLOSED')?'gn':'rd');
+  $('rpR').textContent=(r.max_risk_per_trade_pct||1.5)+'%';$('rpP').textContent=(r.max_position_size_pct||30)+'%';
+  $('rpL').textContent=(r.max_leverage||5)+'x';$('rpM').textContent=r.max_open_positions||2;
+}
 
-['f-long','f-short','f-funding'].forEach(id=>document.getElementById(id).addEventListener('change',update));
-update();setInterval(update,10000);
+/* ═══ LOG ═══ */
+function rLog(){
+  const ev=S.activity||[];$('logC').textContent=ev.length+' events';if(!ev.length)return;
+  let h='';for(const e of[...ev].reverse()){const l=e.level||'info';const ts=e.timestamp?new Date(e.timestamp).toLocaleTimeString():(e.time||'--');h+=`<div class="le ${l}"><span class="ts">${ts}</span><span class="ct">${e.category||'sys'}</span><span class="mg">${e.message||''}</span></div>`}
+  $('aLog').innerHTML=h;
+}
+
+/* ═══ POSITIONS ═══ */
+async function rPos(){
+  try{
+    const r=await fetch('/api/positions');const pos=await r.json();if(pos.error)return;
+    const n=pos.length;$('posC').textContent=n;$('pPC').textContent=n;
+    const render=(tid,full)=>{
+      const tb=$(tid);if(!n){tb.innerHTML=`<tr><td colspan="${full?12:11}" style="text-align:center;color:var(--tx3)">No positions</td></tr>`;return 0}
+      let tp=0,h='';
+      for(const p of pos){
+        const pnl=p.unrealized_pnl||0;tp+=pnl;
+        const pC=pnl>=0?'var(--green)':'var(--red)';const sC=p.side==='LONG'?'var(--green)':'var(--red)';
+        const mg=(p.entry_price&&p.leverage)?((p.size*p.entry_price)/p.leverage):0;
+        const roi=mg>0?(pnl/mg*100):0;const dist=p.distance_to_liquidation_pct||0;
+        const dC=dist<3?'var(--red)':(dist<8?'var(--yellow)':'var(--green)');
+        h+=`<tr><td style="font-weight:600">${p.symbol}</td><td style="color:${sC}">${p.side}</td><td>${p.size}</td><td>${p.entry_price?.toFixed(4)||'--'}</td><td>${p.mark_price?.toFixed(4)||'--'}</td><td style="color:${pC}">${pnl>=0?'+':''}$${pnl.toFixed(4)}</td><td style="color:${pC}">${roi>=0?'+':''}${roi.toFixed(1)}%</td><td>${p.leverage}x</td><td>${p.liquidation_price?.toFixed(4)||'--'}</td><td style="color:${dC}">${dist.toFixed(1)}%</td>${full?`<td>${p.margin_type||'ISO'}</td>`:''}<td><button class="btn btn-r btn-sm" onclick="cClose('${p.symbol}')">X</button></td></tr>`;
+      }
+      tb.innerHTML=h;return tp;
+    };
+    render('posT',false);const total=render('pPB',true);
+    $('oUr').textContent=(total>=0?'+':'')+('$'+(total||0).toFixed(4));$('oUr').className='v '+(total>=0?'gn':'rd');
+    if(n>0){let lh='';for(const p of pos){const d=p.distance_to_liquidation_pct||0;const dC=d<3?'var(--red)':(d<8?'var(--yellow)':'var(--green)');lh+=`<div style="margin-bottom:4px"><div style="display:flex;justify-content:space-between;font-size:10px"><span style="font-weight:600">${p.symbol} (${p.side})</span><span style="color:${dC}">${d.toFixed(1)}% to liq ($${p.liquidation_price?.toFixed(2)||'?'})</span></div><div class="meter"><div class="fill" style="width:${Math.max(3,Math.min(100,d*5))}%;background:${dC}"></div></div></div>`}$('liqM').innerHTML=lh}
+  }catch(e){console.error(e)}
+}
+
+/* ═══ CONTROLS ═══ */
+async function cPause(){showR(await(await fetch('/api/controls/pause',{method:'POST'})).json())}
+async function cResume(){showR(await(await fetch('/api/controls/resume',{method:'POST'})).json())}
+async function cSwitch(){const m=$('cSS').value,d=$('cSD').value;showR(await(await fetch('/api/controls/strategy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m,duration_minutes:+d})})).json())}
+async function cClose(s){if(!confirm('Close '+s+'?'))return;showR(await(await fetch('/api/controls/close_position',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbol:s})})).json());setTimeout(rPos,1500)}
+async function cCloseOne(){const s=$('cCS').value.trim().toUpperCase();if(s)cClose(s)}
+async function cCloseAll(){showR(await(await fetch('/api/controls/close_all',{method:'POST'})).json());setTimeout(rPos,2000)}
+function showR(d){$('cRes').textContent=d.message||d.error||JSON.stringify(d);$('cRes').style.color=d.error?'var(--red)':'var(--green)';setTimeout(()=>{$('cRes').textContent=''},5000)}
+
+async function hlth(){
+  try{const d=await(await fetch('/api/system_health')).json();
+  const f=[];for(const[k,v]of Object.entries(d)){if(typeof v==='string'||typeof v==='number')f.push(`<span style="margin-right:12px">${k}: <b style="color:${v==='healthy'||v==='active'||v==='SCANNING'?'var(--green)':(v==='stale'||v==='disconnected'?'var(--red)':'var(--tx1)')}">${v}</b></span>`)}
+  $('hlth').innerHTML=f.join('')}catch(e){}
+}
+
+connectSSE();rPos();setInterval(rPos,5000);setInterval(hlth,30000);hlth();
 </script>
 </body>
-</html>'''
+</html>
+"""
 
-_manual_mode = True
-_skipped = set()
 
-@app.route('/')
-def index():
-    return HTML
+# =============================================================================
+# MAIN
+# =============================================================================
 
-@app.route('/api/mode', methods=['GET', 'POST'])
-def mode():
-    global _manual_mode
-    if request.method == 'POST':
-        _manual_mode = request.json.get('manual', True)
-        try:
-            from data.database import set_setting
-            set_setting('manual_mode', '1' if _manual_mode else '0')
-        except: pass
-        return jsonify({'success': True, 'manual': _manual_mode})
-    return jsonify({'manual': _manual_mode})
-
-@app.route('/api/execute', methods=['POST'])
-def execute():
-    data = request.json
-    symbol, action = data.get('symbol'), data.get('action')
-    try:
-        import warnings; warnings.filterwarnings('ignore')
-        from core.exchange import BinanceExchange
-        from data.database import db_session
-        exchange = BinanceExchange()
-        ticker = exchange.client.futures_symbol_ticker(symbol=symbol)
-        price = float(ticker['price'])
-        balance = exchange.get_usdt_balance()
-        risk = balance * 0.015
-        leverage = 3
-        try: exchange.client.futures_change_leverage(symbol=symbol, leverage=leverage)
-        except: pass
-        info = exchange.client.futures_exchange_info()
-        prec = 3
-        for s in info['symbols']:
-            if s['symbol'] == symbol: prec = s['quantityPrecision']; break
-        qty = round((risk * leverage) / price, prec)
-        side = 'BUY' if action.upper() == 'LONG' else 'SELL'
-        order = exchange.client.futures_create_order(symbol=symbol, side=side, type='MARKET', quantity=qty)
-        with db_session() as conn:
-            conn.cursor().execute('INSERT INTO trades (symbol,side,status,entry_price,quantity,leverage,entry_time,strategy,signal_reason) VALUES (?,?,?,?,?,?,?,?,?)',
-                (symbol, action.upper(), 'OPEN', price, qty, leverage, datetime.now(), 'manual', data.get('reason','')))
-        return jsonify({'success': True, 'order_id': order.get('orderId'), 'symbol': symbol, 'price': price, 'quantity': qty})
-    except Exception as e:
-        err = str(e)
-        if 'insufficient' in err.lower(): err = 'Insufficient balance'
-        elif 'permission' in err.lower(): err = 'API lacks Futures permission'
-        return jsonify({'success': False, 'error': err}), 400
-
-@app.route('/api/skip', methods=['POST'])
-def skip():
-    global _skipped
-    _skipped.add(request.json.get('symbol'))
-    return jsonify({'success': True})
-
-@app.route('/api/status')
-def status():
-    global _scanner_cache, _manual_mode, _skipped
-    try:
-        import warnings; warnings.filterwarnings('ignore')
-        from core.exchange import BinanceExchange
-        exchange = BinanceExchange()
-        balance = exchange.get_usdt_balance()
-        starting, now = 5.85, datetime.now()
-        try:
-            from data.database import get_setting
-            m = get_setting('manual_mode', '1')
-            _manual_mode = m == '1'
-        except: pass
-        total_trades, total_pnl, win_rate = 0, 0, 0
-        try:
-            from data.database import get_trade_stats
-            s = get_trade_stats()
-            total_trades, total_pnl, win_rate = s['total_trades'], s['total_pnl'], s['win_rate']
-        except: pass
-        pnl_pct = (total_pnl/starting*100) if starting > 0 and total_pnl != 0 else 0
-        show_long = request.args.get('showLong','true') == 'true'
-        show_short = request.args.get('showShort','true') == 'true'
-        opps, pairs = [], 544
-        if _scanner_cache['data'] is None or _scanner_cache['timestamp'] is None or (now - _scanner_cache['timestamp']).seconds > 60:
-            try:
-                from strategies.dynamic_scanner import DynamicMarketScanner
-                scanner = DynamicMarketScanner(exchange)
-                raw = scanner.get_best_opportunities()[:10]
-                all_opps = []
-                for o in raw:
-                    try: p = float(exchange.client.futures_symbol_ticker(symbol=o['symbol'])['price'])
-                    except: p = 0
-                    all_opps.append({'symbol': o['symbol'], 'action': o['action'], 'reason': o['reason'], 'price': p})
-                pairs = len(scanner.get_all_futures_symbols())
-                _scanner_cache = {'data': {'opps': all_opps, 'pairs': pairs}, 'timestamp': now}
-            except:
-                if _scanner_cache['data']: all_opps, pairs = _scanner_cache['data']['opps'], _scanner_cache['data']['pairs']
-                else: all_opps = []
-        else: all_opps, pairs = _scanner_cache['data']['opps'], _scanner_cache['data']['pairs']
-        for o in all_opps:
-            if o['symbol'] in _skipped: continue
-            if o['action'].upper() == 'LONG' and not show_long: continue
-            if o['action'].upper() == 'SHORT' and not show_short: continue
-            opps.append(o)
-        open_pos = 0
-        try:
-            for p in exchange.client.futures_account().get('positions', []):
-                if float(p.get('positionAmt', 0)) != 0: open_pos += 1
-        except: pass
-        alerts = [
-            {'type': 'warning' if _manual_mode else 'info', 'time': now.strftime('%H:%M'), 'message': ('Manual Mode: Review trades before execution' if _manual_mode else 'Auto Mode: Bot executes automatically')},
-            {'type': 'info', 'time': now.strftime('%H:%M'), 'message': f'Balance: ${balance:.2f} | Scanning {pairs} pairs'}
-        ]
-        if opps: alerts.append({'type': 'info', 'time': now.strftime('%H:%M'), 'message': f'{len(opps)} opportunities found'})
-        return jsonify({'balance': balance, 'starting_balance': starting, 'realized_pnl': total_pnl, 'realized_pnl_pct': pnl_pct, 'win_rate': win_rate, 'total_trades': total_trades, 'open_positions': open_pos, 'pairs_monitored': pairs, 'opportunities': opps, 'alerts': alerts, 'manual_mode': _manual_mode})
-    except Exception as e:
-        return jsonify({'balance': 5.85, 'starting_balance': 5.85, 'realized_pnl': 0, 'realized_pnl_pct': 0, 'win_rate': 0, 'total_trades': 0, 'open_positions': 0, 'pairs_monitored': 0, 'opportunities': [], 'alerts': [{'type': 'error', 'time': datetime.now().strftime('%H:%M'), 'message': str(e)[:100]}], 'manual_mode': True})
-
-@app.route('/api/trades')
-def trades():
-    try:
-        from data.database import get_open_trades, get_closed_trades
-        return jsonify(get_open_trades() + get_closed_trades(50))
-    except: return jsonify([])
-
-@app.route('/api/ai-models', methods=['GET'])
-def ai_models():
-    try:
-        from data.database import get_ai_models
-        return jsonify(get_ai_models())
-    except: return jsonify([])
-
-@app.route('/api/ai-models', methods=['POST'])
-def add_ai():
-    try:
-        from data.database import add_ai_model
-        d = request.json
-        mid = add_ai_model(name=d['name'], provider=d['provider'], model_id=d['model_id'], api_key=d['api_key'], is_primary=d.get('is_primary', False))
-        return jsonify({'success': True, 'id': mid})
-    except Exception as e: return jsonify({'success': False, 'error': str(e)}), 400
-
-@app.route('/api/ai-models/<int:model_id>', methods=['DELETE'])
-def del_ai(model_id):
-    try:
-        from data.database import delete_ai_model
-        delete_ai_model(model_id)
-        return jsonify({'success': True})
-    except Exception as e: return jsonify({'success': False, 'error': str(e)}), 400
-
-@app.route('/api/settings', methods=['POST'])
-def save_settings():
-    try:
-        from data.database import set_setting
-        for k, v in request.json.items(): set_setting(k, v)
-        return jsonify({'success': True})
-    except Exception as e: return jsonify({'success': False, 'error': str(e)}), 400
-
-if __name__ == '__main__':
-    print("\n" + "="*50)
-    print("🤖 Trading Bot Dashboard v2.1")
-    print("="*50)
-    print("🖐️  MANUAL MODE - Review each trade")
-    print("🔀 Toggle to AUTO for automatic execution")
-    print("="*50)
-    print("�� http://localhost:8080")
-    print("="*50 + "\n")
-    app.run(host='0.0.0.0', port=8080, debug=False, threaded=True)
+if __name__ == "__main__":
+    _start_sse_publisher()
+    port = int(os.getenv("DASHBOARD_PORT", 8080))
+    logger.info(f"Multi-Agent Dashboard v6.0 starting on port {port}")
+    logger.info(f"Open: http://localhost:{port}/")
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)

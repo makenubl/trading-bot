@@ -1,0 +1,22 @@
+{
+  "regime": "BTC_TREND_UP",
+  "confidence": 0.7280000000000001,
+  "btc_price": 66998.3,
+  "ema21_15m": 66002.40711681884,
+  "ema50_15m": 66108.0259821259,
+  "ema21_1h": 66221.22097171182,
+  "ema50_1h": 66249.25708531635,
+  "vwap": 66594.92025818996,
+  "trend_strength": 0.5700000000000001,
+  "atr_14": 479.7779228528676,
+  "atr_ratio": 1.1948820969724316,
+  "atr_expanding": false,
+  "funding_rate": -2.99e-06,
+  "funding_extreme": false,
+  "oi_change_pct": -0.2805606688913926,
+  "oi_expanding": false,
+  "last_updated": "2026-03-02T01:12:27.806692+00:00",
+  "update_count": 919,
+  "prev_regime": "BTC_TREND_UP",
+  "reason": "trend=+0.57 | above_VWAP"
+}

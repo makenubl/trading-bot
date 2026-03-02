@@ -23,6 +23,7 @@ class OrderManager:
         self.risk_manager = risk_manager
         self.pending_orders: Dict[str, dict] = {}
         self.regime_detector = None  # Set via set_regime_detector()
+        self.on_trade_closed = None  # Callback: fn(symbol, won, pnl, pnl_pct, side)
     
     def set_regime_detector(self, regime_detector):
         """Set regime detector for direction gating"""
@@ -57,10 +58,16 @@ class OrderManager:
         # Get pair config
         pair_config = pairs.get_pair_config(symbol)
         leverage = pair_config.get('leverage', settings.LEVERAGE)
+        try:
+            suggested_lev = int((signal.indicators or {}).get('optimized_leverage', leverage))
+            leverage = max(1, suggested_lev)
+        except Exception:
+            pass
         
-        # Set leverage
-        self.exchange.set_leverage(symbol, leverage)
-        self.exchange.set_margin_type(symbol, "CROSSED")
+        # Set leverage and margin type (ISOLATED for safety on small accounts)
+        margin_type = getattr(self.exchange, 'default_margin_type', 'ISOLATED')
+        setup_result = self.exchange.setup_symbol_for_trading(symbol, leverage)
+        leverage = setup_result.get('leverage', leverage)  # May be reduced by bracket limits
         
         # Calculate position size
         position_info = self.risk_manager.calculate_position_size(signal, leverage)
@@ -98,9 +105,9 @@ class OrderManager:
             log_trade_skip(symbol, f"Cannot afford: need ${min_margin_needed:.2f}, have ${available_balance:.2f}", category="risk")
             return None
         
-        # Validate minimum notional - Binance requires $5 minimum notional
+        # Validate minimum notional - Binance requires dynamic min per symbol
         notional = quantity * signal.entry_price
-        min_notional = pair_config.get('min_notional', 5)
+        min_notional = self.exchange.get_min_notional(symbol)
         
         if notional < min_notional:
             # Calculate minimum quantity needed for $5 notional
@@ -208,23 +215,31 @@ class OrderManager:
                 logger.error(f"Failed to place entry order for {symbol}")
                 return None
             
-            # Get actual fill price - market orders may not have avgPrice immediately
+            # H2 FIX: Get actual filled quantity (handles partial fills)
             fill_price = float(entry_order.get('avgPrice', 0))
-            if fill_price == 0:
+            filled_qty = float(entry_order.get('executedQty', 0))
+            if fill_price == 0 or filled_qty == 0:
                 # Wait a moment for order to fill and fetch actual fill price
                 time.sleep(0.5)
                 try:
-                    # Get the order status to get actual fill price
                     order_id = entry_order.get('orderId')
                     order_status = self.exchange.client.futures_get_order(symbol=symbol, orderId=order_id)
                     fill_price = float(order_status.get('avgPrice', 0))
+                    filled_qty = float(order_status.get('executedQty', 0))
                 except:
                     pass
                 
-                # If still 0, use current market price
                 if fill_price == 0:
-                    fill_price = self.exchange.get_current_price(symbol)
+                    fill_price = self.exchange.get_current_price_ws(symbol)
                     logger.warning(f"Using current price for {symbol}: {fill_price}")
+            
+            # Use actual filled quantity for SL/TP (not requested quantity)
+            if filled_qty > 0 and filled_qty != quantity:
+                logger.warning(f"{symbol}: Partial fill — requested {quantity}, got {filled_qty}")
+                quantity = filled_qty
+            elif filled_qty <= 0:
+                filled_qty = quantity  # Assume full fill if executedQty unavailable
+            
             # Validate fill_price is reasonable
             if fill_price <= 0:
                 logger.error(f"Invalid fill price for {symbol}: {fill_price}, using signal entry price")
@@ -371,7 +386,7 @@ class OrderManager:
             # Get exit price
             exit_price = float(close_order.get('avgPrice', 0))
             if exit_price == 0:
-                exit_price = self.exchange.get_current_price(symbol)
+                exit_price = self.exchange.get_current_price_ws(symbol)
             
             # Calculate PnL
             if position['side'] == 'LONG':
@@ -443,7 +458,7 @@ class OrderManager:
         """Check all positions and update trailing stops if needed"""
         for symbol, position in self.risk_manager.open_positions.items():
             try:
-                current_price = self.exchange.get_current_price(symbol)
+                current_price = self.exchange.get_current_price_ws(symbol)
                 entry_price = position['entry_price']
                 current_stop = position['stop_loss']
                 side = position['side']
@@ -475,7 +490,7 @@ class OrderManager:
         """Move stop to breakeven once position is 1% profitable"""
         for symbol, position in list(self.risk_manager.open_positions.items()):
             try:
-                current_price = self.exchange.get_current_price(symbol)
+                current_price = self.exchange.get_current_price_ws(symbol)
                 entry_price = position['entry_price']
                 current_stop = position['stop_loss']
                 side = position['side']
@@ -623,7 +638,7 @@ class OrderManager:
                         
                         # Fallback: estimate from SL/TP proximity
                         if exit_price is None:
-                            current_price = self.exchange.get_current_price(symbol)
+                            current_price = self.exchange.get_current_price_ws(symbol)
                             sl_price = position.get('stop_loss', 0)
                             tp_price = position.get('take_profit', 0)
                             
@@ -653,6 +668,23 @@ class OrderManager:
                             pnl = (exit_price - position['entry_price']) * position['quantity']
                         else:
                             pnl = (position['entry_price'] - exit_price) * position['quantity']
+                        
+                        # v7.0: Feed trade outcome to SmartML for learning
+                        if self.on_trade_closed:
+                            try:
+                                margin = position.get('margin_used', position['entry_price'] * position['quantity'] / settings.LEVERAGE)
+                                pnl_pct = (pnl / margin * 100) if margin > 0 else 0
+                                self.on_trade_closed(
+                                    symbol,
+                                    pnl > 0,
+                                    pnl,
+                                    pnl_pct,
+                                    position['side'],
+                                    int(position.get('leverage', settings.LEVERAGE)),
+                                    datetime.utcnow().hour,
+                                )
+                            except Exception as cb_err:
+                                logger.debug(f"Trade outcome callback error: {cb_err}")
                         
                         self.risk_manager.close_position(symbol, exit_price, pnl)
                     except Exception as e:
@@ -684,7 +716,7 @@ class OrderManager:
                     stop_loss = entry_price * (1 - sl_pct)
                     take_profit = entry_price * (1 + tp_pct)
                 
-                # Register in risk manager
+                # Register in risk manager (adoption — don't increment daily trade count)
                 leverage = settings.LEVERAGE
                 margin_used = (size * entry_price) / leverage
                 self.risk_manager.register_position(
@@ -694,7 +726,8 @@ class OrderManager:
                     entry_price=entry_price,
                     stop_loss=stop_loss,
                     take_profit=take_profit,
-                    margin_used=margin_used
+                    margin_used=margin_used,
+                    is_adoption=True,
                 )
                 
                 # Ensure SL/TP orders exist on exchange
@@ -737,30 +770,24 @@ class OrderManager:
         """
         try:
             positions = self.exchange.get_positions()
-            
+
             for pos in positions:
                 symbol = pos['symbol']
                 side = pos['side']
                 size = pos['size']
                 entry_price = pos['entry_price']
-                current_price = self.exchange.get_current_price(symbol)
-                
+                current_price = self.exchange.get_current_price_ws(symbol)
+
                 # Get tracked position for TP/SL levels
                 tracked = self.risk_manager.get_position(symbol)
+                stop_loss = 0
+                take_profit = 0
+
                 if tracked:
                     stop_loss = tracked.get('stop_loss', 0)
                     take_profit = tracked.get('take_profit', 0)
-                else:
-                    # Default TP/SL - USE SETTINGS, not hardcoded!
-                    sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
-                    tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100
-                    if side == 'SHORT':
-                        stop_loss = entry_price * (1 + sl_pct)
-                        take_profit = entry_price * (1 - tp_pct)
-                    else:
-                        stop_loss = entry_price * (1 - sl_pct)
-                        take_profit = entry_price * (1 + tp_pct)
-                
+
+                # Calculate TP/SL using settings if not available from tracked position
                 if stop_loss <= 0 or take_profit <= 0:
                     sl_pct = settings.DEFAULT_STOP_LOSS_PCT / 100
                     tp_pct = settings.DEFAULT_TAKE_PROFIT_PCT / 100

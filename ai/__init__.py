@@ -73,3 +73,9 @@ try:
 except Exception as _e:
     GridScalper = MarketMaker = MomentumScalper = MeanReversionScalper = get_all_signals = None
     _logger.debug(f"scalping_strategies not available: {_e}")
+
+try:
+    from .continuous_learning_runtime import get_continuous_learning_runtime, ContinuousLearningRuntime
+except Exception as _e:
+    get_continuous_learning_runtime = ContinuousLearningRuntime = None
+    _logger.debug(f"continuous_learning_runtime not available: {_e}")

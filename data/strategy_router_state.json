@@ -1,0 +1,18 @@
+{
+  "btc_regime": "BTC_TREND_UP",
+  "capital_flow": "RISK_OFF",
+  "strategy_name": "trend_follow",
+  "allowed_sides": [
+    "LONG"
+  ],
+  "max_leverage": 3,
+  "size_mult": 0.8,
+  "btc_only": true,
+  "alt_allowed": false,
+  "whitelisted_alts": [],
+  "trade_action": "normal",
+  "tighten_stops": false,
+  "trail_stops": true,
+  "war_mode": false,
+  "reason": "BTC_TREND_UP conf=0.73 trend=+0.57"
+}

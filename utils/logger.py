@@ -1,13 +1,31 @@
 """
 Logging Configuration
 """
+import io
 import logging
 import os
+import sys
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 import colorlog
 
 from config import settings
+
+# ---------- Windows UTF-8 fix ----------
+# Default console encoding on Windows is cp1252, which cannot encode
+# Unicode arrows / emoji used in log messages.  Force UTF-8.
+if sys.platform == "win32":
+    for _std in ("stdout", "stderr"):
+        _stream = getattr(sys, _std, None)
+        if _stream and hasattr(_stream, "buffer"):
+            try:
+                _wrapped = io.TextIOWrapper(
+                    _stream.buffer, encoding="utf-8", errors="replace",
+                    line_buffering=True,
+                )
+                setattr(sys, _std, _wrapped)
+            except Exception:
+                pass  # Already wrapped or non-standard stream
 
 
 def get_logger(name: str) -> logging.Logger:
@@ -19,8 +37,8 @@ def get_logger(name: str) -> logging.Logger:
     if not logger.handlers:
         logger.setLevel(getattr(logging, settings.LOG_LEVEL, logging.INFO))
         
-        # Console handler with colors
-        console_handler = colorlog.StreamHandler()
+        # Console handler with colors (UTF-8 safe via sys.stderr fix above)
+        console_handler = colorlog.StreamHandler(stream=sys.stderr)
         console_handler.setLevel(logging.INFO)
         
         console_format = colorlog.ColoredFormatter(
@@ -46,7 +64,8 @@ def get_logger(name: str) -> logging.Logger:
             file_handler = RotatingFileHandler(
                 settings.LOG_FILE_PATH,
                 maxBytes=10 * 1024 * 1024,  # 10 MB
-                backupCount=5
+                backupCount=5,
+                encoding="utf-8",
             )
             file_handler.setLevel(logging.DEBUG)
             

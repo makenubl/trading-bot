@@ -7,6 +7,7 @@ current activity, and reasons for not trading.
 import os
 import json
 import threading
+import re
 from datetime import datetime, timezone
 from collections import deque
 
@@ -93,8 +94,22 @@ def log_scan_result(pairs_count: int, signals_found: int, trades_executed: int):
 
 def log_trading_paused(reason: str):
     """Log when trading is paused with reason"""
-    set_status("PAUSED", reason)
-    log_event("risk", f"Trading paused: {reason}", level="blocked", reason=reason)
+    reason_text = str(reason or "")
+    # Compatibility: migrate old percent-based daily loss pause messages to current USD policy.
+    if "daily loss limit reached" in reason_text.lower() and "%" in reason_text:
+        try:
+            from config import settings
+            pct_limit = float(getattr(settings, "DAILY_LOSS_LIMIT_PCT", 0.0) or 0.0)
+            usd_limit = float(getattr(settings, "DAILY_LOSS_LIMIT_USD", 0.0) or 0.0)
+            if pct_limit <= 0 and usd_limit > 0:
+                match = re.search(r"\((-?\d+(?:\.\d+)?)%\)", reason_text)
+                if match:
+                    legacy_pct = float(match.group(1))
+                    reason_text = f"Legacy daily-loss pause ({legacy_pct:.2f}%) ignored; active policy is USD-only (limit ${usd_limit:.2f})"
+        except Exception:
+            pass
+    set_status("PAUSED", reason_text)
+    log_event("risk", f"Trading paused: {reason_text}", level="blocked", reason=reason_text)
 
 
 def log_active_filters(filters: list):

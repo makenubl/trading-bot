@@ -1,0 +1,46 @@
+{
+  "active_mode": "trend_following",
+  "manual_override": "scalping",
+  "override_until": "2026-03-01T20:36:45.534347+00:00",
+  "last_regime": "unknown",
+  "last_atr_pct": 1.0,
+  "last_switch_time": "2026-03-01T18:36:45.534029+00:00",
+  "performance": {
+    "trend_following": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "total_pnl": 0.0,
+      "times_selected": 0
+    },
+    "scalping": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "total_pnl": 0.0,
+      "times_selected": 0
+    },
+    "mean_reversion": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "total_pnl": 0.0,
+      "times_selected": 0
+    },
+    "volatility_breakout": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "total_pnl": 0.0,
+      "times_selected": 0
+    },
+    "conservative": {
+      "trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "total_pnl": 0.0,
+      "times_selected": 0
+    }
+  },
+  "updated": "2026-03-01T19:36:45.534766+00:00"
+}

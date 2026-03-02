@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-03-02T01:11:56.297968+00:00",
+  "source": "binance_futures_ws",
+  "balance": 11.70307524,
+  "available": 11.70073479,
+  "open_positions": [],
+  "open_orders": [
+    {
+      "order_id": "3000000829470594",
+      "symbol": "CATIUSDT",
+      "type": "TAKE_PROFIT_MARKET",
+      "side": "SELL",
+      "status": "NEW",
+      "quantity": 181.0,
+      "price": 0.0,
+      "stop_price": 0.04534,
+      "is_conditional": true,
+      "is_algo": true,
+      "reduce_only": false,
+      "working_type": "",
+      "time_in_force": ""
+    }
+  ],
+  "counts": {
+    "open_positions": 0,
+    "open_orders": 1
+  }
+}

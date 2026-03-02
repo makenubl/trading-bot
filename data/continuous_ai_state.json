@@ -1,0 +1,6420 @@
+{
+  "scan_cycle": 0,
+  "last_snapshot_at": "2026-03-01T18:12:46.393130+00:00",
+  "last_market_regime": "unknown",
+  "last_prioritized": [],
+  "exploration_ratio": 0.0,
+  "aggressiveness": 0.55,
+  "layer_enabled": {
+    "layer1": true,
+    "layer2": true,
+    "layer3": true,
+    "layer4": true
+  },
+  "shadow_stats": {
+    "live_total": 0,
+    "live_success": 0,
+    "shadow_total": 0,
+    "shadow_success": 0,
+    "promotion_count": 0,
+    "rollback_count": 0,
+    "last_promotion_reason": "",
+    "last_rollback_reason": ""
+  },
+  "timeline": [
+    {
+      "ts": "2026-03-01T18:13:23.985300+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:13:57.137399+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:14:30.330371+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:15:09.937804+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:08.391077+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:25.488880+00:00",
+      "type": "decision",
+      "symbol": "GRASSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:25.515657+00:00",
+      "type": "decision",
+      "symbol": "SAHARAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:26.681551+00:00",
+      "type": "decision",
+      "symbol": "ATHUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:26.893347+00:00",
+      "type": "decision",
+      "symbol": "UAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:26.930227+00:00",
+      "type": "decision",
+      "symbol": "SKRUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:26.949535+00:00",
+      "type": "decision",
+      "symbol": "FORMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:26.977783+00:00",
+      "type": "decision",
+      "symbol": "SPXUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:26.994868+00:00",
+      "type": "decision",
+      "symbol": "JUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:27.010747+00:00",
+      "type": "decision",
+      "symbol": "ESPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:27.025337+00:00",
+      "type": "decision",
+      "symbol": "VVVUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:27.055199+00:00",
+      "type": "decision",
+      "symbol": "PUMPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:27.065228+00:00",
+      "type": "decision",
+      "symbol": "STABLEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:27.606527+00:00",
+      "type": "decision",
+      "symbol": "RAVEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:27.854280+00:00",
+      "type": "decision",
+      "symbol": "SYRUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.224932+00:00",
+      "type": "decision",
+      "symbol": "SIRENUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.328721+00:00",
+      "type": "decision",
+      "symbol": "1000CHEEMSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.347453+00:00",
+      "type": "decision",
+      "symbol": "GWEIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.422591+00:00",
+      "type": "decision",
+      "symbol": "UBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.432615+00:00",
+      "type": "decision",
+      "symbol": "HYPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.458182+00:00",
+      "type": "decision",
+      "symbol": "PAXGUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.471152+00:00",
+      "type": "decision",
+      "symbol": "1000PEPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.486738+00:00",
+      "type": "decision",
+      "symbol": "QUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.632677+00:00",
+      "type": "decision",
+      "symbol": "KMNOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:28.773653+00:00",
+      "type": "decision",
+      "symbol": "ARCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.135774+00:00",
+      "type": "decision",
+      "symbol": "HIPPOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.566154+00:00",
+      "type": "decision",
+      "symbol": "DENTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.717530+00:00",
+      "type": "decision",
+      "symbol": "ALICEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.780612+00:00",
+      "type": "decision",
+      "symbol": "SKYAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.815576+00:00",
+      "type": "decision",
+      "symbol": "COSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.845152+00:00",
+      "type": "decision",
+      "symbol": "FIOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.870776+00:00",
+      "type": "decision",
+      "symbol": "1000000BOBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.905277+00:00",
+      "type": "decision",
+      "symbol": "BASUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.934130+00:00",
+      "type": "decision",
+      "symbol": "ZKPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:29.960687+00:00",
+      "type": "decision",
+      "symbol": "PENGUUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:30.112620+00:00",
+      "type": "decision",
+      "symbol": "YBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:30.451613+00:00",
+      "type": "decision",
+      "symbol": "STEEMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:30.638878+00:00",
+      "type": "decision",
+      "symbol": "FOLKSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:30.860761+00:00",
+      "type": "decision",
+      "symbol": "POLUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.064745+00:00",
+      "type": "decision",
+      "symbol": "COLLECTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.252973+00:00",
+      "type": "decision",
+      "symbol": "BIRBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.273634+00:00",
+      "type": "decision",
+      "symbol": "HUMAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.292435+00:00",
+      "type": "decision",
+      "symbol": "ARIAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.318457+00:00",
+      "type": "decision",
+      "symbol": "1000RATSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.330230+00:00",
+      "type": "decision",
+      "symbol": "POWERUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.348088+00:00",
+      "type": "decision",
+      "symbol": "MIRAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.478851+00:00",
+      "type": "decision",
+      "symbol": "XRPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.610524+00:00",
+      "type": "decision",
+      "symbol": "ENAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.731046+00:00",
+      "type": "decision",
+      "symbol": "1000SHIBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:31.922323+00:00",
+      "type": "decision",
+      "symbol": "DOGEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:32.019670+00:00",
+      "type": "decision",
+      "symbol": "1000FLOKIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:16:48.983832+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:06.681644+00:00",
+      "type": "decision",
+      "symbol": "GRASSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:06.732594+00:00",
+      "type": "decision",
+      "symbol": "ESPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:06.790655+00:00",
+      "type": "decision",
+      "symbol": "FORMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:06.872350+00:00",
+      "type": "decision",
+      "symbol": "ATHUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:06.973400+00:00",
+      "type": "decision",
+      "symbol": "SAHARAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:06.995073+00:00",
+      "type": "decision",
+      "symbol": "SKRUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:07.016972+00:00",
+      "type": "decision",
+      "symbol": "SPXUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:07.034521+00:00",
+      "type": "decision",
+      "symbol": "JUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:07.063644+00:00",
+      "type": "decision",
+      "symbol": "VVVUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:07.078606+00:00",
+      "type": "decision",
+      "symbol": "UAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.188584+00:00",
+      "type": "decision",
+      "symbol": "STABLEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.234435+00:00",
+      "type": "decision",
+      "symbol": "RAVEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.260778+00:00",
+      "type": "decision",
+      "symbol": "PUMPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.280392+00:00",
+      "type": "decision",
+      "symbol": "SYRUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.352392+00:00",
+      "type": "decision",
+      "symbol": "SIRENUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.433299+00:00",
+      "type": "decision",
+      "symbol": "1000CHEEMSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.479306+00:00",
+      "type": "decision",
+      "symbol": "UBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.500496+00:00",
+      "type": "decision",
+      "symbol": "GWEIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.533776+00:00",
+      "type": "decision",
+      "symbol": "HYPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:08.539222+00:00",
+      "type": "decision",
+      "symbol": "QUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.329367+00:00",
+      "type": "decision",
+      "symbol": "PAXGUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.536875+00:00",
+      "type": "decision",
+      "symbol": "KMNOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.615306+00:00",
+      "type": "decision",
+      "symbol": "1000PEPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.662414+00:00",
+      "type": "decision",
+      "symbol": "HIPPOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.767489+00:00",
+      "type": "decision",
+      "symbol": "ARCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.849185+00:00",
+      "type": "decision",
+      "symbol": "DENTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.933660+00:00",
+      "type": "decision",
+      "symbol": "SKYAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.962942+00:00",
+      "type": "decision",
+      "symbol": "COSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.976954+00:00",
+      "type": "decision",
+      "symbol": "FIOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:09.992324+00:00",
+      "type": "decision",
+      "symbol": "ALICEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:10.321730+00:00",
+      "type": "decision",
+      "symbol": "1000000BOBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:10.445129+00:00",
+      "type": "decision",
+      "symbol": "BASUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:10.903731+00:00",
+      "type": "decision",
+      "symbol": "ZKPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:10.986975+00:00",
+      "type": "decision",
+      "symbol": "PENGUUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.079353+00:00",
+      "type": "decision",
+      "symbol": "YBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.199043+00:00",
+      "type": "decision",
+      "symbol": "STEEMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.293042+00:00",
+      "type": "decision",
+      "symbol": "POLUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.352870+00:00",
+      "type": "decision",
+      "symbol": "COLLECTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.368772+00:00",
+      "type": "decision",
+      "symbol": "ARIAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.391261+00:00",
+      "type": "decision",
+      "symbol": "FOLKSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.533994+00:00",
+      "type": "decision",
+      "symbol": "1000RATSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:11.554194+00:00",
+      "type": "decision",
+      "symbol": "POWERUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.004411+00:00",
+      "type": "decision",
+      "symbol": "HUMAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.253606+00:00",
+      "type": "decision",
+      "symbol": "BIRBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.313848+00:00",
+      "type": "decision",
+      "symbol": "MIRAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.367676+00:00",
+      "type": "decision",
+      "symbol": "XRPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.510410+00:00",
+      "type": "decision",
+      "symbol": "ENAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.554878+00:00",
+      "type": "decision",
+      "symbol": "1000SHIBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.586565+00:00",
+      "type": "decision",
+      "symbol": "DOGEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:12.601326+00:00",
+      "type": "decision",
+      "symbol": "1000FLOKIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:36.941120+00:00",
+      "type": "decision",
+      "symbol": "GRASSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.055720+00:00",
+      "type": "decision",
+      "symbol": "ESPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.263537+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.296787+00:00",
+      "type": "decision",
+      "symbol": "VVVUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.345160+00:00",
+      "type": "decision",
+      "symbol": "JUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.388244+00:00",
+      "type": "decision",
+      "symbol": "SAHARAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.416834+00:00",
+      "type": "decision",
+      "symbol": "FORMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.438463+00:00",
+      "type": "decision",
+      "symbol": "ATHUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.458244+00:00",
+      "type": "decision",
+      "symbol": "UAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:37.545499+00:00",
+      "type": "decision",
+      "symbol": "SPXUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:38.048867+00:00",
+      "type": "decision",
+      "symbol": "SKRUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:38.172788+00:00",
+      "type": "decision",
+      "symbol": "PUMPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:38.727273+00:00",
+      "type": "decision",
+      "symbol": "STABLEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:38.885082+00:00",
+      "type": "decision",
+      "symbol": "RAVEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:38.984725+00:00",
+      "type": "decision",
+      "symbol": "KMNOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.002948+00:00",
+      "type": "decision",
+      "symbol": "SYRUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.064667+00:00",
+      "type": "decision",
+      "symbol": "GWEIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.084143+00:00",
+      "type": "decision",
+      "symbol": "UBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.111735+00:00",
+      "type": "decision",
+      "symbol": "1000CHEEMSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.123016+00:00",
+      "type": "decision",
+      "symbol": "SIRENUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.283070+00:00",
+      "type": "decision",
+      "symbol": "HYPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.387041+00:00",
+      "type": "decision",
+      "symbol": "CELOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:39.859872+00:00",
+      "type": "decision",
+      "symbol": "1000PEPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:40.193879+00:00",
+      "type": "decision",
+      "symbol": "PAXGUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:40.813206+00:00",
+      "type": "decision",
+      "symbol": "HIPPOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:40.848415+00:00",
+      "type": "decision",
+      "symbol": "DENTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:40.981579+00:00",
+      "type": "decision",
+      "symbol": "ARCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.074483+00:00",
+      "type": "decision",
+      "symbol": "FIOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.125807+00:00",
+      "type": "decision",
+      "symbol": "ALICEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.195404+00:00",
+      "type": "decision",
+      "symbol": "SKYAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.250774+00:00",
+      "type": "decision",
+      "symbol": "COSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.270924+00:00",
+      "type": "decision",
+      "symbol": "1000000BOBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.393466+00:00",
+      "type": "decision",
+      "symbol": "ZKPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:41.676879+00:00",
+      "type": "decision",
+      "symbol": "PENGUUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.151784+00:00",
+      "type": "decision",
+      "symbol": "YBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.349929+00:00",
+      "type": "decision",
+      "symbol": "FOLKSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.408910+00:00",
+      "type": "decision",
+      "symbol": "STEEMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.502388+00:00",
+      "type": "decision",
+      "symbol": "POLUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.620706+00:00",
+      "type": "decision",
+      "symbol": "BASUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.711823+00:00",
+      "type": "decision",
+      "symbol": "HUMAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.814146+00:00",
+      "type": "decision",
+      "symbol": "ARIAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.828975+00:00",
+      "type": "decision",
+      "symbol": "POWERUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:42.897735+00:00",
+      "type": "decision",
+      "symbol": "COLLECTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.034989+00:00",
+      "type": "decision",
+      "symbol": "GPSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.171702+00:00",
+      "type": "decision",
+      "symbol": "BIRBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.407469+00:00",
+      "type": "decision",
+      "symbol": "1000RATSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.570203+00:00",
+      "type": "decision",
+      "symbol": "XRPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.712307+00:00",
+      "type": "decision",
+      "symbol": "ENAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.829817+00:00",
+      "type": "decision",
+      "symbol": "1000SHIBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.867119+00:00",
+      "type": "decision",
+      "symbol": "DOGEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:17:43.892306+00:00",
+      "type": "decision",
+      "symbol": "1000FLOKIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:26.944447+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:26.949997+00:00",
+      "type": "decision",
+      "symbol": "GRASSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.013917+00:00",
+      "type": "decision",
+      "symbol": "ESPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.253664+00:00",
+      "type": "decision",
+      "symbol": "VVVUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.350613+00:00",
+      "type": "decision",
+      "symbol": "JUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.398219+00:00",
+      "type": "decision",
+      "symbol": "UAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.432396+00:00",
+      "type": "decision",
+      "symbol": "FORMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.452267+00:00",
+      "type": "decision",
+      "symbol": "SPXUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.461604+00:00",
+      "type": "decision",
+      "symbol": "ATHUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.478413+00:00",
+      "type": "decision",
+      "symbol": "SKRUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.485431+00:00",
+      "type": "decision",
+      "symbol": "SAHARAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:28.494119+00:00",
+      "type": "decision",
+      "symbol": "PUMPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.061775+00:00",
+      "type": "decision",
+      "symbol": "STABLEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.162019+00:00",
+      "type": "decision",
+      "symbol": "RAVEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.623473+00:00",
+      "type": "decision",
+      "symbol": "SYRUPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.733245+00:00",
+      "type": "decision",
+      "symbol": "KMNOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.833954+00:00",
+      "type": "decision",
+      "symbol": "CELOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.895900+00:00",
+      "type": "decision",
+      "symbol": "1000CHEEMSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.912471+00:00",
+      "type": "decision",
+      "symbol": "HYPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.924849+00:00",
+      "type": "decision",
+      "symbol": "UBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.935148+00:00",
+      "type": "decision",
+      "symbol": "GWEIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:29.949040+00:00",
+      "type": "decision",
+      "symbol": "SIRENUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:30.055824+00:00",
+      "type": "decision",
+      "symbol": "1000PEPEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:30.253049+00:00",
+      "type": "decision",
+      "symbol": "PAXGUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:30.674399+00:00",
+      "type": "decision",
+      "symbol": "ARCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.205546+00:00",
+      "type": "decision",
+      "symbol": "HIPPOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.370408+00:00",
+      "type": "decision",
+      "symbol": "DENTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.402384+00:00",
+      "type": "decision",
+      "symbol": "1000000BOBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.493653+00:00",
+      "type": "decision",
+      "symbol": "SKYAIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.515248+00:00",
+      "type": "decision",
+      "symbol": "ALICEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.552448+00:00",
+      "type": "decision",
+      "symbol": "FIOUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.574232+00:00",
+      "type": "decision",
+      "symbol": "COSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.595895+00:00",
+      "type": "decision",
+      "symbol": "ZKPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.632126+00:00",
+      "type": "decision",
+      "symbol": "PENGUUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:31.815326+00:00",
+      "type": "decision",
+      "symbol": "YBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:32.219537+00:00",
+      "type": "decision",
+      "symbol": "FOLKSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:32.475870+00:00",
+      "type": "decision",
+      "symbol": "STEEMUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:32.592809+00:00",
+      "type": "decision",
+      "symbol": "POLUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:32.887808+00:00",
+      "type": "decision",
+      "symbol": "HUMAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:32.934960+00:00",
+      "type": "decision",
+      "symbol": "BASUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:32.991440+00:00",
+      "type": "decision",
+      "symbol": "GPSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.025395+00:00",
+      "type": "decision",
+      "symbol": "POWERUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.075922+00:00",
+      "type": "decision",
+      "symbol": "ARIAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.096947+00:00",
+      "type": "decision",
+      "symbol": "COLLECTUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.128359+00:00",
+      "type": "decision",
+      "symbol": "BIRBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.285880+00:00",
+      "type": "decision",
+      "symbol": "1000RATSUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.466719+00:00",
+      "type": "decision",
+      "symbol": "XRPUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.556710+00:00",
+      "type": "decision",
+      "symbol": "ENAUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.809168+00:00",
+      "type": "decision",
+      "symbol": "1000SHIBUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.921747+00:00",
+      "type": "decision",
+      "symbol": "DOGEUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:18:33.930226+00:00",
+      "type": "decision",
+      "symbol": "1000FLOKIUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:19:07.182949+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:19:47.084280+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:20:20.421476+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:20:53.710640+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:21:26.930180+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:22:06.244182+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:22:39.491641+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:23:13.553482+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:23:47.002565+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:24:26.495306+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:24:59.730665+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:25:32.980316+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:26:06.234127+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:26:45.537661+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:27:18.783384+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:27:52.056912+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:29:00.124642+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:29:33.361639+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:30:06.701554+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:30:39.956705+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:31:19.281260+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:31:52.504099+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:32:25.750231+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:32:58.996317+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:34:00.092808+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:34:33.372168+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:35:06.646455+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:35:45.969675+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:36:19.271789+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:36:52.493630+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:37:25.808162+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:38:23.913102+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:38:57.092820+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:39:30.310531+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:40:09.851420+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:40:43.095093+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:41:16.316861+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:41:49.572540+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:42:28.880463+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:43:02.582056+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:43:35.833655+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:44:09.058477+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:44:49.511809+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:45:22.719626+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:45:55.925223+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:46:29.131682+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:47:09.713552+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:47:43.073321+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:48:16.824867+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:48:50.168661+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:49:32.237847+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:50:06.178435+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:50:40.823292+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:51:14.071517+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:51:53.402552+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:52:26.636519+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:52:59.867679+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:53:33.430212+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:54:12.681927+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:54:45.888673+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:55:19.102409+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:55:52.373399+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:56:31.639055+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:57:04.882009+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:57:38.112723+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:58:11.386015+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:58:51.169335+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:59:24.416629+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T18:59:57.654766+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:00:30.944198+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:01:13.608002+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:01:46.884004+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:02:20.112670+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:02:53.351531+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:03:33.133352+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:04:06.394268+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:04:39.661423+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:05:13.068674+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:05:52.419571+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:06:25.658306+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:06:58.895806+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:07:32.130064+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:08:11.526412+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:08:45.235354+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:09:18.518514+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:09:51.762379+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:10:31.099326+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:11:04.393676+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:11:37.645328+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:12:10.888892+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:12:53.644922+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:13:26.870326+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:14:00.507443+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:14:33.716812+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:15:14.058244+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:15:47.275426+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:16:20.686222+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:16:53.912530+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:17:32.972442+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:18:06.212143+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:18:39.449788+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:24:29.298056+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:25:02.626140+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:25:35.837508+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:26:09.088488+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:26:48.389832+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:27:21.638062+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:27:54.863862+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:28:28.105622+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:29:07.436171+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:34:31.438617+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:35:04.730683+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:35:37.972428+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:36:04.244743+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:36:37.520060+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:37:10.776693+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:37:44.004191+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:38:23.651980+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:38:56.960571+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:39:30.160796+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:40:05.892928+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:40:45.169281+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:41:18.430865+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:41:51.690174+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:42:24.924989+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:43:06.821266+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:43:40.139145+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:44:13.429155+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T19:44:47.568084+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:38:14.364332+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:38:48.358537+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:39:22.266746+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:40:02.333480+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:40:36.291752+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:41:10.283882+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:41:44.274847+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:42:24.426832+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:42:58.863278+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:43:32.819151+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:44:06.791185+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:44:46.853395+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:45:20.573007+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:45:54.053071+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:46:27.585809+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:47:08.106144+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:47:41.608568+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:53:09.799227+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:53:43.285020+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:54:22.885069+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:54:56.321290+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:55:29.765040+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:56:03.204178+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:56:43.538236+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result"
+    },
+    {
+      "ts": "2026-03-01T22:57:17.081189+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T22:57:50.621697+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:03:41.399336+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:04:14.808788+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:04:48.251149+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:05:21.893709+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:06:01.516313+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:06:35.005577+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:07:08.519032+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:07:42.038226+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:08:21.976164+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:08:55.937323+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:09:29.466072+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:10:02.962097+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:10:42.763945+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:11:16.288190+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:11:49.729963+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:12:23.207882+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:12:49.779131+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:13:23.218678+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:13:57.301821+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:14:30.768811+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:15:12.185762+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:15:45.649671+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:16:19.090172+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:16:52.559911+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:17:32.074217+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:18:05.520750+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:18:38.966531+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:19:12.828712+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:19:53.556232+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:20:27.005379+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:21:00.425880+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:21:33.862543+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:22:13.412993+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:22:46.875751+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:23:20.328484+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:23:53.749176+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:24:36.896053+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:25:10.643062+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:25:44.085536+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:26:17.504309+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:26:57.860888+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:27:31.598066+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:28:05.047012+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:28:38.512551+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:29:18.035281+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:34:42.555769+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:35:15.994243+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:35:49.501038+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:36:15.852589+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:36:49.276764+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:37:22.742122+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:37:56.212661+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:38:35.780025+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:39:09.252603+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:39:43.345807+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:40:16.821547+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:40:56.378722+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:41:29.827768+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:42:03.250152+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:42:36.744063+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:43:16.246232+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:43:49.693657+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:44:23.142044+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:44:56.943762+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:45:36.543468+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:46:09.978045+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:46:43.419034+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:47:17.204062+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:47:59.912389+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:48:33.512826+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:49:06.977913+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:49:40.437238+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:50:20.522763+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:50:54.007610+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:51:27.410933+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:52:00.850994+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:52:40.590687+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:53:14.081935+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:53:47.543010+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:54:21.042773+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:55:01.035133+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:55:34.479054+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:56:07.966450+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:56:41.392161+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:57:20.956920+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:57:54.421268+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:58:27.889633+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:59:01.339904+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    },
+    {
+      "ts": "2026-03-01T23:59:45.122912+00:00",
+      "type": "decision",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus"
+    }
+  ],
+  "decision_log": [
+    {
+      "ts": "2026-03-01T18:45:55.925223+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11975762690602217,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:46:29.131682+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12068887102848701,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:47:09.713552+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12064541682405643,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:47:43.073321+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12064578032773474,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:48:16.824867+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12088728609279728,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:48:50.168661+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12088746827323377,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:49:32.237847+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.120906782513958,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:50:06.178435+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12090423122277622,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:50:40.823292+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12091370798995871,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:51:14.071517+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12169765302691819,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:51:53.402552+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12166720178538389,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:52:26.636519+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1216538154005053,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:52:59.867679+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12170664456038971,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:53:33.430212+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12170132288010696,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:54:12.681927+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12168939666641107,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:54:45.888673+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12330208627071182,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:55:19.102409+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.4761949394892359,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12356363454765103,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:55:52.373399+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12427452412086644,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:56:31.639055+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1241982226192407,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:57:04.882009+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.124202157259224,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:57:38.112723+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12421396267512409,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:58:11.386015+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12425295522755975,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:58:51.169335+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12422314621693574,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:59:24.416629+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12421583675705052,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T18:59:57.654766+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 18,
+        "market_regime": "bear",
+        "trend_strength": 0.47619493948923586,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12420065831935845,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:00:30.944198+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11632657113004867,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:01:13.608002+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1167391151208283,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:01:46.884004+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11728454024526268,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:02:20.112670+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11724774925725828,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:02:53.351531+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11724297519651054,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:03:33.133352+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.117277463262202,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:04:06.394268+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1173057763200083,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:04:39.661423+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11725199319321822,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:05:13.068674+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11768871727436823,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:05:52.419571+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11765887949744246,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:06:25.658306+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46336793613779276,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11825034852662214,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:06:58.895806+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4677403575198115,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12060861232759154,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:07:32.130064+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4677403575198115,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12056269541257211,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:08:11.526412+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4677403575198115,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12059457844880839,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:08:45.235354+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12115093440769092,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:09:18.518514+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12103307048576431,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:09:51.762379+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12101186470851764,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:10:31.099326+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12089992641911446,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:11:04.393676+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12088679228071135,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:11:37.645328+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12089682504573147,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:12:10.888892+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12097477247316696,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:12:53.644922+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12101478920151729,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:13:26.870326+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12106544190279371,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:14:00.507443+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12111796796769221,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:14:33.716812+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.46875497013278766,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12115368242110103,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:15:14.058244+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.47498093670203856,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1161156908246103,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:15:47.275426+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.47498093670203856,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11726316967652,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:16:20.686222+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.47498093670203856,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11844301471955548,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:16:53.912530+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.47499178356084043,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1186786638779617,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:17:32.972442+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4770091804094411,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11980963720186226,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:18:06.212143+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4786757714967683,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12074853661848148,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:18:39.449788+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12069643266813086,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:24:29.298056+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12070411666830073,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:25:02.626140+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1206951520965497,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:25:35.837508+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1207456637995354,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:26:09.088488+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12076562390950882,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:26:48.389832+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1207136315479692,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:27:21.638062+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12073010315435595,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:27:54.863862+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12069917684159569,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:28:28.105622+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1206975303225429,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:29:07.436171+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4787162680888431,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12065747886696064,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:34:31.438617+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11604617312553989,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:35:04.730683+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1160767815396924,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:35:37.972428+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1160386114645694,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:36:04.244743+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11604933876461614,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:36:37.520060+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11599484353998399,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:37:10.776693+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11600749593178152,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:37:44.004191+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11605039401602231,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:38:23.651980+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11603579807483028,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:38:56.960571+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11603843562371385,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:39:30.160796+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11605109752762151,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:40:05.892928+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11608294035530466,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:40:45.169281+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1160164597127687,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:41:18.430865+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11603192988668455,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:41:51.690174+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1160104837048691,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:42:24.924989+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11605795721274172,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:43:06.821266+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4816449230409791,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11611937871752868,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:43:40.139145+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.4838538347058553,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.11759629240129822,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:44:13.429155+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.48641649849498136,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1190332330520945,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T19:44:47.568084+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 19,
+        "market_regime": "bear",
+        "trend_strength": 0.48897822341440417,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.12058227982600289,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.7486335556457357,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:38:14.364332+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5617194611348527,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1555185136059327,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 1.0,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:38:48.358537+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15624110435089233,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 1.0,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:39:22.266746+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1559859317516028,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 1.0,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:40:02.333480+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15592137249172078,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 1.0,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:40:36.291752+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15588624602392206,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.9987531826486045,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:41:10.283882+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15577285024902707,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.99042991849677,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:41:44.274847+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1552839220716219,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.9324999999999999,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:42:24.426832+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1555258616894203,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.9722589186537112,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:42:58.863278+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1555165881047566,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.971575534860192,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:43:32.819151+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1555539269643671,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.9743265926956413,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:44:06.791185+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15554607718084015,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.9737483448703554,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:44:46.853395+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5619292347772207,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15563818359604353,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.9805296148214298,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:45:20.573007+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5222300881743371,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.14509091362989143,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:45:54.053071+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5222300881743371,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1473981581339494,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:46:27.585809+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5222300881743371,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.14873132125800356,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:47:08.106144+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5222300881743371,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.14946003473615158,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:47:41.608568+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.5222300881743371,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15139524205603544,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:53:09.799227+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15498107933233918,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:53:43.285020+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1549813168596073,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:54:22.885069+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15478110252174046,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:54:56.321290+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15479602956352007,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:55:29.765040+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15474652075867032,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:56:03.204178+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1549198216133414,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:56:43.538236+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Order manager returned no execution result",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1550749592929213,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      },
+      "signal_strength": 0.8936939733506326,
+      "side": "SHORT"
+    },
+    {
+      "ts": "2026-03-01T22:57:17.081189+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15498250450686926,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T22:57:50.621697+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 22,
+        "market_regime": "bear",
+        "trend_strength": 0.526476537012171,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15497870409970144,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:03:41.399336+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4947368901456231,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15708245003408658,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:04:14.808788+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4947368901456231,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1569715693752809,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:04:48.251149+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4963104684063705,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15782312735294662,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:05:21.893709+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4996397711108053,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15989800682319275,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:06:01.516313+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5003505340575455,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16028084612300983,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:06:35.005577+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5060182267421434,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16383403263915758,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:07:08.519032+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5060182267421434,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16376483377641063,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:07:42.038226+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5060182267421434,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1637665754763935,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:08:21.976164+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5060373734931938,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1637579974555376,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:08:55.937323+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5060373734931938,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16400839385188123,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:09:29.466072+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5060373734931938,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16379781037373195,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:10:02.962097+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.510569563422397,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1667323563853237,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:10:42.763945+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16826915634597084,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:11:16.288190+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16825334895599792,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:11:49.729963+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16839597783957208,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:12:23.207882+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16840721470881376,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:12:49.779131+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16869528752477547,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:13:23.218678+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16873989115505014,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:13:57.301821+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16880170871934863,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:14:30.768811+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.5126362566807692,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1687816964180726,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:15:12.185762+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15688453993352913,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:15:45.649671+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.159653414844596,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:16:19.090172+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.159969434995418,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:16:52.559911+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15994025565074188,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:17:32.074217+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1599882276291647,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:18:05.520750+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16095687057591435,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:18:38.966531+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1608389631319376,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:19:12.828712+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16093435207347517,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:19:53.556232+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16093802313852,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:20:27.005379+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16086561173080724,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:21:00.425880+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16085729837622656,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:21:33.862543+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16099678296496153,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:22:13.412993+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16220282284422935,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:22:46.875751+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1625913296559742,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:23:20.328484+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16267948913020452,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:23:53.749176+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1628172862717854,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:24:36.896053+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16268346384471272,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:25:10.643062+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1625498612190532,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:25:44.085536+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16266291434411825,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:26:17.504309+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16261663509056593,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:26:57.860888+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16260203907932902,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:27:31.598066+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16266489479279572,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:28:05.047012+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16390245484215388,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:28:38.512551+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16439767130840002,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:29:18.035281+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4997841629180025,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16455268259872338,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:34:42.555769+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1555761143310496,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:35:15.994243+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.155527271698358,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:35:49.501038+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1555580911482031,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:36:15.852589+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1554654325825542,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:36:49.276764+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15709433605806652,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:37:22.742122+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1571153755314415,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:37:56.212661+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15713450721640007,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:38:35.780025+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15770636320848652,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:39:09.252603+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15908827973462833,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:39:43.345807+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15987651484513604,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:40:16.821547+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15995233880229356,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:40:56.378722+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1601839004124444,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:41:29.827768+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1601585445199449,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:42:03.250152+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1601522068010344,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:42:36.744063+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1601317345213492,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:43:16.246232+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16026977996109704,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:43:49.693657+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16023463629075385,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:44:23.142044+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1601414825731614,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:44:56.943762+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4875716173446046,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.16006572271402042,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:45:36.543468+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15023107596413876,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:46:09.978045+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1509317932517632,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:46:43.419034+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1509926690013596,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:47:17.204062+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15105588913530504,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:47:59.912389+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15100760716590061,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:48:33.512826+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15096992270550624,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:49:06.977913+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15160989213326634,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:49:40.437238+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15363298010194834,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:50:20.522763+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1540041842233712,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:50:54.007610+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1541334920233233,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:51:27.410933+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1541820384482575,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:52:00.850994+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1543107052495471,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:52:40.590687+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1547309414826338,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:53:14.081935+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1546680313281253,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:53:47.543010+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15463977376060026,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:54:21.042773+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15465084007773028,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:55:01.035133+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15463694857172405,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:55:34.479054+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15471090835331686,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:56:07.966450+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15468027948144478,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:56:41.392161+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15467439070408032,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:57:20.956920+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1547208064276604,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:57:54.421268+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15461364470175182,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:58:27.889633+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15456776367614056,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:59:01.339904+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.15458234853661543,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    },
+    {
+      "ts": "2026-03-01T23:59:45.122912+00:00",
+      "symbol": "BTCUSDT",
+      "action": "SKIP",
+      "reason": "Master Engine rejected / no consensus",
+      "context": {
+        "hour_utc": 23,
+        "market_regime": "bear",
+        "trend_strength": 0.4762314842675606,
+        "trend_bucket": "moderate",
+        "volatility_score": 0.1545346051248672,
+        "volatility_regime": "low",
+        "market_session": "us",
+        "context_key": "low|us|moderate"
+      }
+    }
+  ]
+}
